@@ -39,7 +39,7 @@ endblock %} {% block css %}
     <button type="button" class="button button--primary" data-action="search">
       검색
     </button>
-    <button type="button" class="button" data-action="reset-filter">
+    <button type="button" class="button" data-action="reset-filter" onclick="location.href='/board/free'">
       검색 조건 초기화
     </button>
   </div>
@@ -65,6 +65,7 @@ endblock %} {% block css %}
         <tr>
         <!-- 게시글 제목 -->
           <td>
+            <!-- 추후에는 어떤 사람이 쓴 게시글인지로 연결을 해야함 -->
             <a class="table-link" href="/board/free/detail"
             >
             {{ post.board_title}}
@@ -92,21 +93,25 @@ endblock %} {% block css %}
 <nav class="pagination" aria-label="목록 페이지">
 
     {% if page > 1 %}
-    <a href="/board/free?page={{ page - 1 }}&keyword={{ keyword | urlencode }}"
-       class="page-btn arrow">이전</a>
+    <button type="button"
+            onclick="location.href='/board/free?page={{ page - 1 }}&keyword={{ keyword | urlencode }}'">
+        이전
+    </button>
     {% endif %}
 
     {% for num in range(1, total_page + 1) %}
-    <a href="/board/free?page={{ num }}&keyword={{ keyword | urlencode }}"
-       class="page-btn {% if num == page %}active{% endif %}"
-       {% if num == page %}aria-current="page"{% endif %}>
+    <button type="button"
+            onclick="location.href='/board/free?page={{ num }}&keyword={{ keyword | urlencode }}'"
+            {% if num == page %}aria-current="page"{% endif %}>
         {{ num }}
-    </a>
+    </button>
     {% endfor %}
 
     {% if page < total_page %}
-    <a href="/board/free?page={{ page + 1 }}&keyword={{ keyword | urlencode }}"
-       class="page-btn arrow">다음</a>
+    <button type="button"
+            onclick="location.href='/board/free?page={{ page + 1 }}&keyword={{ keyword | urlencode }}'">
+        다음
+    </button>
     {% endif %}
 
 </nav>
