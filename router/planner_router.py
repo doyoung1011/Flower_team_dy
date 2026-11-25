@@ -3,15 +3,10 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.templating import Jinja2Templates
 
-import traceback
-
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
 
 import pandas as pd
-
-import typing as Literal
-
 
 # 1.단 데이터를 읽어와.
 df_train_travel = pd.read_csv('./assets/data/TN_TRAVEL.csv', sep=',')
@@ -36,36 +31,45 @@ print('-'* 30)
 df_visit_area_info.info()
 print('-'* 30)
 
-# 2.제 데이터를 학습시켜.
+# 2.제 데이터를 전처리해.
 
-df_visit_area_info['gaechoo'] = ((df_visit_area_info['DGSTFN'] >= 4 )
-                                &(df_visit_area_info['REVISIT_INTENTION'] >= 4)
-                                &(df_visit_area_info['RCMDTN_INTENTION'] >= 4)).astype(int)
+df_first_join = pd.merge(
+    df_train_travel,
+    df_train_traveller_master,
+    on='TRAVELER_ID',
+    how='inner'
+)
+
+# join 체크
+print('1차 전처리:', df_first_join, '1차 전처리 끝')
+
+df_train_join = pd.merge(
+    df_first_join,
+    df_visit_area_info,
+    on='TRAVEL_ID',
+    how='inner'
+)
+
+# join 체크
+print('2차 전처리:', df_train_join, '2차 전처리 끝')
+
+# 3차 전처리
+df_selected = df_visit_area_info[
+    ['VISIT_AREA_ID', 'DGSTFN', 'REVISIT_INTENTION', 'RCMDTN_INTENTION']
+]
+
+df_selected['gaechoo'] = ((df_selected['DGSTFN'] >= 4 )
+                                &(df_selected['REVISIT_INTENTION'] >= 4)
+                                &(df_selected['RCMDTN_INTENTION'] >= 4)).astype(int)
 # df_visit_area_info['gaechoo'] = (df_visit_area_info['REVISIT_INTENTION'] >= 4).astype(int)
-y = df_visit_area_info['gaechoo']
+y = df_selected['gaechoo']
 
 # 문제 데이터 만들기
-X = df_visit_area_info.drop(
+X = df_selected.drop(
     columns=['DGSTFN','REVISIT_INTENTION', 'RCMDTN_INTENTION', 'gaechoo']
 )
 # 깊은 복사 : 원본이 지워지는 게 아니다.
 # 문제지에서 정답을 지운 상태
-
-# 전처리
-X = X.drop(
-    columns=[
-        'VISIT_AREA_ID',
-        'TRAVEL_ID',
-        'VISIT_AREA_NM',
-        'ROAD_NM_ADDR',
-        'LOTNO_ADDR',
-        'ROAD_NM_CD',
-        'LOTNO_CD',
-        'POI_ID',
-        'RESIDENCE_TIME_MIN',
-        'REVISIT_YN'
-        ]
-)
 
 # 데이터 쪼개기
 # 학습 데이터와 테스트 데이터 분리
@@ -90,12 +94,18 @@ model = RandomForestClassifier(
 # 나무가 많아지면 안정적인데 시간이 늘어난다 (안정적이다와 품질이 좋아지는 건 별개다)
 
 
-# model.fit(X_train, y_train) # 학습
+model.fit(X_train, y_train) # 학습
 # fit() : 머신러닝 모델을 실제 데이터에 학습시키기
 # 실제 데이터를 학습시키기
 # X_train : 입력(문제) 데이터
 # y_train : 정답 데이터
 # 학습이 끝나면 model 안에 저장된다
+
+y_pred = model.predict(X_test)
+print('예측 결과:', y_pred)
+
+print("실제 정답:", y_test.values[:10])
+print("모델 예측:", y_pred[:10])
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
