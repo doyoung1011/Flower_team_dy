@@ -5,8 +5,23 @@
             </svg></button><a class="brand" href="/" aria-label="FLOWER 메인페이지"><img
                 src="/assets/images/logo/flower-icon.png" alt="" width="52" height="52"><span
                 class="brand-word">FLOWER</span></a>
-        <nav class="main-nav" aria-label="주 내비게이션"><a href="/travel/list">여행지</a><a href="/board/free">커뮤니티</a><a
-                href="/planner">AI 여행플래너</a><a href="/support">고객센터</a></nav>
-        <div class="header-actions"><a href="/auth/login">로그인</a><a href="/auth/terms" class="join">회원가입</a></div>
+        <nav class="main-nav" aria-label="주 내비게이션"><a href="/travel/list">여행지</a><a href="/board/free">커뮤니티</a><a href="/planner">AI 여행플래너</a><a href="/support">고객센터</a></nav>
+        <div class="header-actions">
+            {% if request.session.get('user_id') %}
+                {% if request.session.get('user_role') == 'ADMIN' %}
+                    <a href="/admin" class="admin-link">관리자 페이지</a>
+                {% endif %}
+
+                <span class="member-label">{{ request.session.get('user_nickname') }} 님</span><a class="my-plans-header"
+                    href="/mypage/plans">내 여행계획</a><a class="" href="/mypage">마이페이지</a>
+                    <form action="/auth/logout" method="post">
+                        <button type="submit" class="button">
+                            로그아웃
+                        </button>
+                    </form>
+            {% else %}
+                <a href="/auth/login">로그인</a><a href="/auth/terms" class="join">회원가입</a>
+            {% endif %}
+        </div>
     </div>
 </header>
