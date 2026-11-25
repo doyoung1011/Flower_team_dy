@@ -9,61 +9,59 @@
 {% block content %}
 <!-- 관리자 게시글·신고 상세 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="boards">
-<div class="admin-page">
-<div class="page-title">
-<div>
-<h1>게시글·신고 상세</h1>
-</div>
-</div>
-<section class="content-card ">
-<h2>제주 해변 버스 여행 팁</h2>
-<p>작성자: 여행하는 봄 · 자유게시판 · 공개</p>
-<p>게시글 내용과 첨부파일을 확인하는 영역입니다.</p>
-<img class="detail-photo" src="/assets/images/travel/ocean.jpg" alt="첨부 이미지 예시" width="900" height="450">
-<a class="button" href="/board/free/detail">사용자 화면의 원문 보기</a>
-</section>
-<section class="content-card ">
-<h2>신고 내역</h2>
-<div class="table-scroll">
-<table>
-<caption class="visually-hidden">접수일 · 신고 사유 · 내용 · 처리 상태 목록 예시</caption>
-<thead>
-<tr>
-<th scope="col">접수일</th>
-<th scope="col">신고 사유</th>
-<th scope="col">내용</th>
-<th scope="col">처리 상태</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>2026.11.18</td>
-<td>광고·스팸</td>
-<td>반복적인 링크 게시 의심</td>
-<td>처리 전</td>
-</tr>
-<tr>
-<td>2026.11.17</td>
-<td>기타</td>
-<td>게시 내용 확인 요청</td>
-<td>처리 전</td>
-</tr>
-<tr>
-<td>2026.11.16</td>
-<td>부적절한 내용</td>
-<td>운영자 검토 요청</td>
-<td>처리 완료 예시</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="form-actions action-group-balanced action-group--3">
-<a class="button" href="/admin/boards">게시판 관리로</a>
-<button type="button" class="button " data-action="hide-post">게시글 숨기기</button>
-<button type="button" class="button button--danger" data-action="delete-post">게시글 삭제 처리</button>
-</div>
-</section>
-</div>
+    <div class="admin-page">
+        <div class="page-title">
+            <div>
+                <h1>게시글·신고 상세</h1>
+            </div>
+        </div>
+        <section class="content-card ">
+            <h2>{{ report_detail['board_title'] }}</h2>
+            {% if report_detail['board_private'] == 0%}
+            <p>작성자: {{ report_detail['user_nickname'] }} · {{ report_detail['board_type'] }} · 공개</p>
+            {% else %}
+            <p>작성자: {{ report_detail['user_nickname'] }} · {{ report_detail['board_type'] }} · 비공개</p>
+            {% endif %}
+            <p>{{ report_detail['board_content'] }}</p>
+            <img class="detail-photo" src="/assets/images/travel/ocean.jpg" alt="첨부 이미지 예시" width="900" height="450">
+            <a class="button" href="/board/free/detail?board_code={{ report_detail['board_code'] }}">사용자 화면의 원문 보기</a>
+        </section>
+        <section class="content-card ">
+            <h2>신고 내역</h2>
+            <div class="table-scroll">
+                <table>
+                    <caption class="visually-hidden">접수일 · 신고 사유 · 내용 · 처리 상태 목록 예시</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">접수일</th>
+                            <th scope="col">신고 사유</th>
+                            <th scope="col">내용</th>
+                            <th scope="col">처리 상태</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                        <tr>
+                            <td>{{ report['board_report_created_at'] }}</td>
+                            <td>광고·스팸(수정예정)</td>
+                            <td>{{ report['report_reason'] }}</td>
+                            {% if report['board_report_status'] == 0 %}
+                            <td>처리 전</td>
+                            {% else %}
+                            <td>처리 완료</td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="form-actions action-group-balanced action-group--3">
+                <a class="button" href="/admin/boards">게시판 관리로</a>
+                <button type="button" class="button " data-action="hide-post">게시글 숨기기</button>
+                <button type="button" class="button button--danger" data-action="delete-post">게시글 삭제 처리</button>
+            </div>
+        </section>
+    </div>
 </div>
 <!-- 관리자 게시글·신고 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}

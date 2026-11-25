@@ -1,23 +1,188 @@
 """admin 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
 from pathlib import Path
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends, Form
 from fastapi.templating import Jinja2Templates
+
+from config import DATABASE_URL
+from sqlalchemy import URL, text
+from sqlmodel import create_engine, Session
+
+from datetime import date, timedelta, datetime
+from dateutil.relativedelta import relativedelta
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
+engine = create_engine(DATABASE_URL, echo=True)
+
+def get_session():
+    with Session(engine) as session :
+        yield session
+
 @router.get("/admin")
-def admin_dashboard_index(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/dashboard/index.html")
+def admin_dashboard_index(
+    request: Request, 
+    session: Session = Depends(get_session),
+    ticketsPage: int = 1,
+    postsPage: int = 1,
+    reportsPage: int = 1):
+
+    if ticketsPage < 1:
+        ticketsPage = 1
+    if postsPage < 1:
+        postsPage = 1
+    if reportsPage < 1:
+        reportsPage = 1
+
+    tickets_page_view = (ticketsPage * 5) - 5
+    posts_page_view = (postsPage * 5) - 5
+    reports_page_view = (reportsPage * 5) - 5
+
+    sql_users_cnt = text('''
+        select count(*) as usersCnt
+        from users
+    ''')
+    users_cnt = session.execute(sql_users_cnt).mappings().fetchone()
+    # print(users)
+
+    today = date.today()
+    oneMonth = today - relativedelta(months=1) 
+
+    sql_posts_cnt = text('''
+        select count(*) as postsCnt
+        from board_posts as bp
+        where board_created_at >= :oneMonth
+        order by bp.board_created_at desc
+    ''')
+    posts_cnt = session.execute(sql_posts_cnt,{
+        'oneMonth': oneMonth
+    }).mappings().fetchone()
+
+    posts_page_count = posts_cnt['postsCnt']
+    posts_total_page = int(posts_page_count / 5)
+
+    if posts_page_count % 5 != 0:
+        posts_total_page += 1
+
+    sql_posts = text('''
+        select * from board_posts as bp
+        join users as u 
+        on (u.user_code = bp.user_code)
+        where board_created_at >= :oneMonth
+        order by bp.board_created_at desc
+        limit :posts_page_view, 5
+    ''')
+    posts = session.execute(sql_posts, {
+        'oneMonth': oneMonth,
+        'posts_page_view' : posts_page_view
+    }).mappings().fetchall()
+    print(posts)
+
+    sql_places_cnt = text('''
+        select count(*) as placesCnt
+        from travel_places
+    ''')
+    places_cnt = session.execute(sql_places_cnt).mappings().fetchone()
+
+    sql_tickets_pending_cnt = text('''
+        select count(*) as pendingCnt
+        from support_tickets
+        where support_status = "PENDING"
+    ''')
+    tickets_cnt = session.execute(sql_tickets_pending_cnt).mappings().fetchone()
+
+    sql_tickets_pending = text('''
+        select * from support_tickets
+        where support_status = "PENDING"
+        order by support_created_at desc
+        limit :tickets_page_view, 5
+    ''')
+    tickets_pending = session.execute(sql_tickets_pending, {
+        'tickets_page_view' : tickets_page_view
+    }).mappings().fetchall()
+    tickets_pages = session.execute(sql_tickets_pending_cnt).mappings().fetchone()
+    tickets_page_count = tickets_pages['pendingCnt']
+    tickets_total_page = int(tickets_page_count / 5)
+
+    if tickets_page_count % 5 != 0:
+        tickets_total_page += 1
+
+    sql_reports_cnt = text('''
+        select count(*) as reportsCnt
+        from board_reports
+        where board_report_created_at >= :oneMonth
+    ''')
+    reports_cnt = session.execute(sql_reports_cnt, {
+        'oneMonth' : oneMonth
+    }).mappings().fetchone()
+
+    reports_page_count = reports_cnt['reportsCnt']
+    reports_total_page = int(reports_page_count / 5)
+
+    sql_reports = text('''
+        select * from board_reports as br
+        join board_posts as bp
+        on (br.board_code = bp.board_code)
+        where br.board_report_created_at >= :oneMonth
+        order by br.board_report_created_at desc
+        limit :reports_page_view, 5
+    ''')
+    reports = session.execute(sql_reports,{
+        'reports_page_view' : reports_page_view,
+        'oneMonth' : oneMonth
+    }).mappings().fetchall()
+
+    if reports_page_count % 5 != 0:
+        reports_total_page += 1
+
+    return templates.TemplateResponse(request, "pages/admin/dashboard/index.html",{
+        'usersCnt' : users_cnt['usersCnt'],
+        'postsCnt' : posts_cnt['postsCnt'],
+        'placesCnt' : places_cnt['placesCnt'],
+        'pendingCnt' : tickets_cnt['pendingCnt'],
+        'ticketsPending' : tickets_pending,
+        'tickets_page_view' : tickets_page_view,
+        'tickets_total_page': tickets_total_page,
+        'ticketsPage': ticketsPage,
+        'posts_page_view' : posts_page_view,
+        'posts_total_page': posts_total_page,
+        'postsPage': postsPage,
+        'posts' : posts,
+        'reports_page_view' : reports_page_view,
+        'reports_total_page': reports_total_page,
+        'reportsPage': reportsPage,
+        'reports' : reports
+    })
 
 @router.get("/admin/support")
 def admin_support_list(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/support/list.html")
 
 @router.get("/admin/support/detail")
-def admin_support_detail(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/support/detail.html")
+def admin_support_detail(
+    request: Request,
+    support_code: int,
+    session: Session = Depends(get_session)):
+
+    # print("support_code : ", support_code)
+
+    sql_support_detail = text('''
+        select * from support_tickets as st
+        join users as u
+        on st.user_code = u.user_code
+        where support_code = :support_code
+    ''')
+
+    support_detail = session.execute(sql_support_detail, {
+        'support_code' : support_code
+    }).mappings().fetchone()
+
+    # print(support_detail)
+
+    return templates.TemplateResponse(request, "pages/admin/support/detail.html", {
+        'support_detail' : support_detail
+    })
 
 @router.get("/admin/members")
 def admin_members_list(request: Request):
@@ -32,8 +197,43 @@ def admin_boards_list(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/boards/list.html")
 
 @router.get("/admin/boards/detail")
-def admin_boards_detail(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/boards/detail.html")
+def admin_boards_detail(
+    request: Request,
+    board_code: int,
+    session: Session = Depends(get_session)):
+
+    print(board_code)
+
+    sql_report_detail = text('''
+        select * from board_reports as br
+        join board_posts as bp
+        on br.board_code = bp.board_code
+        join users as u
+        on (br.user_code = u.user_code)
+        where br.board_code = :board_code
+    ''')
+
+    report_detail = session.execute(sql_report_detail, {
+        'board_code' : board_code
+    }).mappings().fetchone()
+    # print(report_detail)
+
+    sql_report = text('''
+        select * from board_reports as br
+        join board_posts as bp
+        on (br.board_code = bp.board_code)
+        where br.board_code = :board_code
+    ''')
+
+    reports = session.execute(sql_report, {
+        'board_code' : board_code
+    }).mappings().fetchall()
+    print(reports)
+
+    return templates.TemplateResponse(request, "pages/admin/boards/detail.html", {
+        'report_detail' : report_detail,
+        'reports' : reports
+    })
 
 @router.get("/admin/faq")
 def admin_faq_list(request: Request):
