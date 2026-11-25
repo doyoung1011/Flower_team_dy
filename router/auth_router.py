@@ -9,7 +9,7 @@ from passlib.context import CryptContext
 from sqlmodel import create_engine, Session, select, text
 from database import get_session
 
-from DTO.UserDTO import User
+# from DTO.UserDTO import User
 
 from config import DATABASE_URL
 
@@ -43,6 +43,7 @@ def login(
             SELECT
                 user_code,
                 user_id,
+                user_nickname,
                 user_pw,
                 user_role,
                 user_status
@@ -86,6 +87,8 @@ def login(
     request.session.clear()
     request.session["user_code"] = user["user_code"]
     request.session["user_id"] = user["user_id"]
+    request.session["user_role"] = user["user_role"]
+    request.session["user_nickname"] = user["user_nickname"]
 
     # 로그인 성공 후 메인페이지로 이동
     return RedirectResponse(
