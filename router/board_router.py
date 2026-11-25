@@ -2,14 +2,137 @@
 from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.templating import Jinja2Templates
+from fastapi import Depends
+from sqlmodel import Session
+from config import DATABASE_URL
+from sqlalchemy import text
+
+from sqlmodel import create_engine, Session
+from fastapi import APIRouter, Request, Depends, Form
+
+engine = create_engine(DATABASE_URL, echo=True)
+def get_session():
+    with Session(engine) as session :
+        yield session
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
+
+# ==========================================
+# 자유 게시판 목록
+# ==========================================
+
+# 데이터베이스에 있는 걸 불러와서 띄우는 것 까지 수행하기.
+# board_post에서 board_type이 FREE라고 적혀있어야 자유 게시판
+# @router.get("/board/free")
+# def board_free(
+#     request:Request,
+#     session: Session = Depends(get_session)
+# ):
+#     sql = text('''
+#         select * from board_posts as bp
+#         join users as u
+#         on bp.user_code = u.user_code
+#         where bp.board_type="FREE"           
+#     ''')
+    
+#     posts = session.execute(sql).mappings().fetchall()
+    
+#     print(posts)
+
+#     return templates.TemplateResponse(request,
+#         "pages/board/free/list.html",
+#         {
+#             'posts' : posts
+#         }
+#         )
+
+
 @router.get("/board/free")
-def board_free_list(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/list.html")
+def board_free_list(
+    request: Request,
+    keyword:str='',
+    page: int = 1,
+    session: Session = Depends(get_session)
+                    ):
+    
+    print("자유게시판 접속 정상이니?")
+    
+    keyword = keyword.strip() #혹시 모를 공백 제거
+    
+    if page<1:
+        page=1
+    
+    #한페이지당 게시글은 10개로 설정
+    page_size=10
+    page_start=(page-1)*page_size
+    
+    
+    # 데이터베이스에서 게시물 목록을 조회함
+    
+    sql_board_free=text(
+        '''
+       select * from board_posts as bp
+       join users as u
+       on bp.user_code = u.user_code
+       where bp.board_type="FREE"
+       AND    
+        (
+            :keyword=''
+            OR board_title LIKE :search_keyword
+        )
+        ORDER BY board_code
+        LIMIT :page_start, :page_size
+        '''
+    )
+    result=session.exec(
+        sql_board_free,
+        params={
+            'keyword':keyword,
+            'search_keyword':'%' + keyword + '%',
+            'page_start': page_start,
+            'page_size': page_size
+        }
+    )
+    board_fere_list=result.mappings().fetchall()
+    
+    # 검색 조건에 맞는 전체 게시글 수
+    # sql_count=text('''
+    #             select COUNT(board_code) as board_free_count
+    #             from board_posts
+    #             where(
+    #             :keyword = ''
+    #             OR board_title LIKE :search_keyword
+    #             )                 
+    #      ''')
+    sql_count=text('''
+                select COUNT(board_code) as board_free_count
+                from board_posts        
+         ''')
+    board_fere_count=session.exec(
+        sql_count
+    ).scalar_one()
+    
+    # 토탈 페이지 수 계산하는 로직
+    total_page = (board_fere_count + page_size - 1) // page_size
+    
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/board/free/list.html",
+        context={
+            'board_fere_list':board_fere_list,
+            'keyword': keyword,
+            'page': page,
+            'total_page': total_page,
+        }
+        )
+
+
+
+
+
 
 @router.get("/board/free/detail")
 def board_free_detail(request: Request):
