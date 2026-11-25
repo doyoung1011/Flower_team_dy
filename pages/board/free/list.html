@@ -1,0 +1,168 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}자유게시판 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/board/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 자유게시판 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 자유게시판</p>
+<div class="page-title">
+<div>
+<h1>자유게시판</h1>
+<p>자유롭게 여행 이야기를 나누세요.</p>
+</div>
+<a class="button button--primary" href="/board/free/write">글쓰기</a>
+</div>
+<div class="filter-bar board-search-bar">
+<div class="field">
+<label for="free-keyword">게시글 제목</label>
+<input class="input" id="free-keyword" name="free_keyword" type="search"  placeholder="검색어를 입력해 주세요" >
+</div>
+<div class="field">
+<label for="free-sort">정렬</label>
+<select class="select" id="free-sort" name="free_sort">
+<option>최신순</option>
+<option>오래된 순</option>
+<option>추천순</option>
+<option>조회순</option>
+</select>
+</div>
+<button type="button" class="button button--primary" data-action="search">검색</button>
+<button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
+</div>
+<div class="table-scroll">
+<table>
+<caption class="visually-hidden">제목 · 작성자 · 작성일 · 추천 · 비추천 · 조회수 목록 예시</caption>
+<thead>
+<tr>
+<th scope="col">제목</th>
+<th scope="col">작성자</th>
+<th scope="col">작성일</th>
+<th scope="col">추천</th>
+<th scope="col">비추천</th>
+<th scope="col">조회수</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a class="table-link" href="/board/free/detail">제주 해변 버스 여행 팁</a>
+</td>
+<td>여행하는 봄</td>
+<td>2026.11.18</td>
+<td>12</td>
+<td>0</td>
+<td>328</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/free/posts/2">안목해변, 어느 시간대가 좋나요?</a>
+</td>
+<td>초록산책</td>
+<td>2026.11.17</td>
+<td>11</td>
+<td>0</td>
+<td>309</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/free/posts/3">비 오는 날 강릉에서 갈 만한 곳</a>
+</td>
+<td>여행하는 봄</td>
+<td>2026.11.16</td>
+<td>10</td>
+<td>0</td>
+<td>290</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/free/posts/4">혼자 걷기 좋은 호숫길</a>
+</td>
+<td>초록산책</td>
+<td>2026.11.15</td>
+<td>9</td>
+<td>0</td>
+<td>271</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/free/posts/5">기차로 떠나는 주말 여행</a>
+</td>
+<td>여행하는 봄</td>
+<td>2026.11.14</td>
+<td>8</td>
+<td>0</td>
+<td>252</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/free/posts/6">가족과 함께하는 숲길 산책</a>
+</td>
+<td>초록산책</td>
+<td>2026.11.13</td>
+<td>7</td>
+<td>0</td>
+<td>233</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/free/posts/7">사진 찍기 좋은 북촌 골목</a>
+</td>
+<td>여행하는 봄</td>
+<td>2026.11.12</td>
+<td>6</td>
+<td>0</td>
+<td>214</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/free/posts/8">여행 준비물 체크리스트</a>
+</td>
+<td>초록산책</td>
+<td>2026.11.11</td>
+<td>5</td>
+<td>0</td>
+<td>195</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/free/posts/9">바다를 보며 쉬기 좋은 곳</a>
+</td>
+<td>여행하는 봄</td>
+<td>2026.11.10</td>
+<td>4</td>
+<td>0</td>
+<td>176</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/free/posts/10">숙소 예약 전 확인할 것</a>
+</td>
+<td>초록산책</td>
+<td>2026.11.9</td>
+<td>3</td>
+<td>0</td>
+<td>157</td>
+</tr>
+</tbody>
+</table>
+</div>
+<nav class="pagination" aria-label="목록 페이지">
+<button type="button" >이전</button>
+<button type="button" aria-current="page">1</button>
+<button type="button" >2</button>
+<button type="button" >3</button>
+<button type="button" >다음</button>
+</nav>
+</div>
+<!-- 자유게시판 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/board/free/list.js" defer></script>
+{% endblock %}

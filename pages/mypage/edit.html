@@ -1,0 +1,65 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}회원정보 수정 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/mypage/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 회원정보 수정 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 회원정보 수정</p>
+<div class="page-title">
+<div>
+<h1>회원정보 수정</h1>
+</div>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="is-active" href="/mypage">대시보드</a>
+<a class="" href="/mypage/plans">계획 관리</a>
+<a class="" href="/mypage/bookmarks">북마크</a>
+<a class="" href="/mypage/posts">게시글 관리</a>
+<a class="" href="/mypage/history">추천 이력</a>
+<a class="" href="/mypage/tickets">내 문의</a>
+</nav>
+<section class="content-card ">
+<h2>프로필과 연락처</h2>
+<div class="field">
+<label for="profile-id">아이디</label>
+<input class="input" id="profile-id" name="profile_id" type="text" value="flower102"  readonly>
+</div>
+<div class="field">
+<label for="nickname">닉네임</label>
+<input class="input" id="nickname" name="nickname" type="text" value="여행하는 봄"  >
+</div>
+<div class="field">
+<label for="profile-email">이메일</label>
+<input class="input" id="profile-email" name="profile_email" type="email" value="flower@example.com"  >
+</div>
+<div class="field">
+<label for="profile-phone">휴대폰번호</label>
+<input class="input" id="profile-phone" name="profile_phone" type="tel" value="010-0000-0000"  >
+</div>
+<a class="button" href="/mypage/contact">변경한 연락처 인증</a>
+<div class="field">
+<label for="profile-password">새 비밀번호 · 변경할 때만 입력</label>
+<input class="input" id="profile-password" name="profile_password" type="password"   >
+</div>
+<div class="field">
+<label for="profile-password-confirm">새 비밀번호 확인</label>
+<input class="input" id="profile-password-confirm" name="profile_password_confirm" type="password"   >
+</div>
+<div class="form-actions">
+<a class="button" href="/mypage">수정 취소</a>
+<button type="button" class="button button--primary" data-action="save-profile">회원정보 저장</button>
+</div>
+</section>
+</div>
+<!-- 회원정보 수정 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/mypage/edit.js" defer></script>
+{% endblock %}

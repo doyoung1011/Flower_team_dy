@@ -1,0 +1,44 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}FAQ 검색 결과 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/support/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- FAQ 검색 결과 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> FAQ 검색 결과</p>
+<div class="page-title">
+<div>
+<h1>FAQ 검색 결과</h1>
+</div>
+</div>
+<div class="filter-bar">
+<div class="field">
+<label for="faq-query">FAQ 검색어</label>
+<input class="input" id="faq-query" name="faq_query" type="search"  placeholder="검색어를 입력해 주세요" >
+</div>
+<button type="button" class="button button--primary" data-action="search">검색</button>
+<button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
+</div>
+<div class="faq-list">
+<details class="faq-item"><summary>여행계획은 어디서 확인하나요?</summary><div class="faq-answer"><p>마이페이지의 계획 관리에서 저장한 여행 일정을 확인할 수 있습니다. 최초 AI 추천 원본과 수정 이력은 추천 이력에서 볼 수 있습니다.</p></div></details>
+<details class="faq-item"><summary>북마크는 어떻게 해제하나요?</summary><div class="faq-answer"><p>마이페이지의 북마크 탭에서 저장한 항목을 확인하고 북마크 해제 버튼을 사용할 수 있습니다.</p></div></details>
+<details class="faq-item"><summary>완료한 여행의 후기는 어떻게 쓰나요?</summary><div class="faq-answer"><p>마이페이지 계획 관리에서 실제 여행 완료 처리한 본인 계획을 선택해 후기를 작성할 수 있습니다.</p></div></details>
+<details class="faq-item"><summary>내 게시글은 어디에서 수정하나요?</summary><div class="faq-answer"><p>마이페이지 게시글 관리에서 본인이 작성한 게시글을 수정할 수 있습니다.</p></div></details>
+<details class="faq-item"><summary>AI 추천 결과는 모두 저장되나요?</summary><div class="faq-answer"><p>추천안 3개 중 선택한 1개만 저장합니다. 미선택 결과는 DB에 저장하지 않습니다.</p></div></details>
+<details class="faq-item"><summary>이메일 인증을 받지 못했어요</summary><div class="faq-answer"><p>입력한 주소를 확인하고 재발송 대기시간 이후 다시 요청해 주세요. 실제 인증 기능은 연결 전입니다.</p></div></details>
+</div>
+<div class="form-actions">
+<a class="button" href="/support">이 질문으로 AI 챗봇 사용</a>
+</div>
+</div>
+<!-- FAQ 검색 결과 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/support/faq_list.js" defer></script>
+{% endblock %}

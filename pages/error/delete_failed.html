@@ -1,0 +1,16 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}삭제하지 못했어요 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/error/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 상황별 독립 예외 화면. 실제 오류 처리기는 연결 전입니다. -->
+<div class="container service-page error-page"><div class="error-illustration" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3h.01"/></svg></div><h1>삭제하지 못했어요</h1><p>선택한 항목은 삭제되지 않은 상태입니다. 목록에서 항목을 확인한 후 다시 시도해 주세요.</p><div class="form-actions action-group-balanced action-group--4"><a class="button button--primary" href="/mypage/posts">게시글 관리로</a><a class="button" href="/">메인으로</a><button type="button" class="button" data-action="retry-failed-operation">다시 시도</button><a class="text-link" href="/support">고객센터</a></div></div>
+{% endblock %}
+
+{% block js %}
+<script src="/js/error/delete_failed.js" defer></script>
+{% endblock %}

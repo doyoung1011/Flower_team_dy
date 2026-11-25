@@ -1,0 +1,88 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}여행 후기 작성 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/board/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 여행 후기 작성 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 여행 후기 작성</p>
+<div class="page-title">
+<div>
+<h1>여행 후기 작성</h1>
+</div>
+</div>
+<section class="content-card ">
+<h2>완료한 내 여행 선택</h2>
+<div class="field">
+<label for="completed-plan">후기를 작성할 여행</label>
+<select class="select" id="completed-plan" name="completed_plan">
+<option>강릉 바다와 커피, 2박 3일 · 여행 완료</option>
+
+</select>
+</div>
+<p class="field-help">본인이 실제로 다녀와 여행 완료 처리한 계획만 선택합니다.</p>
+</section>
+<section class="content-card ">
+<h2>새 게시글</h2>
+<section class="content-card ">
+<h2>연결된 내 여행계획</h2>
+<span class="status ">여행 완료</span>
+<h3>강릉 바다와 커피, 2박 3일</h3>
+<p>2026.11.14–11.16 · 본인 계획 예시</p>
+<a class="text-link" href="/mypage/plans/detail">연결한 여행 계획 보기</a>
+</section>
+<div class="field">
+<label for="post-title">제목</label>
+<input class="input" id="post-title" name="post_title" type="text"  placeholder="제목을 입력해 주세요" >
+</div>
+<div class="field">
+<label for="rating">별점</label>
+<select class="select" id="rating" name="rating">
+<option>5점 · 아주 만족</option>
+<option>4점</option>
+<option>3점</option>
+<option>2점</option>
+<option>1점</option>
+</select>
+</div>
+<div class="field">
+<label for="post-content">본문</label>
+<textarea class="textarea" id="post-content" name="post_content" rows="5" placeholder="여행 이야기를 들려주세요.">
+</textarea>
+</div>
+<div class="field">
+<label for="attachment">첨부파일</label>
+<input class="input" type="file" id="attachment" name="attachment" multiple>
+<p class="field-help">첨부 실패 시 제목과 본문을 유지하는 UI입니다. 실제 업로드는 연결하지 않았습니다.</p>
+<div class="attachment-row">
+<span>여행_메모.pdf · 예시</span>
+<button type="button" class="button button--small" data-action="remove-attachment">첨부파일 삭제</button>
+</div>
+</div>
+<div class="field">
+<label for="visibility">공개 여부</label>
+<select class="select" id="visibility" name="visibility">
+<option>공개</option>
+<option>비공개</option>
+</select>
+</div>
+<p class="message ">신규 초안은 일반 게시판과 검색 결과에 노출되지 않습니다.</p>
+<!-- 등록·저장·임시저장·첨부 처리는 팀에서 연결합니다. -->
+<div class="form-actions action-group-balanced action-group--3">
+<a class="button" href="/board/reviews">작성 취소</a>
+<button type="button" class="button " data-action="draft-save">신규 글 임시저장</button>
+<button type="button" class="button button--primary" data-action="post-save">여행 후기 게시</button>
+</div>
+</section>
+</div>
+<!-- 여행 후기 작성 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/board/review/write.js" defer></script>
+{% endblock %}

@@ -1,0 +1,133 @@
+.hero {
+  padding:50px 0 0
+}
+.hero-scene {
+  position:relative;
+  min-height:470px;
+  border-radius:24px;
+  overflow:hidden;
+  background:#164e5f url('/assets/images/travel/mountain.jpg') center 49%/cover
+}
+.hero-scene::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,#072d3caa,#072d3c08 90%)
+}
+.hero-content {
+  position:relative;
+  z-index:1;
+  padding:58px 54px 115px;
+  color:#fff;
+  max-width:650px
+}
+.hero-content .eyebrow {
+  color:#d4eee5
+}
+.hero-content h1 {
+  font-size:3.25rem;
+  line-height:1.25;
+  margin:18px 0 16px
+}
+.hero-content p {
+  color:#eef7f6;
+  font-size:1rem;
+  line-height:1.8
+}
+.hero-caption {
+  position:absolute;
+  right:24px;
+  bottom:24px;
+  color:#f3f7f7;
+  font-size:.65rem;
+  letter-spacing:.04em
+}
+.hero-search {
+  position:relative;
+  z-index:2;
+  margin:-74px 36px 0;
+  box-shadow:0 10px 26px #1b3b2910
+}
+.quick-links {
+  display:flex;
+  justify-content:center;
+  gap:0;
+  padding:28px 0 4px
+}
+.quick-links button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:44px;
+  padding:0 36px;
+  background:none;
+  border:0;
+  border-right:1px solid var(--border);
+  font-size:.87rem;
+  font-weight:650
+}
+.quick-links button:last-child {
+  border:0
+}
+.quick-links .icon {
+  color:var(--primary)
+}
+.quick-links button:hover {
+  color:var(--primary)
+}
+.popular {
+  padding-top:62px
+}
+.home-reviews {
+  background:#f6f8f5
+}
+.home-plans {
+  padding-bottom:72px
+}
+.ad-banner {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:24px;
+  padding:30px 38px;
+  background:#eef3ed;
+  border:1px solid #e0e9df;
+  border-radius:16px;
+  margin:0 0 64px
+}
+.ad-copy .eyebrow {
+  font-size:.65rem
+}
+.ad-copy h2 {
+  font-size:1.35rem;
+  margin:6px 0
+}
+.ad-copy p {
+  font-size:.85rem;
+  color:var(--muted)
+}
+.ad-art {
+  display:flex;
+  gap:18px;
+  align-items:center
+}
+.ad-art img {
+  width:78px;
+  height:78px;
+  object-fit:contain;
+  mix-blend-mode:multiply
+}
+.home-review-heading {
+  display:flex;
+  align-items:center;
+  gap:10px
+}
+.illustrative-notice {
+  font-size:.7rem;
+  color:var(--muted);
+  margin-top:18px
+}
+.main-card-title {
+  font-size:1.12rem
+}

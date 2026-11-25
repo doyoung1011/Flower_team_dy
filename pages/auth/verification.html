@@ -1,0 +1,42 @@
+{% extends "pages/layout/public_layout.html" %}
+
+{% block title %}회원가입 · 인증 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/auth/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 회원가입 · 인증 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="auth-page">
+<div class="auth-heading">
+<img src="/assets/images/logo/flower-icon.png" alt="FLOWER" width="70" height="70">
+<h1>회원가입</h1>
+</div>
+<ol class="signup-steps">
+<li class="">
+<span>1</span>약관 동의</li>
+<li class="">
+<span>2</span>계정 정보</li>
+<li class="is-active">
+<span>3</span>인증</li>
+</ol>
+<section class="content-card ">
+<h2>인증 방법 선택</h2>
+<p>휴대폰번호 또는 이메일로 인증해 주세요.</p>
+<div class="row">
+<a class="button button--primary" href="/auth/phone">휴대폰 번호로 인증</a>
+<a class="button" href="/auth/email">이메일로 인증</a>
+</div>
+<div class="form-actions">
+<a class="button" href="/auth/account">계정 정보로</a>
+<button type="button" class="button button--primary" data-action="signup-complete">가입 완료</button>
+</div>
+</section>
+</div>
+<!-- 회원가입 · 인증 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/auth/verification.js" defer></script>
+{% endblock %}

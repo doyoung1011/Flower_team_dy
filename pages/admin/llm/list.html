@@ -1,0 +1,102 @@
+{% extends "pages/layout/llm_layout.html" %}
+
+{% block title %}관리자 · LLM 실행 이력 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/admin/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 관리자 · LLM 실행 이력 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> LLM 실행 이력</p>
+<div class="page-title">
+<div>
+<h1>LLM 실행 이력</h1>
+</div>
+</div>
+<p class="message message--warning">검토용 UI · 실제 로그 수집·저장 방식 미확정. 아래 실행 데이터는 가상 예시입니다.</p>
+<div class="filter-bar">
+<div class="field">
+<label for="run-id">실행 ID</label>
+<input class="input" id="run-id" name="run_id" type="search"  placeholder="검색어를 입력해 주세요" >
+</div>
+<div class="field">
+<label for="run-state">상태</label>
+<select class="select" id="run-state" name="run_state">
+<option>전체</option>
+<option>완료</option>
+<option>일부 실패</option>
+<option>실패</option>
+</select>
+</div>
+<div class="field">
+<label for="run-start">시작일</label>
+<input class="input" id="run-start" name="run_start" type="date"   >
+</div>
+<div class="field">
+<label for="run-end">종료일</label>
+<input class="input" id="run-end" name="run_end" type="date"   >
+</div>
+<div class="field"><label for="admin-llm-sort">정렬</label><select class="select" id="admin-llm-sort" name="admin-llm-sort"><option>최신순</option><option>오래된 순</option></select></div>
+<button type="button" class="button button--primary" data-action="search">검색</button>
+<button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
+</div>
+<div class="table-scroll">
+<table>
+<caption class="visually-hidden">실행 ID · 실행 시각 · 상태 · 처리시간 예시 · 재시도 예시 · 상세 목록 예시</caption>
+<thead>
+<tr>
+<th scope="col">실행 ID</th>
+<th scope="col">실행 시각</th>
+<th scope="col">상태</th>
+<th scope="col">처리시간 예시</th>
+<th scope="col">재시도 예시</th>
+<th scope="col">상세</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RUN-102</td>
+<td>2026.11.18 14:05</td>
+<td>완료</td>
+<td>12초</td>
+<td>0회</td>
+<td>
+<a class="button button--small" href="/admin/llm/detail">실행 상세</a>
+</td>
+</tr>
+<tr>
+<td>RUN-101</td>
+<td>2026.11.18 13:42</td>
+<td>일부 실패</td>
+<td>18초</td>
+<td>1회</td>
+<td>
+<a class="button button--small" href="/admin/llm/detail">실행 상세</a>
+</td>
+</tr>
+<tr>
+<td>RUN-100</td>
+<td>2026.11.18 11:00</td>
+<td>실패</td>
+<td>8초</td>
+<td>1회</td>
+<td>
+<a class="button button--small" href="/admin/llm/detail">실행 상세</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="form-actions">
+<a class="button" href="/admin">관리자 대시보드로 돌아가기</a>
+</div>
+</div>
+<!-- 관리자 · LLM 실행 이력 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/admin/llm/list.js" defer></script>
+{% endblock %}

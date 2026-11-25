@@ -1,0 +1,16 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}여행 정보를 불러오지 못했어요 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/error/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 상황별 독립 예외 화면. 실제 오류 처리기는 연결 전입니다. -->
+<div class="container service-page error-page"><div class="error-illustration" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3h.01"/></svg></div><h1>여행 정보를 불러오지 못했어요</h1><p>외부 정보 제공 서비스에 일시적인 문제가 있습니다. 미확인 정보를 확정된 정보로 표시하지 않습니다.</p><div class="form-actions action-group-balanced action-group--4"><a class="button button--primary" href="/travel/list">여행지 목록으로</a><a class="button" href="/">메인으로</a><button type="button" class="button" data-action="retry-failed-operation">다시 시도</button><a class="text-link" href="/support">고객센터</a></div></div>
+{% endblock %}
+
+{% block js %}
+<script src="/js/error/api_failed.js" defer></script>
+{% endblock %}

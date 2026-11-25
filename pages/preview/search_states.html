@@ -1,0 +1,102 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}search states | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/layout/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- search states 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container preview-main">
+<div class="preview-intro">
+<p class="eyebrow">디자인 미리보기</p>
+<h1>하나의 검색창, 세 가지 여행의 시작</h1>
+<p class="muted">각 선택 상태를 따로 표시한 디자인 검토용 페이지입니다. 탭 전환과 검색은 작동하지 않습니다.</p>
+<nav class="preview-nav" aria-label="디자인 검토 페이지">
+<a href="/" >메인페이지</a>
+<a href="/preview/components" >공통 컴포넌트</a>
+<a href="/layout/user" >일반 레이아웃</a>
+<a href="/layout/admin" >관리자 레이아웃</a>
+<a href="/preview/search-states" aria-current="page">검색 상태</a>
+</nav>
+</div>
+<div class="stack">
+<section class="preview-section">
+<h2>01 · 여행지 선택</h2>
+<section class="search-panel" aria-label="통합 검색 여행지 선택 상태" data-search-mode="place">
+<!-- 탭 클릭 및 패널 교체는 추후 JavaScript로 연결합니다. 현재는 선택 상태별 정적 예시입니다. -->
+<div class="search-tabs" role="tablist" aria-label="검색 유형">
+<button type="button" class="tab is-active" role="tab" id="preview-place-place-tab" aria-selected="true" aria-controls="preview-place-place-panel" >여행지</button>
+<button type="button" class="tab " role="tab" id="preview-place-post-tab" aria-selected="false" tabindex="-1">여행 후기·계획</button>
+<button type="button" class="tab " role="tab" id="preview-place-ai-tab" aria-selected="false" tabindex="-1">AI 여행플래너</button>
+</div>
+<div id="preview-place-place-panel" role="tabpanel" aria-labelledby="preview-place-place-tab">
+<label class="visually-hidden" for="preview-place-query">검색어</label>
+<div class="search-entry">
+<label class="search-input-wrap" for="preview-place-query">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="10.5" cy="10.5" r="6.5"/>
+<path d="m16 16 4 4"/>
+</svg>
+<input class="input" type="search" id="preview-place-query" name="keyword" placeholder="여행지·지역 검색">
+</label>
+<button type="button" class="button button--primary">검색</button>
+</div>
+<p class="search-help">여행지명이나 지역으로 나에게 맞는 여행지를 찾아보세요.</p>
+</div>
+</section>
+</section>
+<section class="preview-section">
+<h2>02 · 여행 후기·계획 선택</h2>
+<section class="search-panel" aria-label="통합 검색 여행 후기·계획 선택 상태" data-search-mode="post">
+<!-- 탭 클릭 및 패널 교체는 추후 JavaScript로 연결합니다. 현재는 선택 상태별 정적 예시입니다. -->
+<div class="search-tabs" role="tablist" aria-label="검색 유형">
+<button type="button" class="tab " role="tab" id="preview-post-place-tab" aria-selected="false" tabindex="-1">여행지</button>
+<button type="button" class="tab is-active" role="tab" id="preview-post-post-tab" aria-selected="true" aria-controls="preview-post-post-panel" >여행 후기·계획</button>
+<button type="button" class="tab " role="tab" id="preview-post-ai-tab" aria-selected="false" tabindex="-1">AI 여행플래너</button>
+</div>
+<div id="preview-post-post-panel" role="tabpanel" aria-labelledby="preview-post-post-tab">
+<label class="visually-hidden" for="preview-post-query">검색어</label>
+<div class="search-entry">
+<label class="search-input-wrap" for="preview-post-query">
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+<circle cx="10.5" cy="10.5" r="6.5"/>
+<path d="m16 16 4 4"/>
+</svg>
+<input class="input" type="search" id="preview-post-query" name="keyword" placeholder="여행 후기와 여행계획을 검색해 보세요">
+</label>
+<button type="button" class="button button--primary">검색</button>
+</div>
+<p class="search-help">검색어에 맞는 여행 후기와 공유된 여행계획을 찾아보세요.</p>
+</div>
+</section>
+</section>
+<section class="preview-section">
+<h2>03 · AI 여행플래너 선택</h2>
+<section class="search-panel" aria-label="통합 검색 AI 여행플래너 선택 상태" data-search-mode="ai">
+<!-- 탭 클릭 및 패널 교체는 추후 JavaScript로 연결합니다. 현재는 선택 상태별 정적 예시입니다. -->
+<div class="search-tabs" role="tablist" aria-label="검색 유형">
+<button type="button" class="tab " role="tab" id="preview-ai-place-tab" aria-selected="false" tabindex="-1">여행지</button>
+<button type="button" class="tab " role="tab" id="preview-ai-post-tab" aria-selected="false" tabindex="-1">여행 후기·계획</button>
+<button type="button" class="tab is-active" role="tab" id="preview-ai-ai-tab" aria-selected="true" aria-controls="preview-ai-ai-panel" >AI 여행플래너</button>
+</div>
+<div id="preview-ai-ai-panel" role="tabpanel" aria-labelledby="preview-ai-ai-tab">
+<label class="visually-hidden" for="preview-ai-query">자연어 여행 조건</label>
+<div class="search-entry">
+<textarea class="textarea" id="preview-ai-query" name="travel_conditions" placeholder="강릉 2박 3일, 자연 위주, 예산 50만원" rows="2">
+</textarea>
+<button type="button" class="button button--primary">여행플래너 시작</button>
+</div>
+<p class="search-help">자유롭게 여행 조건을 적어주세요. AI 여행플래너에서 조건을 확인합니다.</p>
+</div>
+</section>
+</section>
+</div>
+</div>
+<!-- search states 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/preview/search_states.js" defer></script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}내 문의 상세 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/mypage/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 내 문의 상세 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 내 문의 상세</p>
+<div class="page-title">
+<div>
+<h1>내 문의 상세</h1>
+</div>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="" href="/mypage">대시보드</a>
+<a class="" href="/mypage/plans">계획 관리</a>
+<a class="" href="/mypage/bookmarks">북마크</a>
+<a class="" href="/mypage/posts">게시글 관리</a>
+<a class="" href="/mypage/history">추천 이력</a>
+<a class="is-active" href="/mypage/tickets">내 문의</a>
+</nav>
+<section class="content-card ">
+<div class="ticket-heading"><span class="status status--pending">답변 대기</span><h2>일정이 보이지 않아요</h2></div>
+<div class="ticket-meta"><span class="ticket-meta-item"><span class="ticket-meta-label">작성일</span><time datetime="2026-11-18">2026.11.18</time></span><span class="ticket-meta-item"><span class="ticket-meta-label">작성자</span><strong>여행하는 봄</strong></span></div>
+<p>저장한 여행 일정을 어디에서 볼 수 있나요?</p>
+<div class="field">
+<label for="ticket-edit">문의 내용</label>
+<textarea class="textarea" id="ticket-edit" name="ticket_edit" rows="5" placeholder="">저장한 여행 일정을 어디에서 볼 수 있나요?</textarea>
+</div>
+<div class="form-actions action-group-balanced action-group--4">
+<button type="button" class="button button--primary" data-action="save-ticket">문의 수정</button>
+<button type="button" class="button button--danger" data-action="delete-ticket">내 문의 삭제</button>
+<a class="button" href="/support">새 문의하기</a>
+<a class="button" href="/mypage/tickets">문의 목록으로</a>
+</div>
+</section>
+</div>
+<!-- 내 문의 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/mypage/ticket_detail.js" defer></script>
+{% endblock %}

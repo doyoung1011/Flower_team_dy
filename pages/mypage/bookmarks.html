@@ -1,0 +1,99 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}마이페이지 · 북마크 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/mypage/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 마이페이지 · 북마크 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 북마크</p>
+<div class="page-title">
+<div>
+<h1>북마크</h1>
+</div>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="" href="/mypage">대시보드</a>
+<a class="" href="/mypage/plans">계획 관리</a>
+<a class="is-active" href="/mypage/bookmarks">북마크</a>
+<a class="" href="/mypage/posts">게시글 관리</a>
+<a class="" href="/mypage/history">추천 이력</a>
+<a class="" href="/mypage/tickets">내 문의</a>
+</nav>
+<div class="filter-bar account-query-bar account-query-bar--filtered"><div class="field"><label for="my-bookmarks-query">여행지·게시글 제목</label><input class="input" type="search" id="my-bookmarks-query" name="query" placeholder="검색어를 입력해 주세요"></div><div class="field"><label for="my-bookmarks-bookmark-type">북마크 유형</label><select class="select" id="my-bookmarks-bookmark-type" name="bookmark_type"><option value="">전체</option><option value="place">여행지</option><option value="review">여행 후기</option><option value="plan">여행계획 공유</option></select></div><div class="field"><label for="my-bookmarks-sort">정렬</label><select class="select" id="my-bookmarks-sort" name="my-bookmarks-sort"><option>최근 저장순</option><option>오래된 저장순</option><option>제목순</option></select></div><button type="button" class="button button--primary" data-action="search">검색</button><button type="button" class="button" data-action="reset-filter">검색 조건 초기화</button></div>
+
+<div class="table-scroll">
+<table>
+<caption class="visually-hidden">제목 · 유형 · 저장일 · 관리 목록 예시</caption>
+<thead>
+<tr>
+<th scope="col">제목</th>
+<th scope="col">유형</th>
+<th scope="col">저장일</th>
+<th scope="col">관리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a class="table-link" href="/travel/detail">강릉 안목해변</a>
+</td>
+<td>여행지</td>
+<td>2026.11.18</td>
+<td>
+<button type="button" class="button button--small" data-action="remove-bookmark">북마크 해제</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/travel/places/2">제주 사려니숲길</a>
+</td>
+<td>여행지</td>
+<td>2026.11.17</td>
+<td>
+<button type="button" class="button button--small" data-action="remove-bookmark">북마크 해제</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/reviews/detail">강릉에서 보낸 여유로운 2박 3일</a>
+</td>
+<td>후기</td>
+<td>2026.11.16</td>
+<td>
+<button type="button" class="button button--small" data-action="remove-bookmark">북마크 해제</button>
+</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/plans/detail">강릉 바다와 커피, 2박 3일</a>
+</td>
+<td>계획 공유</td>
+<td>2026.11.15</td>
+<td>
+<button type="button" class="button button--small" data-action="remove-bookmark">북마크 해제</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<nav class="pagination" aria-label="목록 페이지">
+<button type="button" >이전</button>
+<button type="button" aria-current="page">1</button>
+<button type="button" >2</button>
+<button type="button" >3</button>
+<button type="button" >다음</button>
+</nav>
+
+
+</div>
+<!-- 마이페이지 · 북마크 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/mypage/bookmarks.js" defer></script>
+{% endblock %}

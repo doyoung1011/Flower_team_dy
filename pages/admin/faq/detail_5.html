@@ -1,0 +1,35 @@
+{% extends "pages/layout/admin_layout.html" %}
+
+{% block title %}AI 추천 결과는 모두 저장되나요? | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/admin/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 관리자 FAQ 상세 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div data-admin-section="faq">
+<div class="admin-page">
+<div class="page-title">
+<div>
+<h1>FAQ 상세</h1>
+</div>
+</div>
+<section class="content-card ">
+<h2>AI 추천 결과는 모두 저장되나요?</h2>
+<p>추천안 3개 중 선택한 1개만 저장합니다. 미선택 결과는 DB에 저장하지 않습니다.</p>
+<div class="form-actions action-group-balanced action-group--4">
+<a class="button" href="/admin/faq">FAQ 목록으로</a>
+<a class="button button--primary" href="/admin/faq/items/5/edit">FAQ 수정</a>
+<button type="button" class="button button--danger" data-action="delete-faq" data-faq-id="faq-5">FAQ 삭제</button>
+<button type="button" class="button" disabled>공개 설정 · 개발 보류</button>
+</div>
+</section>
+</div>
+</div>
+<!-- 관리자 FAQ 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/admin/faq/detail_5.js" defer></script>
+{% endblock %}

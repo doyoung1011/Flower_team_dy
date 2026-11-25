@@ -1,0 +1,71 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}여행 계획 공유 수정 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/board/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 여행 계획 공유 수정 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 여행계획 공유 수정</p>
+<div class="page-title">
+<div>
+<h1>여행계획 공유 수정</h1>
+</div>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="" href="/travel/list">여행지</a>
+<a class="" href="/board/reviews">여행 후기</a>
+<a class="is-active" href="/board/plans">여행계획 공유</a>
+</nav>
+<section class="content-card ">
+<h2>게시글 수정</h2>
+<section class="content-card ">
+<h2>연결된 내 여행계획</h2>
+<span class="status ">계획 확정</span>
+<h3>강릉 바다와 커피, 2박 3일</h3>
+<p>2026.11.14–11.16 · 본인 계획 예시</p>
+<a class="text-link" href="/mypage/plans/detail">연결한 여행 계획 보기</a>
+</section>
+<div class="field">
+<label for="post-title">제목</label>
+<input class="input" id="post-title" name="post_title" type="text" value="강릉 바다와 커피, 2박 3일" placeholder="제목을 입력해 주세요" >
+</div>
+<div class="field">
+<label for="post-content">본문</label>
+<textarea class="textarea" id="post-content" name="post_content" rows="5" placeholder="여행 이야기를 들려주세요.">바다와 커피거리를 따라 천천히 걸었던 여행입니다. 이동 정보는 출발 전 다시 확인해 주세요.</textarea>
+</div>
+<div class="field">
+<label for="attachment">첨부파일</label>
+<input class="input" type="file" id="attachment" name="attachment" multiple>
+<p class="field-help">첨부 실패 시 제목과 본문을 유지하는 UI입니다. 실제 업로드는 연결하지 않았습니다.</p>
+<div class="attachment-row">
+<span>여행_메모.pdf · 예시</span>
+<button type="button" class="button button--small" data-action="remove-attachment">첨부파일 삭제</button>
+</div>
+</div>
+<div class="field">
+<label for="visibility">공개 여부</label>
+<select class="select" id="visibility" name="visibility">
+<option>공개</option>
+<option>비공개</option>
+</select>
+</div>
+<p class="message ">수정 초안은 최종 저장 전까지 기존 공개 게시글을 바꾸지 않습니다.</p>
+<!-- 등록·저장·임시저장·첨부 처리는 팀에서 연결합니다. -->
+<div class="form-actions action-group-balanced action-group--3">
+<a class="button" href="/board/plans/detail">수정 취소</a>
+<button type="button" class="button " data-action="draft-save">수정 초안 임시저장</button>
+<button type="button" class="button button--primary" data-action="post-save">수정 내용 저장</button>
+</div>
+</section>
+</div>
+<!-- 여행 계획 공유 수정 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/board/plan/edit.js" defer></script>
+{% endblock %}

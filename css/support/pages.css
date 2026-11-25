@@ -1,0 +1,5 @@
+/* support 화면은 /css/service.css와 v2 공통 컴포넌트를 재사용합니다. */
+
+/* 단계별 노출은 이후 JS에서 hidden 속성을 제거하여 처리합니다. */
+#operator-ticket-trigger[hidden],#operator-ticket-panel[hidden] { display:none; }
+.support-grid:has(>#operator-ticket-panel[hidden]) { grid-template-columns:minmax(0,1fr); }

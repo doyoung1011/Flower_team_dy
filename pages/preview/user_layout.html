@@ -1,0 +1,34 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}일반용 레이아웃 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/layout/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 일반용 레이아웃 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 일반용 공통 레이아웃</p>
+<div class="page-title">
+<div>
+<h1>일반용 공통 레이아웃</h1>
+</div>
+</div>
+<section class="content-card ">
+<h2>로그인 상태 · 일반 회원</h2>
+<p>상단에 내 여행계획·마이페이지·로그아웃 메뉴가 있는 회원 예시입니다.</p>
+<div class="layout-placeholder">
+<h2>페이지 본문 영역</h2>
+<p>각 기능의 콘텐츠를 공통 레이아웃의 content block에 배치합니다.</p>
+</div>
+<a class="button" href="/preview/states#layout">비로그인 헤더·모바일 메뉴 상태 보기</a>
+</section>
+</div>
+<!-- 일반용 레이아웃 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/preview/user_layout.js" defer></script>
+{% endblock %}

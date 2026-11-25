@@ -1,0 +1,41 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}내 댓글·답글 관리 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/mypage/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 내 댓글·답글 관리 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 내 댓글·답글 관리</p>
+<div class="page-title">
+<div>
+<h1>내 댓글·답글 관리</h1>
+</div>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="" href="/mypage">대시보드</a>
+<a class="" href="/mypage/plans">계획 관리</a>
+<a class="" href="/mypage/bookmarks">북마크</a>
+<a class="is-active" href="/mypage/posts">게시글 관리</a>
+<a class="" href="/mypage/history">추천 이력</a>
+<a class="" href="/mypage/tickets">내 문의</a>
+</nav>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="" href="/mypage/posts">내가 쓴 게시글</a>
+<a class="is-active" href="/mypage/comments">내 댓글·답글</a>
+<a class="" href="/mypage/drafts">임시저장 글</a>
+</nav>
+<div class="filter-bar account-query-bar account-query-bar--filtered"><div class="field"><label for="my-comments-query">댓글·답글 내용</label><input class="input" type="search" id="my-comments-query" name="query" placeholder="검색어를 입력해 주세요"></div><div class="field"><label for="my-comments-comment-type">작성 유형</label><select class="select" id="my-comments-comment-type" name="comment_type"><option value="">전체</option><option value="comment">댓글</option><option value="reply">답글</option></select></div><div class="field"><label for="my-comments-sort">정렬</label><select class="select" id="my-comments-sort" name="my-comments-sort"><option>최신순</option><option>오래된 순</option></select></div><button type="button" class="button button--primary" data-action="search">검색</button><button type="button" class="button" data-action="reset-filter">검색 조건 초기화</button></div>
+
+<section class="content-card my-comment-entry"><div class="row"><span class="status status--neutral">내 답글</span><a class="text-link" href="/board/free/detail">제주 해변 버스 여행 팁</a></div><p class="my-comment-excerpt">정류장 안내를 먼저 확인하는 게 좋았어요. 실제 시간표는 다시 확인해 주세요.</p><div class="form-actions"><a class="button button--primary" href="/board/free/detail#my-comment">원문에서 수정하기</a></div></section>
+</div>
+<!-- 내 댓글·답글 관리 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/mypage/comments.js" defer></script>
+{% endblock %}

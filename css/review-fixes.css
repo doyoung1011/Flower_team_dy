@@ -1,0 +1,244 @@
+/* 2026-11-24 팀 검토 반영: 동작을 추가하지 않는 공통 정렬 보정 */
+.form-actions { align-items:center; }
+.form-actions > .button { flex:0 1 auto; width:auto; max-width:100%; min-height:44px; }
+.auth-page .form-actions:not(.verification-actions) { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.auth-page .form-actions > .text-link { min-height:44px; justify-content:center; }
+.verification-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:24px 0; }
+.verification-actions--3 { --verification-columns:3; }
+.verification-actions--4 { --verification-columns:4; }
+.verification-actions > .button { flex:0 1 auto; width:auto; max-width:100%; min-width:0; min-height:44px; padding:10px 12px; font-size:.8rem; line-height:1.4; white-space:nowrap; }
+.post-actionbar {
+  display:flex;
+  align-items:stretch;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:16px 24px;
+  margin-top:24px;
+  padding-top:24px;
+  border-top:1px solid var(--border);
+}
+.post-reactions,.post-navigation { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; }
+.post-navigation { margin-left:auto; }
+.post-actionbar .button { min-height:44px; padding:10px 14px; font-size:.82rem; }
+.ticket-heading { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.ticket-heading h2 { margin:0; font-size:1.25rem; line-height:1.5; min-width:0; word-break:keep-all; }
+.ticket-heading .status { flex-shrink:0; }
+.ticket-meta {
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px 28px;
+  padding:14px 18px;
+  margin-bottom:24px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:#fafcfb;
+  font-size:.85rem;
+}
+.ticket-meta-item { display:inline-flex; align-items:baseline; gap:10px; }
+.ticket-meta-label { color:var(--muted); }
+.ticket-meta time,.ticket-meta strong { font-weight:650; }
+.faq-list > details.faq-item { padding:0; }
+.faq-item > summary {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:20px;
+  min-height:72px;
+  padding:22px 24px;
+  cursor:pointer;
+  font-weight:650;
+  list-style:none;
+}
+.faq-item > summary::-webkit-details-marker { display:none; }
+.faq-item > summary::marker { content:''; }
+.faq-item > summary::after {
+  content:'';
+  width:9px;
+  height:9px;
+  border-right:1.5px solid currentColor;
+  border-bottom:1.5px solid currentColor;
+  transform:rotate(45deg);
+  flex-shrink:0;
+  margin-right:4px;
+}
+.faq-item[open] > summary { color:var(--primary); }
+.faq-item[open] > summary::after { transform:rotate(225deg); }
+.faq-item > summary:focus-visible { outline:2px solid var(--primary); outline-offset:-3px; }
+.faq-answer { padding:0 24px 24px; color:var(--text); font-size:.9rem; font-weight:400; line-height:1.9; }
+.faq-answer p { max-width:900px; }
+@media(max-width:1100px) {
+  .post-navigation { margin-left:0; }
+}
+@media(max-width:600px) {
+  .verification-actions,.verification-actions--3,.verification-actions--4 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
+  .verification-actions > .button { min-height:52px; padding:8px 10px; white-space:normal; font-size:.75rem; }
+  .post-actionbar { gap:12px; }
+  .post-reactions { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .post-navigation { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .post-actionbar .button { min-width:0; padding:10px 8px; font-size:.76rem; }
+  .ticket-heading { align-items:flex-start; gap:10px; }
+  .ticket-heading h2 { font-size:1.1rem; }
+  .ticket-heading .status { margin-top:4px; }
+  .ticket-meta { padding:12px 14px; gap:10px 20px; font-size:.8rem; }
+  .faq-item > summary { padding:20px 16px; min-height:68px; font-size:.9rem; }
+  .faq-answer { padding:0 16px 20px; font-size:.85rem; }
+}
+
+/* 가입 약관 펼침·아이디 확인 입력 행 */
+.terms-item { position:relative; border-bottom:1px solid var(--border); padding:12px 0; }
+.terms-item>.check { padding-right:86px; min-height:44px; }
+.terms-disclosure>summary { position:absolute; right:0; top:12px; min-height:44px; display:flex; align-items:center; padding:8px 0 8px 12px; color:var(--primary); font-size:.85rem; font-weight:650; list-style:none; cursor:pointer; }
+.terms-disclosure>summary::-webkit-details-marker { display:none; }
+.terms-disclosure>summary::marker { content:''; }
+.terms-disclosure[open]>summary { text-decoration:underline; text-underline-offset:4px; }
+.terms-full-text { padding:18px; margin-top:12px; max-height:260px; overflow:auto; background:var(--surface); border:1px solid var(--border); border-radius:8px; font-size:.85rem; line-height:1.8; }
+.terms-full-text h3 { font-size:.95rem; margin:12px 0 8px; }
+.terms-full-text h3:first-child { margin-top:0; }
+.terms-full-text p+p { margin-top:12px; }
+.input-with-action { display:flex; align-items:stretch; gap:10px; }
+.input-with-action>.input { flex:1; min-width:0; width:0; }
+.input-with-action>.button { flex:0 0 auto; min-width:124px; min-height:46px; }
+.field-feedback { min-height:1.4em; font-size:.8rem; line-height:1.5; }
+.feedback--success { color:var(--success); }
+.feedback--error { color:var(--error); }
+.footer-links a { min-height:44px; display:inline-flex; align-items:center; }
+@media(max-width:600px) { .input-with-action { gap:8px; } .input-with-action>.button { min-width:98px; padding:10px 9px; font-size:.75rem; } .terms-item>.check { font-size:.8rem; } .terms-disclosure>summary { font-size:.78rem; } }
+
+/* 연락처 발송 버튼과 게시판 검색 비중 */
+.email-with-action>.button { min-width:160px; }
+.verification-fallback { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:14px 16px; margin-top:16px; background:var(--surface); border:1px solid var(--border); border-radius:8px; }
+.verification-fallback[hidden] { display:none; }
+.verification-fallback p { margin:0; color:var(--muted); font-size:.85rem; }
+.board-search-bar>.field:first-child { flex:1 1 420px; }
+.board-search-bar>.field:nth-child(2) { flex:0 0 160px; }
+@media(max-width:600px) { .email-with-action>.button { min-width:108px; max-width:120px; padding-inline:8px; } .board-search-bar>.field:first-child { flex-basis:100%; } .board-search-bar>.field:nth-child(2) { flex:1 1 100%; } }
+
+/* 긴 발송 버튼 문구와 검색 컨트롤 높이 통일 */
+.input-with-action>.button { word-break:keep-all; }
+.filter-bar .input,.filter-bar .select,.filter-bar>.button { height:50px; min-height:50px; }
+
+/* 여행지 상세: 사진·지도와 우측 정보 카드의 하단 정렬 */
+.detail-columns { align-items:stretch; }
+.detail-columns>div:first-child { display:flex; flex-direction:column; }
+.detail-columns>div:first-child>.detail-photo { margin-bottom:24px; }
+.detail-columns>div:first-child>.map-placeholder { margin:0; }
+.detail-columns>.content-card { display:flex; flex-direction:column; height:100%; margin-bottom:0; }
+.detail-columns>.content-card>.form-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:auto; padding-top:24px; }
+/* 분석된 날짜는 달력에서 시작·종료일을 확인합니다. */
+.date-range-field { border:0; margin:0; padding:0; min-width:0; }
+.date-range-field>legend { font-weight:650; font-size:.86rem; padding:0; margin-bottom:7px; }
+.date-range-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.date-range-controls .field label { font-size:.76rem; color:var(--muted); font-weight:500; }
+/* 여러 개의 관련 버튼은 같은 크기의 묶음으로 정렬합니다. */
+.action-group-balanced { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.action-group--3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.action-group--4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.action-group--5 { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.action-group--6 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.action-group-balanced>.button { flex:0 1 auto; min-width:0; width:auto; max-width:100%; min-height:44px; word-break:keep-all; }
+.admin-menu-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.admin-menu-shortcuts>.button { height:100%; }
+@media(max-width:1100px) { .action-group--5 { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:900px) { .detail-columns>.content-card { height:auto; } .detail-columns>.content-card>.form-actions { margin-top:24px; padding-top:0; } }
+@media(max-width:600px) { .action-group-balanced { grid-template-columns:repeat(2,minmax(0,1fr)); } .action-group-balanced>.button:last-child:nth-child(odd) { grid-column:1/-1; } .date-range-controls .input { padding-inline:8px; font-size:.8rem; min-height:48px; } .admin-menu-shortcuts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* 내 활동은 원문 위치로 연결하고 목록에서는 읽기 정보만 표시합니다. */
+.my-comment-entry>.row { margin-bottom:16px; }
+.my-comment-excerpt { color:var(--text); line-height:1.9; padding:18px 20px; background:var(--surface); border-radius:8px; }
+.own-comment-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+#my-comment { scroll-margin-top:110px; }
+#my-comment:target { border-left-color:var(--primary); outline:1px solid #b6d4c3; outline-offset:3px; }
+/* 상담 방법: 라디오의 의미는 유지하고 카드 전체를 선택 영역으로 사용 */
+.consultation-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.consultation-options>legend { padding:0; margin-bottom:10px; }
+.consultation-choice { display:flex; align-items:center; gap:12px; padding:18px 14px; min-height:108px; border:1px solid var(--border); background:#fff; border-radius:12px; cursor:pointer; }
+.consultation-choice:has(input:checked) { border-color:var(--primary); background:#f0f7f3; }
+.consultation-choice:has(input:focus-visible) { outline:2px solid var(--primary); outline-offset:3px; }
+.consultation-icon { display:grid; place-items:center; flex-shrink:0; width:36px; height:36px; border-radius:9px; background:var(--surface); color:var(--primary); }
+.consultation-copy { flex:1; min-width:0; }
+.consultation-copy strong { display:block; font-size:.9rem; }
+.consultation-copy small { display:block; margin-top:5px; font-size:.73rem; color:var(--muted); line-height:1.6; word-break:keep-all; }
+.consultation-mark { flex-shrink:0; width:16px; height:16px; border:1px solid #b7c7be; border-radius:50%; background:#fff; }
+.consultation-choice:has(input:checked) .consultation-mark { border:5px solid var(--primary); }
+/* 관리자 필터: 검색·상태·실행 버튼의 비중과 높이를 구분합니다. */
+.admin-query-bar { display:grid; grid-template-columns:minmax(0,1fr) 160px auto auto; align-items:end; }
+.admin-query-bar--simple { grid-template-columns:minmax(0,1fr) auto auto; }
+.admin-query-bar>.field { min-width:0; }
+.admin-page .table-scroll table { min-width:650px; }
+.admin-page .table-scroll td .table-link { white-space:normal; word-break:keep-all; }
+@media(max-width:1100px) { .consultation-options { grid-template-columns:1fr; } }
+@media(max-width:900px) { .admin-query-bar,.admin-query-bar--simple { grid-template-columns:minmax(0,1fr) 150px; } .admin-query-bar--simple>.field { grid-column:1/-1; } }
+@media(max-width:600px) { .consultation-choice { min-height:88px; padding:16px; } .consultation-options { grid-template-columns:1fr; } .admin-query-bar,.admin-query-bar--simple { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-query-bar>.field { grid-column:1/-1; } .my-comment-excerpt { padding:16px; } }
+
+/* 버튼은 내용에 맞는 폭으로, 입력 필드와 결합한 버튼만 필드 높이를 따릅니다. */
+.content-card>.verification-actions:last-child { margin-bottom:0; }
+.verification-actions+.field { margin-top:24px; }
+.input-with-action>.button { min-height:50px; }
+.detail-columns>.content-card>.form-actions .button { min-height:44px; }
+.metric-value { display:flex; align-items:baseline; gap:7px; margin-top:10px; }
+.metric-card .metric-value strong { margin-top:0; }
+.metric-card .metric-unit { display:inline; color:var(--muted); font-size:.85rem; font-weight:400; }
+.dashboard-section-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
+.dashboard-section-heading h2 { font-size:1.25rem; margin:0; }
+.dashboard-preview-table td:first-child { min-width:210px; }
+.dashboard-preview-table .table-link { font-weight:600; }
+@media(max-width:600px) { .verification-actions>.button { width:100%; height:100%; } .auth-page .form-actions:not(.verification-actions)>.button { flex:0 1 auto; } .form-actions:not(.verification-actions)>.button { flex:0 1 auto; } .dashboard-section-heading { align-items:flex-start; } .dashboard-section-heading .text-link { font-size:.75rem; } }
+
+.detail-columns>.content-card>.form-actions .button { font-size:.8rem; padding:8px 12px; }
+
+/* 마이페이지 대시보드: 회원정보와 기존 활동 내용을 나란히 미리 봅니다. */
+.mypage-dashboard-top { display:grid; grid-template-columns:minmax(280px,350px) minmax(0,1fr); gap:24px; align-items:stretch; margin-bottom:24px; }
+.mypage-dashboard-top>.content-card { margin-bottom:0; min-width:0; }
+.profile-overview-heading { display:flex; align-items:center; gap:14px; }
+.profile-overview-heading h2 { font-size:1.15rem; }
+.profile-overview-heading p { color:var(--muted); font-size:.8rem; margin-top:5px; }
+.profile-overview .profile-mark { width:58px; height:58px; flex-shrink:0; font-size:1.3rem; }
+.profile-overview .info-list { grid-template-columns:76px minmax(0,1fr); gap:14px 12px; font-size:.85rem; margin-block:26px; }
+.profile-overview>.button { min-height:44px; padding:10px 14px; font-size:.82rem; }
+.mypage-preview-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; }
+.mypage-preview-grid>.content-card { margin-bottom:0; }
+.dashboard-records { list-style:none; margin:0; padding:0; }
+.dashboard-records li { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:18px 0; border-bottom:1px solid var(--border); }
+.dashboard-records li:first-child { padding-top:4px; }
+.dashboard-records li:last-child { border-bottom:0; padding-bottom:0; }
+.dashboard-records li>div { min-width:0; }
+.dashboard-records a { font-size:.9rem; font-weight:600; line-height:1.65; word-break:keep-all; }
+.dashboard-records a:hover { color:var(--primary); }
+.dashboard-records p { color:var(--muted); font-size:.78rem; margin-top:5px; }
+.dashboard-records .status,.dashboard-records .record-type { flex-shrink:0; }
+.record-type { color:var(--muted); font-size:.75rem; }
+.dashboard-plan-caption { color:var(--muted); font-size:.82rem; margin-bottom:14px!important; }
+@media(max-width:900px) { .mypage-dashboard-top { grid-template-columns:280px minmax(0,1fr); gap:20px; } .mypage-preview-grid { gap:20px; } .profile-overview { padding:20px; } .profile-overview .info-list { grid-template-columns:62px minmax(0,1fr); gap:12px 8px; font-size:.8rem; } }
+@media(max-width:600px) { .mypage-dashboard-top,.mypage-preview-grid { grid-template-columns:1fr; gap:20px; } .profile-overview .info-list { grid-template-columns:80px minmax(0,1fr); font-size:.85rem; gap:14px 12px; } .dashboard-records { min-width:0; } .dashboard-records li { gap:12px; } .dashboard-records a { font-size:.84rem; } .record-type { font-size:.7rem; } }
+
+/* 문의 처리 상태: 사용자·관리자 화면 공통 */
+.status--pending { background:#fff1d6; color:#875300; }
+.status--answered { background:#e2f3ea; color:#176548; }
+.account-query-bar { display:grid; grid-template-columns:minmax(0,1fr) 160px auto auto; align-items:end; gap:12px; padding:20px; background:var(--surface-alt,#f4f7f5); border-radius:12px; margin:24px 0; }
+.account-query-bar .field { margin:0; min-width:0; }
+.account-query-bar .input,.account-query-bar .select,.account-query-bar>.button { height:50px; min-height:50px; }
+.admin-query-bar { display:flex; flex-wrap:wrap; align-items:end; }
+.admin-query-bar>.field:first-child { flex:1 1 260px; }
+.admin-query-bar>.field:not(:first-child) { flex:0 1 160px; }
+@media(max-width:600px) { .account-query-bar { grid-template-columns:1fr 1fr; padding:16px; } .account-query-bar>.field { grid-column:1/-1; } .account-query-bar>.button { width:100%; font-size:.78rem; padding:8px; } .admin-query-bar>.field:first-child { flex-basis:100%; } .admin-query-bar>.field:not(:first-child) { flex:1 1 120px; } }
+
+@media(max-width:600px) { .site-header:has(.header-inner>.button) .header-inner { flex-wrap:wrap; gap:10px; padding-top:12px; padding-bottom:12px; } .header-inner>.button { flex-shrink:0; white-space:nowrap; min-height:44px; } .modal-static .modal-actions { display:flex; flex-wrap:wrap; gap:8px; } .modal-static .modal-actions .button { flex:0 1 auto; width:auto; min-height:44px; } }
+
+/* 혼합 목록의 유형·상태 필터 */
+.account-query-bar--filtered { display:flex; flex-wrap:wrap; align-items:end; }
+.account-query-bar--filtered>.field:first-child { flex:1 1 280px; }
+.account-query-bar--filtered>.field:not(:first-child) { flex:0 1 150px; }
+.account-query-bar--filtered>.button { flex:0 0 auto; }
+@media(max-width:900px) { .account-query-bar--filtered>.field:first-child { flex-basis:100%; } .account-query-bar--filtered>.field:not(:first-child) { flex:1 1 140px; } }
+@media(max-width:600px) { .account-query-bar--filtered>.button { flex:1 1 120px; width:auto; } }
+
+/* 푸터 데이터 출처 및 링크 행 정렬 */
+.footer-data-source { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 14px; margin-top:28px; color:var(--muted); font-size:.75rem; line-height:1.6; }
+.footer-data-source p { margin:0; }
+.footer-source-label { font-weight:650; }
+.footer-data-source+.footer-bottom { margin-top:18px; }
+.footer-bottom { align-items:center; flex-wrap:wrap; }
+.footer-bottom>p { margin:0; }
+.project-links { align-items:center; flex-wrap:wrap; gap:4px 20px; }
+.project-links>a,.project-links>button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; margin:0; padding:0; font-family:inherit; font-size:inherit; line-height:1.5; white-space:nowrap; }
+@media(max-width:600px) { .footer-bottom { align-items:flex-start; } .project-links { gap:0 16px; } .footer-data-source { font-size:.72rem; gap:4px 10px; } }

@@ -1,0 +1,13 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}화면 검토 목차 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/layout/pages.css">
+{% endblock %}
+
+{% block content %}<div class="container service-page"><h1>서비스·팀 안내</h1><section class="content-card" id="team"><h2>FLOWER TEAM</h2><p>4인 교육 과정 팀프로젝트입니다. 실제 팀원 소개는 팀에서 작성할 영역입니다.</p></section><section class="content-card" id="service"><h2>서비스 안내</h2><p>여행지 탐색, AI 여행플래너, 후기와 여행계획 공유를 한곳에서 확인하는 플랫폼입니다.</p><p>이 실행본은 UI 검토용이며 실제 기능·보안·데이터 처리가 구현되지 않았습니다.</p></section><section class="content-card" id="projects"><h2>1·2차 프로젝트 연계</h2><p>실제 GitHub 저장소와 이전 프로젝트 주소는 팀에서 연결합니다. 임의의 외부 프로젝트로 이동하지 않습니다.</p></section><a class="button" href="/">메인으로</a></div>{% endblock %}
+
+{% block js %}
+<script src="/js/preview/info.js" defer></script>
+{% endblock %}

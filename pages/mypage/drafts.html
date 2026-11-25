@@ -1,0 +1,104 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}마이페이지 · 임시저장 글 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/mypage/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 마이페이지 · 임시저장 글 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 임시저장 글</p>
+<div class="page-title">
+<div>
+<h1>임시저장 글</h1>
+</div>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="" href="/mypage">대시보드</a>
+<a class="" href="/mypage/plans">계획 관리</a>
+<a class="" href="/mypage/bookmarks">북마크</a>
+<a class="is-active" href="/mypage/posts">게시글 관리</a>
+<a class="" href="/mypage/history">추천 이력</a>
+<a class="" href="/mypage/tickets">내 문의</a>
+</nav>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="" href="/mypage/posts">내가 쓴 게시글</a>
+<a class="" href="/mypage/comments">내 댓글·답글</a>
+<a class="is-active" href="/mypage/drafts">임시저장 글</a>
+</nav>
+<div class="filter-bar account-query-bar account-query-bar--filtered"><div class="field"><label for="my-drafts-query">임시저장 제목</label><input class="input" type="search" id="my-drafts-query" name="query" placeholder="검색어를 입력해 주세요"></div><div class="field"><label for="my-drafts-board-type">게시판 유형</label><select class="select" id="my-drafts-board-type" name="board_type"><option value="">전체</option><option value="free">자유게시판</option><option value="review">여행 후기</option><option value="plan">여행계획 공유</option></select></div><div class="field"><label for="my-drafts-draft-type">초안 유형</label><select class="select" id="my-drafts-draft-type" name="draft_type"><option value="">전체</option><option value="new">신규 초안</option><option value="edit">수정 초안</option></select></div><div class="field"><label for="my-drafts-sort">정렬</label><select class="select" id="my-drafts-sort" name="my-drafts-sort"><option>최근 저장순</option><option>오래된 저장순</option></select></div><button type="button" class="button button--primary" data-action="search">검색</button><button type="button" class="button" data-action="reset-filter">검색 조건 초기화</button></div>
+
+<div class="table-scroll">
+<table>
+<caption class="visually-hidden">제목 · 초안 유형 · 공개 게시글 · 관리 목록 예시</caption>
+<thead>
+<tr>
+<th scope="col">제목</th>
+<th scope="col">초안 유형</th>
+<th scope="col">공개 게시글</th>
+<th scope="col">관리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>제주 해변 버스 여행 팁</td>
+<td>
+<span class="status ">신규 초안</span>
+</td>
+<td>목록·검색 미노출</td>
+<td>
+<div class="form-actions">
+<a class="button button--small" href="/board/free/write">이어서 작성</a>
+<button type="button" class="button button--small button--danger" data-action="delete-draft">초안 삭제</button>
+</div>
+</td>
+</tr>
+<tr>
+<td>강릉에서 보낸 여유로운 2박 3일</td>
+<td>
+<span class="status status--warning">수정 초안</span>
+</td>
+<td>기존 공개 글 유지</td>
+<td>
+<div class="form-actions">
+<a class="button button--small" href="/board/reviews/edit">이어서 수정</a>
+<button type="button" class="button button--small button--danger" data-action="delete-draft">초안 삭제</button>
+</div>
+</td>
+</tr>
+<tr>
+<td>강릉 바다와 커피, 2박 3일</td>
+<td>
+<span class="status ">신규 초안</span>
+</td>
+<td>목록·검색 미노출</td>
+<td>
+<div class="form-actions">
+<a class="button button--small" href="/board/plans/write">이어서 작성</a>
+<button type="button" class="button button--small button--danger" data-action="delete-draft">초안 삭제</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<nav class="pagination" aria-label="목록 페이지">
+<button type="button" >이전</button>
+<button type="button" aria-current="page">1</button>
+<button type="button" >2</button>
+<button type="button" >3</button>
+<button type="button" >다음</button>
+</nav>
+
+
+<p class="message ">수정 초안 삭제는 기존 게시글을 삭제하지 않습니다. 초안 저장·복원 방식은 기존 ERD 범위에서 개발 검토입니다.</p>
+</div>
+<!-- 마이페이지 · 임시저장 글 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/mypage/drafts.js" defer></script>
+{% endblock %}

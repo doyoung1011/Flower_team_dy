@@ -1,0 +1,35 @@
+{% extends "pages/layout/admin_layout.html" %}
+
+{% block title %}이메일 인증을 받지 못했어요 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/admin/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 관리자 FAQ 상세 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div data-admin-section="faq">
+<div class="admin-page">
+<div class="page-title">
+<div>
+<h1>FAQ 상세</h1>
+</div>
+</div>
+<section class="content-card ">
+<h2>이메일 인증을 받지 못했어요</h2>
+<p>입력한 주소를 확인하고 재발송 대기시간 이후 다시 요청해 주세요. 실제 인증 기능은 연결 전입니다.</p>
+<div class="form-actions action-group-balanced action-group--4">
+<a class="button" href="/admin/faq">FAQ 목록으로</a>
+<a class="button button--primary" href="/admin/faq/items/6/edit">FAQ 수정</a>
+<button type="button" class="button button--danger" data-action="delete-faq" data-faq-id="faq-6">FAQ 삭제</button>
+<button type="button" class="button" disabled>공개 설정 · 개발 보류</button>
+</div>
+</section>
+</div>
+</div>
+<!-- 관리자 FAQ 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/admin/faq/detail_6.js" defer></script>
+{% endblock %}

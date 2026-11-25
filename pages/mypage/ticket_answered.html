@@ -1,0 +1,49 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}문의 답변 완료 예시 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/mypage/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 내 문의 상세 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 내 문의 상세</p>
+<div class="page-title">
+<div>
+<h1>내 문의 상세</h1>
+</div>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="" href="/mypage">대시보드</a>
+<a class="" href="/mypage/plans">계획 관리</a>
+<a class="" href="/mypage/bookmarks">북마크</a>
+<a class="" href="/mypage/posts">게시글 관리</a>
+<a class="" href="/mypage/history">추천 이력</a>
+<a class="is-active" href="/mypage/tickets">내 문의</a>
+</nav>
+<section class="content-card ">
+<div class="ticket-heading"><span class="status status--answered">답변 완료</span><h2>북마크를 찾을 수 없어요</h2></div>
+<div class="ticket-meta"><span class="ticket-meta-item"><span class="ticket-meta-label">작성일</span><time datetime="2026-11-16">2026.11.16</time></span><span class="ticket-meta-item"><span class="ticket-meta-label">작성자</span><strong>여행하는 봄</strong></span></div>
+<p>저장한 북마크는 어디에서 볼 수 있나요?</p>
+<div class="answer-panel"><h3>운영자 답변 · 예시</h3><p>마이페이지의 북마크 탭에서 확인할 수 있습니다.</p></div>
+<!-- 기존 문의의 답변에 이어지는 추가 문의입니다. 새 문의로 생성하지 않습니다.
+등록 성공 후 기존 문의 상태를 답변 대기로 갱신하고 목록·상세·관리자 화면에 동일하게 반영합니다.
+실제 저장 및 상태 변경은 추후 JS/서버에서 연결합니다. -->
+<details class="ticket-followup"><summary><span class="button button--small">추가 문의하기</span></summary><div class="ticket-followup-compose"><div class="field"><label for="ticket-followup-content">추가 문의 내용</label><textarea class="textarea" id="ticket-followup-content" name="followup_content" rows="4" placeholder="운영자 답변에 이어서 문의할 내용을 입력해 주세요."></textarea></div><p class="field-help">추가 문의를 등록하면 문의 상태가 ‘답변 대기’로 변경됩니다.</p><div class="form-actions"><button type="button" class="button button--primary" data-action="send-ticket-followup" data-ticket-target="current-ticket" data-next-status="pending">추가 문의 등록</button></div></div></details>
+<div class="form-actions action-group-balanced action-group--3">
+
+<button type="button" class="button button--danger" data-action="delete-ticket">내 문의 삭제</button>
+<a class="button" href="/support">새 문의하기</a>
+<a class="button" href="/mypage/tickets">문의 목록으로</a>
+</div>
+</section>
+</div>
+<!-- 내 문의 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/mypage/ticket_answered.js" defer></script>
+{% endblock %}

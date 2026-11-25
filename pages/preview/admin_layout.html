@@ -1,0 +1,32 @@
+{% extends "pages/layout/admin_layout.html" %}
+
+{% block title %}관리자용 레이아웃 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/layout/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 관리자용 레이아웃 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div data-admin-section="admin_layout">
+<div class="admin-page">
+<div class="page-title">
+<div>
+<h1>관리자용 공통 레이아웃</h1>
+</div>
+</div>
+<section class="content-card ">
+<h2>공통 본문 영역</h2>
+<div class="layout-placeholder">
+<h2>페이지 본문 영역</h2>
+<p>관리자 전용 헤더와 사이드바를 공유하는 레이아웃 예시입니다.</p>
+</div>
+</section>
+</div>
+</div>
+<!-- 관리자용 레이아웃 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/preview/admin_layout.js" defer></script>
+{% endblock %}

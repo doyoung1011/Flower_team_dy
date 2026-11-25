@@ -1,0 +1,16 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}접근 권한이 없어요 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/error/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 상황별 독립 예외 화면. 실제 오류 처리기는 연결 전입니다. -->
+<div class="container service-page error-page"><div class="error-illustration" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3h.01"/></svg></div><h1>접근 권한이 없어요</h1><p>이 화면을 볼 수 있는 권한이 없습니다. 권한 검증은 실제 개발 단계에서 연결합니다.</p><div class="form-actions"><a class="button button--primary" href="/">메인으로</a><a class="text-link" href="/support">고객센터</a></div></div>
+{% endblock %}
+
+{% block js %}
+<script src="/js/error/forbidden.js" defer></script>
+{% endblock %}

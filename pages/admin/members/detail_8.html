@@ -1,0 +1,73 @@
+{% extends "pages/layout/admin_layout.html" %}
+
+{% block title %}여행메모 회원 상세 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/admin/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 관리자 회원 상세 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div data-admin-section="members">
+<div class="admin-page">
+<div class="page-title">
+<div>
+<h1>회원 상세</h1>
+</div>
+</div>
+<section class="content-card ">
+<h2>walk207 · 여행메모</h2>
+<dl class="info-list">
+<dt>회원 상태</dt>
+<dd>정상</dd>
+<dt>이메일</dt>
+<dd>flo***@example.com</dd>
+<dt>휴대폰번호</dt>
+<dd>010-****-5678</dd>
+</dl>
+<div class="field">
+<label for="user-state">이용 상태</label>
+<select class="select" id="user-state" name="user_state">
+<option>정상</option>
+<option>이용 제한</option>
+</select>
+</div>
+<div class="field">
+<label for="restriction-reason">상태 변경 사유</label>
+<textarea class="textarea" id="restriction-reason" name="restriction_reason" rows="5" placeholder="조치 사유를 입력해 주세요.">
+</textarea>
+</div>
+<div class="table-scroll">
+<table>
+<caption class="visually-hidden">조치일 · 변경 전 · 변경 후 · 사유 목록 예시</caption>
+<thead>
+<tr>
+<th scope="col">조치일</th>
+<th scope="col">변경 전</th>
+<th scope="col">변경 후</th>
+<th scope="col">사유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026.11.15</td>
+<td>이용 제한</td>
+<td>정상</td>
+<td>검토 후 해제 · 예시</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="form-actions">
+<a class="button" href="/admin/members">회원 목록으로</a>
+<button type="button" class="button button--primary" data-action="save-user-state">회원 이용 상태 저장</button>
+</div>
+</section>
+</div>
+</div>
+<!-- 관리자 회원 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/admin/members/detail_8.js" defer></script>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}독립형 AI 고객센터 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/support/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 독립형 AI 고객센터 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> AI 고객센터</p>
+<div class="page-title">
+<div>
+<h1>AI 고객센터</h1>
+</div>
+</div>
+<div class="support-grid">
+<section class="content-card ">
+<h2>무엇을 도와드릴까요?</h2>
+<fieldset class="choice-group consultation-options"><legend>상담 방법</legend><label class="consultation-choice" for="support-mode-0"><input class="visually-hidden" type="radio" name="support-mode" id="support-mode-0" value="0" checked><span class="consultation-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h6a4 4 0 0 1 3 1.5A4 4 0 0 1 15 4h6v16h-6a4 4 0 0 0-3 1 4 4 0 0 0-3-1H3V4Zm9 2v15"/></svg></span><span class="consultation-copy"><strong>FAQ 검색</strong><small>자주 묻는 질문에서 빠르게 찾기</small></span><span class="consultation-mark" aria-hidden="true"></span></label><label class="consultation-choice" for="support-mode-1"><input class="visually-hidden" type="radio" name="support-mode" id="support-mode-1" value="1"><span class="consultation-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4V4Z"/><path d="M8 9h8m-8 4h5"/></svg></span><span class="consultation-copy"><strong>AI 챗봇 질문</strong><small>궁금한 내용을 대화로 물어보기</small></span><span class="consultation-mark" aria-hidden="true"></span></label></fieldset>
+<div class="field">
+<label for="support-question">FAQ 검색어 또는 질문</label>
+<input class="input" id="support-question" name="support_question" type="search"  placeholder="궁금한 내용을 입력해 주세요" >
+</div>
+<div class="form-actions">
+<button type="button" class="button button--primary" data-action="send-question">질문 보내기</button>
+<a class="button" href="/support/faq">FAQ 목록 보기</a>
+</div>
+<div class="chat-message">
+<strong>질문 · 예시</strong>
+<p>저장한 여행계획은 어디에서 보나요?</p>
+</div>
+<div class="chat-message assistant">
+<strong>AI 답변 · 예시</strong>
+<p>마이페이지의 계획 관리에서 저장한 여행 일정을 확인할 수 있어요.</p>
+</div>
+<div class="form-actions action-group-balanced action-group--3">
+<button type="button" class="button " data-action="helpful">도움 됐어요</button>
+<button type="button" class="button " data-action="not-helpful" aria-controls="operator-ticket-trigger">해결되지 않았어요</button>
+<!-- 해결되지 않았어요 선택 후 JS에서 아래 버튼의 hidden 속성 제거 -->
+<button type="button" class="button " id="operator-ticket-trigger" data-action="open-ticket" aria-controls="operator-ticket-panel" aria-expanded="false" hidden>운영자에게 문의하기</button>
+</div>
+</section>
+<!-- 운영자에게 문의하기 선택 후 JS에서 hidden 제거 및 aria-expanded 갱신 -->
+<section class="content-card" id="operator-ticket-panel" aria-labelledby="operator-ticket-heading" hidden>
+<h2 id="operator-ticket-heading">운영자 문의</h2>
+<div class="field">
+<label for="ticket-title">문의 제목</label>
+<input class="input" id="ticket-title" name="ticket_title" type="text"   >
+</div>
+<div class="field">
+<label for="ticket-body">문의 내용</label>
+<textarea class="textarea" id="ticket-body" name="ticket_body" rows="5" placeholder="질문으로 해결하지 못한 내용을 적어주세요.">
+</textarea>
+</div>
+<div class="form-actions">
+<button type="button" class="button button--primary" data-action="send-ticket">운영자에게 문의 보내기</button>
+</div>
+<p class="field-help">실제 문의 전송·LLM 호출은 구현하지 않았습니다.</p>
+</section>
+</div>
+</div>
+<!-- 독립형 AI 고객센터 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/support/chat.js" defer></script>
+{% endblock %}

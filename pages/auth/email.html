@@ -1,0 +1,48 @@
+{% extends "pages/layout/public_layout.html" %}
+
+{% block title %}회원가입 · 이메일 인증 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/auth/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 회원가입 · 이메일 인증 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="auth-page">
+<div class="auth-heading">
+<img src="/assets/images/logo/flower-icon.png" alt="FLOWER" width="70" height="70">
+<h1>이메일 인증</h1>
+</div>
+<ol class="signup-steps">
+<li class="">
+<span>1</span>약관 동의</li>
+<li class="">
+<span>2</span>계정 정보</li>
+<li class="is-active">
+<span>3</span>인증</li>
+</ol>
+<section class="content-card ">
+<h2>인증코드 확인</h2>
+<div class="field"><label for="email">이메일</label><div class="input-with-action email-with-action"><input class="input" id="email" name="email" type="email"  placeholder="name@example.com" ><button type="button" class="button " data-action="send-email-code">이메일로 인증코드 받기</button></div></div>
+<div class="field">
+<label for="email-code">이메일 인증코드</label>
+<input class="input" id="email-code" name="email_code" type="text"  placeholder="인증코드 입력" inputmode="numeric">
+</div>
+<p class="field-help">유효시간 04:59 · 재발송 대기 00:30 (정적 예시)</p>
+<div class="form-actions verification-actions verification-actions--4">
+<button type="button" class="button button--primary" data-action="verify-email-code">인증코드 확인</button>
+<button type="button" class="button " data-action="resend-email">인증코드 재발송</button>
+
+
+<a class="button" href="/auth/verification">인증 방법 선택으로</a>
+<button type="button" class="button button--primary" data-action="email-complete">인증 완료</button>
+
+</div>
+</section>
+</div>
+<!-- 회원가입 · 이메일 인증 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/auth/email.js" defer></script>
+{% endblock %}

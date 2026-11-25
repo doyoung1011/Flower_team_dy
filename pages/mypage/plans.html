@@ -1,0 +1,124 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}마이페이지 · 계획 관리 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/mypage/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 마이페이지 · 계획 관리 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 계획 관리</p>
+<div class="page-title">
+<div>
+<h1>계획 관리</h1>
+</div>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="" href="/mypage">대시보드</a>
+<a class="is-active" href="/mypage/plans">계획 관리</a>
+<a class="" href="/mypage/bookmarks">북마크</a>
+<a class="" href="/mypage/posts">게시글 관리</a>
+<a class="" href="/mypage/history">추천 이력</a>
+<a class="" href="/mypage/tickets">내 문의</a>
+</nav>
+<div class="filter-bar account-query-bar account-query-bar--filtered"><div class="field"><label for="my-plans-query">계획 제목</label><input class="input" type="search" id="my-plans-query" name="query" placeholder="검색어를 입력해 주세요"></div><div class="field"><label for="my-plans-plan-status">여행 상태</label><select class="select" id="my-plans-plan-status" name="plan_status"><option value="">전체</option><option value="planning">계획 중</option><option value="confirmed">계획 확정</option><option value="completed">여행 완료</option></select></div><div class="field"><label for="my-plans-sort">정렬</label><select class="select" id="my-plans-sort" name="my-plans-sort"><option>최근 생성순</option><option>오래된 생성순</option><option>여행 시작일순</option></select></div><button type="button" class="button button--primary" data-action="search">검색</button><button type="button" class="button" data-action="reset-filter">검색 조건 초기화</button></div>
+
+<div class="row section-tools">
+<button type="button" class="button button--primary" data-action="completed-plans">여행 완료</button>
+<button type="button" class="button " data-action="upcoming-plans">계획 중 / 계획 확정</button>
+<a class="button" href="/planner">AI로 새 여행계획 만들기</a>
+</div>
+<div class="table-scroll">
+<table>
+<caption class="visually-hidden">여행계획 · 기간 · 여행 상태 · 수정 여부 · 관리 목록 예시</caption>
+<thead>
+<tr>
+<th scope="col">여행계획</th>
+<th scope="col">기간</th>
+<th scope="col">여행 상태</th>
+<th scope="col">수정 여부</th>
+<th scope="col">관리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a class="table-link" href="/mypage/plans/detail">강릉 바다와 커피, 2박 3일</a>
+</td>
+<td>2026.11.14–11.16</td>
+<td>
+<span class="status ">여행 완료</span>
+</td>
+<td>변경됨</td>
+<td>
+<div class="row">
+<a class="button button--small" href="/mypage/plans/detail">계획 상세</a>
+<a class="button button--small button--accent" href="/board/reviews/write">이 여행의 후기 작성</a>
+</div>
+</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/mypage/plans/jeju">제주 자연관광 3박 4일</a>
+</td>
+<td>2026.12.05–12.08</td>
+<td>
+<span class="status ">계획 확정</span>
+</td>
+<td>변경 없음</td>
+<td>
+<div class="row">
+<a class="button button--small" href="/mypage/plans/jeju">계획 상세</a>
+<button type="button" class="button button--small" data-action="complete-travel">여행 완료 처리</button>
+</div>
+</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/mypage/plans/seoul">서울 골목을 걷는 주말</a>
+</td>
+<td>2026.12.12–12.13</td>
+<td>
+<span class="status ">계획 중</span>
+</td>
+<td>변경됨</td>
+<td>
+<div class="row">
+<a class="button button--small" href="/mypage/plans/seoul">계획 상세</a>
+<button type="button" class="button button--small" data-action="complete-travel">여행 완료 처리</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<section class="content-card ">
+<h2>선택한 내 여행계획 관리</h2>
+<div class="field">
+<label for="target-plan">대상 계획</label>
+<select class="select" id="target-plan" name="target_plan">
+<option>강릉 바다와 커피, 2박 3일</option>
+<option>제주 자연관광 3박 4일</option>
+<option>서울 골목을 걷는 주말</option>
+</select>
+</div>
+<div class="form-actions action-group-balanced action-group--5">
+<a class="button" href="/mypage/plans/detail">선택한 내 계획 수정</a>
+<a class="button" href="/planner/edit">이 계획으로 수정 추천받기</a>
+<a class="button" href="/planner/edit-result">변경 전후 검토 결과 비교</a>
+<button type="button" class="button button--primary" data-action="save-plan">수정 내용 저장</button>
+<button type="button" class="button button--danger" data-action="delete-plan">여행 계획 삭제</button>
+</div>
+<p class="field-help">맞춤 추천에서 전달된 여행지는 기존 편집의 후보로만 확인합니다.</p>
+</section>
+<p class="field-help">여행 상태와 수정 여부는 별도입니다. 계획 중/확정의 실제 DB 저장·전이 방식은 개발 검토입니다.</p>
+</div>
+<!-- 마이페이지 · 계획 관리 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/mypage/plans.js" defer></script>
+{% endblock %}

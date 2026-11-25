@@ -1,0 +1,294 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}화면 검토 목차 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/layout/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 화면 검토 목차 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 화면 검토 목차</p>
+<div class="page-title">
+<div>
+<h1>화면 검토 목차</h1>
+</div>
+</div>
+<p class="message message--warning">UI 개발 검토용입니다. 인증·권한 검사와 실제 저장 처리는 구현되어 있지 않습니다.</p>
+<div class="form-actions action-group-balanced action-group--4">
+<a class="button button--primary" href="/preview/states">주요 UI 상태</a>
+<a class="button" href="/preview/components">공통 컴포넌트</a>
+<a class="button" href="/preview/search-states">검색 탭 3개 상태</a>
+<a class="button" href="/preview/credits">이미지 출처</a>
+</div>
+<div class="preview-index">
+<a class="" href="/">
+<small>01</small>
+<strong>메인</strong>
+</a>
+<a class="" href="/auth/login">
+<small>02</small>
+<strong>로그인</strong>
+</a>
+<a class="" href="/auth/terms">
+<small>03</small>
+<strong>회원가입 · 약관 동의</strong>
+</a>
+<a class="" href="/auth/account">
+<small>04</small>
+<strong>회원가입 · 계정 정보</strong>
+</a>
+<a class="" href="/auth/verification">
+<small>05</small>
+<strong>회원가입 · 인증</strong>
+</a>
+<a class="" href="/auth/phone">
+<small>06</small>
+<strong>회원가입 · 휴대폰 번호 인증</strong>
+</a>
+<a class="" href="/auth/email">
+<small>07</small>
+<strong>회원가입 · 이메일 인증</strong>
+</a>
+<a class="" href="/auth/find-id">
+<small>08</small>
+<strong>아이디 찾기</strong>
+</a>
+<a class="" href="/auth/reset-password">
+<small>09</small>
+<strong>비밀번호 재설정</strong>
+</a>
+<a class="" href="/board/free">
+<small>10</small>
+<strong>자유게시판</strong>
+</a>
+<a class="" href="/board/free/detail">
+<small>11</small>
+<strong>게시글 상세</strong>
+</a>
+<a class="" href="/board/report">
+<small>11-1</small>
+<strong>게시글 신고 작성</strong>
+</a>
+<a class="" href="/board/free/write">
+<small>12</small>
+<strong>게시글 작성</strong>
+</a>
+<a class="" href="/board/free/edit">
+<small>12-1</small>
+<strong>자유게시판 게시글 수정</strong>
+</a>
+<a class="" href="/travel/list">
+<small>13</small>
+<strong>여행지 목록</strong>
+</a>
+<a class="" href="/travel/detail">
+<small>13-1</small>
+<strong>여행지 상세정보</strong>
+</a>
+<a class="" href="/board/reviews">
+<small>14</small>
+<strong>여행 후기</strong>
+</a>
+<a class="" href="/board/reviews/detail">
+<small>14-1</small>
+<strong>여행 후기 상세</strong>
+</a>
+<a class="" href="/board/reviews/edit">
+<small>14-2</small>
+<strong>여행 후기 수정</strong>
+</a>
+<a class="" href="/board/reviews/itinerary">
+<small>14-3</small>
+<strong>후기에 연결된 여행 일정</strong>
+</a>
+<a class="" href="/board/plans">
+<small>15</small>
+<strong>여행 계획 공유</strong>
+</a>
+<a class="" href="/board/plans/write">
+<small>15-1</small>
+<strong>여행 계획 공유 작성</strong>
+</a>
+<a class="" href="/board/plans/detail">
+<small>15-2</small>
+<strong>여행 계획 공유 상세</strong>
+</a>
+<a class="" href="/board/plans/edit">
+<small>15-3</small>
+<strong>여행 계획 공유 수정</strong>
+</a>
+<a class="" href="/board/plans/itinerary">
+<small>15-4</small>
+<strong>공유된 여행 일정 상세</strong>
+</a>
+<a class="" href="/planner">
+<small>16</small>
+<strong>AI 여행 플래너</strong>
+</a>
+<a class="" href="/planner/result">
+<small>17</small>
+<strong>AI 추천 결과</strong>
+</a>
+<a class="" href="/board/reviews/write">
+<small>18</small>
+<strong>여행 후기 작성</strong>
+</a>
+<a class="" href="/planner/personalized">
+<small>19</small>
+<strong>맞춤 추천</strong>
+</a>
+<a class="" href="/mypage">
+<small>20</small>
+<strong>마이페이지 · 대시보드</strong>
+</a>
+<a class="" href="/mypage/verify">
+<small>20-1</small>
+<strong>회원정보 수정 전 본인 인증</strong>
+</a>
+<a class="" href="/mypage/edit">
+<small>20-2</small>
+<strong>회원정보 수정</strong>
+</a>
+<a class="" href="/mypage/contact">
+<small>20-3</small>
+<strong>변경할 연락처 인증</strong>
+</a>
+<a class="" href="/mypage/plans">
+<small>21</small>
+<strong>마이페이지 · 계획 관리</strong>
+</a>
+<a class="" href="/mypage/plans/detail">
+<small>21-1</small>
+<strong>저장한 여행 계획 상세</strong>
+</a>
+<a class="" href="/mypage/bookmarks">
+<small>22</small>
+<strong>마이페이지 · 북마크</strong>
+</a>
+<a class="" href="/mypage/posts">
+<small>23</small>
+<strong>마이페이지 · 게시글 관리</strong>
+</a>
+<a class="" href="/mypage/comments">
+<small>23-1</small>
+<strong>내 댓글·답글 관리</strong>
+</a>
+<a class="" href="/mypage/drafts">
+<small>23-2</small>
+<strong>마이페이지 · 임시저장 글</strong>
+</a>
+<a class="" href="/mypage/history">
+<small>24</small>
+<strong>마이페이지 · 추천 이력</strong>
+</a>
+<a class="" href="/mypage/tickets">
+<small>25</small>
+<strong>마이페이지 · 내 문의</strong>
+</a>
+<a class="" href="/mypage/tickets/detail">
+<small>25-1</small>
+<strong>내 문의 상세</strong>
+</a>
+<a class="" href="/support">
+<small>26</small>
+<strong>독립형 AI 고객센터</strong>
+</a>
+<a class="" href="/support/faq">
+<small>26-1</small>
+<strong>FAQ 검색 결과</strong>
+</a>
+<a class="" href="/support/faq/detail">
+<small>26-2</small>
+<strong>FAQ 상세 답변</strong>
+</a>
+<a class="" href="/admin">
+<small>27</small>
+<strong>관리자 대시보드</strong>
+</a>
+<a class="" href="/admin/support">
+<small>28</small>
+<strong>관리자 · 문의 관리</strong>
+</a>
+<a class="" href="/admin/support/detail">
+<small>28-1</small>
+<strong>관리자 문의 상세·답변</strong>
+</a>
+<a class="" href="/admin/members">
+<small>29</small>
+<strong>관리자 · 회원 관리</strong>
+</a>
+<a class="" href="/admin/members/detail">
+<small>29-1</small>
+<strong>관리자 회원 상세</strong>
+</a>
+<a class="" href="/admin/boards">
+<small>30</small>
+<strong>관리자 · 게시판 관리</strong>
+</a>
+<a class="" href="/admin/boards/detail">
+<small>30-1</small>
+<strong>관리자 게시글·신고 상세</strong>
+</a>
+<a class="" href="/admin/faq">
+<small>31</small>
+<strong>관리자 · FAQ 관리</strong>
+</a>
+<a class="" href="/admin/faq/detail">
+<small>31-1</small>
+<strong>관리자 FAQ 상세</strong>
+</a>
+<a class="" href="/admin/faq/write">
+<small>31-2</small>
+<strong>관리자 FAQ 등록</strong>
+</a>
+<a class="" href="/admin/faq/edit">
+<small>31-3</small>
+<strong>관리자 FAQ 수정</strong>
+</a>
+<a class="" href="/admin/travel">
+<small>32</small>
+<strong>관리자 · 여행지 관리</strong>
+</a>
+<a class="" href="/admin/travel/detail">
+<small>32-1</small>
+<strong>관리자 여행지 상세</strong>
+</a>
+<a class="" href="/admin/travel/write">
+<small>32-2</small>
+<strong>관리자 여행지 등록</strong>
+</a>
+<a class="" href="/admin/travel/edit">
+<small>32-3</small>
+<strong>관리자 여행지 수정</strong>
+</a>
+<a class="" href="/admin/llm">
+<small>33</small>
+<strong>관리자 · LLM 실행 이력</strong>
+</a>
+<a class="" href="/admin/llm/detail">
+<small>33-1</small>
+<strong>관리자 LLM 실행 상세</strong>
+</a>
+<a class="" href="/layout/user">
+<small>34</small>
+<strong>일반용 레이아웃</strong>
+</a>
+<a class="" href="/layout/admin">
+<small>35</small>
+<strong>관리자용 레이아웃</strong>
+</a>
+<a class="" href="/error">
+<small>36</small>
+<strong>공통 예외 화면</strong>
+</a>
+</div>
+</div>
+<section class="state-section"><h2>36 · 예외 상황별 화면</h2><div class="preview-index"><a href="/error/login-required">로그인이 필요해요</a><a href="/error/session-expired">로그인 시간이 만료되었어요</a><a href="/error/forbidden">접근 권한이 없어요</a><a href="/error/not-found">페이지를 찾을 수 없어요</a><a href="/error/validation">입력한 내용을 확인해 주세요</a><a href="/error/empty-results">검색 결과가 없어요</a><a href="/error/ai-failed">여행계획을 만들지 못했어요</a><a href="/error/api-failed">여행 정보를 불러오지 못했어요</a><a href="/error/save-failed">저장하지 못했어요</a><a href="/error/update-failed">수정사항을 저장하지 못했어요</a><a href="/error/delete-failed">삭제하지 못했어요</a></div></section><!-- 화면 검토 목차 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/preview/index.js" defer></script>
+{% endblock %}

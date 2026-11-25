@@ -1,0 +1,81 @@
+{% extends "pages/layout/admin_layout.html" %}
+
+{% block title %}관리자 대시보드 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/admin/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 관리자 대시보드 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div data-admin-section="dashboard">
+<div class="admin-page">
+<div class="page-title">
+<div>
+<h1>관리자 대시보드</h1>
+<p>화면 표시용 예시 통계입니다. 실제 운영 데이터가 아닙니다.</p>
+</div>
+</div>
+<div class="metric-grid">
+<a class="metric-card" href="/admin/members">
+<span>회원</span>
+<div class="metric-value"><strong>10</strong><span class="metric-unit">명</span></div>
+</a>
+<a class="metric-card" href="/admin/boards">
+<span>게시글</span>
+<div class="metric-value"><strong>22</strong><span class="metric-unit">개</span></div>
+</a>
+<a class="metric-card" href="/admin/travel">
+<span>여행지</span>
+<div class="metric-value"><strong>15</strong><span class="metric-unit">개</span></div>
+</a>
+<a class="metric-card" href="/admin/support">
+<span>미처리 문의</span>
+<div class="metric-value"><strong>2</strong><span class="metric-unit">건</span></div>
+</a>
+</div>
+<section class="content-card ">
+<h2>처리 대기</h2>
+<div class="table-scroll">
+<table>
+<caption class="visually-hidden">항목 · 상태 · 바로가기 목록 예시</caption>
+<thead>
+<tr>
+<th scope="col">항목</th>
+<th scope="col">상태</th>
+<th scope="col">바로가기</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>일정이 보이지 않아요</td>
+<td>
+<span class="status status--pending">답변 대기</span>
+</td>
+<td>
+<a class="button button--small" href="/admin/support/detail">문의 상세 보기</a>
+</td>
+</tr>
+<tr>
+<td>신고 게시글 검토</td>
+<td>
+<span class="status ">검토 대기</span>
+</td>
+<td>
+<a class="button button--small" href="/admin/boards/detail">신고 내역 보기</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="content-card dashboard-preview"><div class="dashboard-section-heading"><h2>새로 올라온 게시글</h2><a class="text-link" href="/admin/boards">전체 보기</a></div><div class="table-scroll"><table class="dashboard-preview-table"><caption class="visually-hidden">최근 등록 게시글 예시</caption><thead><tr><th scope="col">게시글</th><th scope="col">게시판</th><th scope="col">작성자</th><th scope="col">등록일</th></tr></thead><tbody><tr><td><a class="table-link" href="/board/reviews/detail">강릉에서 보낸 여유로운 2박 3일</a></td><td>여행 후기</td><td>여행하는 봄</td><td>2026.11.18</td></tr><tr><td><a class="table-link" href="/board/plans/detail">강릉 바다와 커피, 2박 3일</a></td><td>여행계획 공유</td><td>여행하는 봄</td><td>2026.11.18</td></tr><tr><td><a class="table-link" href="/board/free/detail">제주 해변 버스 여행 팁</a></td><td>자유게시판</td><td>여행하는 봄</td><td>2026.11.18</td></tr></tbody></table></div></section>
+<section class="content-card dashboard-preview"><div class="dashboard-section-heading"><h2>신고 접수 내역</h2><a class="text-link" href="/admin/boards">게시판 관리에서 확인</a></div><div class="table-scroll"><table class="dashboard-preview-table"><caption class="visually-hidden">접수된 신고 내역 예시</caption><thead><tr><th scope="col">신고된 게시글</th><th scope="col">사유</th><th scope="col">접수일</th><th scope="col">처리 상태</th></tr></thead><tbody><tr><td><a class="table-link" href="/admin/boards/detail">제주 해변 버스 여행 팁</a></td><td>광고·스팸</td><td>2026.11.18</td><td><span class="status status--warning">처리 전</span></td></tr><tr><td><a class="table-link" href="/admin/boards/detail">제주 해변 버스 여행 팁</a></td><td>기타</td><td>2026.11.17</td><td><span class="status status--warning">처리 전</span></td></tr><tr><td><a class="table-link" href="/admin/boards/detail">제주 해변 버스 여행 팁</a></td><td>부적절한 내용</td><td>2026.11.16</td><td><span class="status status--neutral">처리 완료</span></td></tr></tbody></table></div></section>
+</div>
+</div>
+<!-- 관리자 대시보드 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/admin/dashboard/index.js" defer></script>
+{% endblock %}

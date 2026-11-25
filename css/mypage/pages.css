@@ -1,0 +1,10 @@
+/* mypage 화면은 /css/service.css와 v2 공통 컴포넌트를 재사용합니다. */
+
+/* 운영자 답변에 이어서 작성하는 추가 문의 */
+.ticket-followup { margin:16px 0 24px; }
+.ticket-followup>summary { display:flex; justify-content:flex-end; width:fit-content; margin-left:auto; list-style:none; cursor:pointer; }
+.ticket-followup>summary::-webkit-details-marker { display:none; }
+.ticket-followup>summary::marker { content:''; }
+.ticket-followup>summary:focus-visible { outline:2px solid var(--primary); outline-offset:4px; border-radius:6px; }
+.ticket-followup-compose { margin-top:12px; padding:20px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+.ticket-followup-compose .field { margin-bottom:12px; }

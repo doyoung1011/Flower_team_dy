@@ -1,0 +1,133 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}여행 계획 공유 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/board/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 여행 계획 공유 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 여행계획 공유</p>
+<div class="page-title">
+<div>
+<h1>여행계획 공유</h1>
+<p>저장한 여행계획을 다른 여행자와 나누세요.</p>
+</div>
+<a class="button button--primary" href="/mypage/history">추천 이력에서 계획 선택</a>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="" href="/travel/list">여행지</a>
+<a class="" href="/board/reviews">여행 후기</a>
+<a class="is-active" href="/board/plans">여행계획 공유</a>
+</nav>
+<div class="filter-bar board-search-bar">
+<div class="field">
+<label for="plan-search">제목·여행지</label>
+<input class="input" id="plan-search" name="plan_search" type="search"  placeholder="검색어를 입력해 주세요" >
+</div>
+<div class="field">
+<label for="plan-sort">정렬</label>
+<select class="select" id="plan-sort" name="plan_sort">
+<option>최신순</option>
+<option>오래된 순</option>
+<option>추천순</option>
+<option>조회순</option>
+</select>
+</div>
+<button type="button" class="button button--primary" data-action="search">검색</button>
+<button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
+</div>
+<div class="table-scroll">
+<table>
+<caption class="visually-hidden">제목 · 작성자 · 작성일 · 추천 · 비추천 · 조회수 목록 예시</caption>
+<thead>
+<tr>
+<th scope="col">제목</th>
+<th scope="col">작성자</th>
+<th scope="col">작성일</th>
+<th scope="col">추천</th>
+<th scope="col">비추천</th>
+<th scope="col">조회수</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a class="table-link" href="/board/plans/detail">강릉 바다와 커피, 2박 3일</a>
+</td>
+<td>여행하는 봄</td>
+<td>2026.11.18</td>
+<td>24</td>
+<td>0</td>
+<td>328</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/plans/posts/2">제주 자연관광 중심 3박 4일</a>
+</td>
+<td>제주를걷다</td>
+<td>2026.11.17</td>
+<td>22</td>
+<td>0</td>
+<td>305</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/plans/posts/3">서울 골목을 걷는 주말 여행</a>
+</td>
+<td>도시여행자</td>
+<td>2026.11.16</td>
+<td>20</td>
+<td>0</td>
+<td>282</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/plans/posts/4">속초 호수와 해변 여행</a>
+</td>
+<td>느린걸음</td>
+<td>2026.11.15</td>
+<td>18</td>
+<td>0</td>
+<td>259</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/plans/posts/5">설악산 숲과 능선 산책</a>
+</td>
+<td>산들바람</td>
+<td>2026.11.14</td>
+<td>16</td>
+<td>0</td>
+<td>236</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/board/plans/posts/6">부산 바다를 만나는 1박 2일</a>
+</td>
+<td>바다산책</td>
+<td>2026.11.13</td>
+<td>14</td>
+<td>0</td>
+<td>213</td>
+</tr>
+</tbody>
+</table>
+</div>
+<nav class="pagination" aria-label="목록 페이지">
+<button type="button" >이전</button>
+<button type="button" aria-current="page">1</button>
+<button type="button" >2</button>
+<button type="button" >3</button>
+<button type="button" >다음</button>
+</nav>
+</div>
+<!-- 여행 계획 공유 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/board/plan/list.js" defer></script>
+{% endblock %}

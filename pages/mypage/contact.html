@@ -1,0 +1,61 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}변경할 연락처 인증 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/mypage/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 변경할 연락처 인증 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 변경할 연락처 인증</p>
+<div class="page-title">
+<div>
+<h1>변경할 연락처 인증</h1>
+</div>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="is-active" href="/mypage">대시보드</a>
+<a class="" href="/mypage/plans">계획 관리</a>
+<a class="" href="/mypage/bookmarks">북마크</a>
+<a class="" href="/mypage/posts">게시글 관리</a>
+<a class="" href="/mypage/history">추천 이력</a>
+<a class="" href="/mypage/tickets">내 문의</a>
+</nav>
+<section class="content-card ">
+<h2>인증 방법 선택</h2>
+<div class="row">
+<button type="button" class="button button--primary" data-action="verify-phone">휴대폰 번호로 인증</button>
+<button type="button" class="button " data-action="verify-email">이메일로 인증</button>
+</div>
+<p class="field-help">방법 선택에 따른 입력칸 전환은 미구현입니다. 휴대폰 방법 선택 상태를 보여줍니다.</p>
+<div class="field">
+<label for="profile-20-3">휴대폰번호</label>
+<input class="input" id="profile-20-3" name="profile_20_3" type="tel"  placeholder="010-0000-0000" autocomplete="tel">
+</div>
+<button type="button" class="button " data-action="display-code">화면에 인증코드 표시</button>
+<div class="verification-code">
+<span>화면 표시용 인증코드 · 예시</span>
+<strong>514827</strong>
+<p>등록한 휴대폰에서 안내된 수신 번호로 이 코드를 문자로 전송합니다.</p>
+</div>
+<p class="field-help">수신 번호: 1666-3538 · 화면 예시이며 문자를 보내지 마세요.</p>
+<p class="field-help">코드 유효시간 04:59 · 수신 대기 (정적 상태)</p>
+<div class="form-actions verification-actions verification-actions--3">
+<button type="button" class="button button--primary" data-action="check-incoming-sms">문자 전송 확인</button>
+<button type="button" class="button " data-action="refresh-code">만료된 경우 새 코드 받기</button>
+
+
+<button type="button" class="button button--primary" data-action="verification-complete">인증 완료 후 수정 화면으로</button>
+
+</div>
+</section>
+</div>
+<!-- 변경할 연락처 인증 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/mypage/contact.js" defer></script>
+{% endblock %}

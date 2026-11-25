@@ -1,0 +1,16 @@
+{% extends "pages/layout/public_layout.html" %}
+
+{% block title %}로그인 시간이 만료되었어요 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/error/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 상황별 독립 예외 화면. 실제 오류 처리기는 연결 전입니다. -->
+<div class="container service-page error-page"><div class="error-illustration" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3h.01"/></svg></div><h1>로그인 시간이 만료되었어요</h1><p>개인정보 보호를 위해 다시 로그인해 주세요. 입력 복원 방식은 개발 검토 중입니다.</p><div class="form-actions action-group-balanced action-group--3"><a class="button button--primary" href="/auth/login">다시 로그인</a><a class="button" href="/">메인으로</a><a class="text-link" href="/support">고객센터</a></div></div>
+{% endblock %}
+
+{% block js %}
+<script src="/js/error/session_expired.js" defer></script>
+{% endblock %}

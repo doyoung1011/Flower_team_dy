@@ -1,0 +1,70 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}게시글 상세 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/board/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 게시글 상세 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 사진 찍기 좋은 북촌 골목</p>
+<div class="page-title">
+<div>
+<h1>사진 찍기 좋은 북촌 골목</h1>
+</div>
+</div>
+<section class="content-card ">
+<div class="post-detail-meta">여행하는 봄 · 2026.11.12 · 조회 328 <span class="status ">공개</span>
+</div>
+<img class="detail-photo" src="/assets/images/travel/ocean.jpg" alt="바다 분위기 예시 사진" width="1200" height="600">
+<div class="article-prose">
+<p>여행을 준비하며 찾아본 정보를 함께 나누는 글입니다. 운영시간과 교통정보는 출발 전에 다시 확인해 주세요.</p>
+<p>예시 게시글이며 실제 후기나 검증된 교통정보가 아닙니다.</p>
+</div>
+<div class="post-actionbar">
+<div class="post-reactions">
+<button type="button" class="button " data-action="upvote">추천 6</button>
+<button type="button" class="button " data-action="downvote">비추천 0</button>
+<button type="button" class="button " data-action="bookmark">게시글 북마크</button>
+
+</div>
+<div class="post-navigation">
+<a class="button" href="/board/free">게시글 목록으로</a>
+<a class="button" href="/board/free/posts/7/report">게시글 신고</a>
+
+
+</div>
+</div>
+</section>
+<section class="content-card ">
+<h2>댓글 3</h2>
+<div class="comment">
+<strong>느린걸음</strong>
+<p>안목해변에서 돌아오는 버스 시간은 어디에서 확인하나요?</p><details class="comment-reply-editor"><summary aria-label="이 댓글에 답글 쓰기"><small>2026.11.18 · 14:20</small><span class="button button--small reply-toggle">답글 쓰기</span></summary><div class="reply-compose"><div class="field"><label for="reply-content-1">답글 입력</label><textarea class="textarea" id="reply-content-1" name="reply_content" rows="3" placeholder="이 댓글에 대한 답글을 입력해 주세요."></textarea></div><div class="form-actions"><button type="button" class="button button--primary" data-action="reply-submit" data-parent-comment="demo-comment-1">답글 등록</button></div></div></details>
+
+
+<div class="reply" id="my-comment"><strong>여행하는 봄</strong><p>정류장 안내를 먼저 확인하는 게 좋았어요. 실제 시간표는 다시 확인해 주세요.</p><div class="reply-action-group"><div class="own-comment-actions"><button type="button" class="button button--small" data-action="edit-own-comment" data-comment-id="demo-reply-1" data-editor-target="comment-content">답글 수정</button><button type="button" class="button button--small button--danger" data-action="delete-own-comment" data-comment-id="demo-reply-1">답글 삭제</button></div><details class="comment-reply-editor reply-to-reply"><summary aria-label="이 답글에 답글 쓰기"><span></span><span class="button button--small reply-toggle">답글 쓰기</span></summary><div class="reply-compose"><div class="field"><label for="nested-reply-content-1">답글 입력</label><textarea class="textarea" id="nested-reply-content-1" name="reply_content" rows="3" placeholder="이 답글에 대한 답글을 입력해 주세요."></textarea></div><div class="form-actions"><button type="button" class="button button--primary" data-action="reply-submit" data-parent-comment="demo-reply-1">답글 등록</button></div></div></details></div></div>
+</div>
+<div class="comment">
+<strong>초록산책</strong>
+<p>바다를 따라 걷는 구간이 좋아 보이네요.</p><details class="comment-reply-editor"><summary aria-label="이 댓글에 답글 쓰기"><span></span><span class="button button--small reply-toggle">답글 쓰기</span></summary><div class="reply-compose"><div class="field"><label for="reply-content-2">답글 입력</label><textarea class="textarea" id="reply-content-2" name="reply_content" rows="3" placeholder="이 댓글에 대한 답글을 입력해 주세요."></textarea></div><div class="form-actions"><button type="button" class="button button--primary" data-action="reply-submit" data-parent-comment="demo-comment-2">답글 등록</button></div></div></details>
+</div>
+<div class="field">
+<label for="comment-content">댓글 입력</label>
+<textarea class="textarea" id="comment-content" name="comment_content" rows="5" placeholder="댓글을 입력해 주세요.">
+</textarea>
+</div>
+<div class="form-actions">
+<button type="button" class="button button--primary" data-action="comment-submit">댓글 등록</button>
+</div>
+</section>
+</div>
+<!-- 게시글 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/board/free/detail_7.js" defer></script>
+{% endblock %}

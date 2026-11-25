@@ -1,0 +1,41 @@
+{% extends "pages/layout/admin_layout.html" %}
+
+{% block title %}내 게시글은 어디에서 수정하나요? 수정 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/admin/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 관리자 FAQ 수정 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div data-admin-section="faq">
+<div class="admin-page">
+<div class="page-title">
+<div>
+<h1>FAQ 수정</h1>
+</div>
+</div>
+<section class="content-card ">
+<h2>질문과 답변</h2>
+<div class="field">
+<label for="faq-title">질문 · 제목</label>
+<input class="input" id="faq-title" name="faq_title" type="text" value="내 게시글은 어디에서 수정하나요?" placeholder="질문을 입력해 주세요" >
+</div>
+<div class="field">
+<label for="faq-answer">답변 · 본문</label>
+<textarea class="textarea" id="faq-answer" name="faq_answer" rows="5" placeholder="">마이페이지 게시글 관리에서 본인이 작성한 게시글을 수정할 수 있습니다.</textarea>
+</div>
+<p class="field-help">공개 설정은 개발 보류입니다.</p>
+<div class="form-actions">
+<a class="button" href="/admin/faq">수정 취소</a>
+<button type="button" class="button button--primary" data-action="save-faq">FAQ 수정 저장</button>
+</div>
+</section>
+</div>
+</div>
+<!-- 관리자 FAQ 수정 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/admin/faq/edit_4.js" defer></script>
+{% endblock %}

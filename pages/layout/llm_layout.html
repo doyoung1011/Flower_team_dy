@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FLOWER{% endblock %}</title>
+    <link rel="icon" type="image/png" href="/assets/images/logo/flower-icon.png">
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/layout.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/responsive.css">
+    <link rel="stylesheet" href="/css/refinements.css">
+    <link rel="stylesheet" href="/css/service.css">
+    <link rel="stylesheet" href="/css/review-fixes.css">
+    {% block css %}{% endblock %}
+    <script src="/js/common.js" defer></script>
+    {% block js %}{% endblock %}
+</head>
+
+<body id="page-top">
+    <a class="skip-link" href="#main">본문 바로가기</a>
+    <header class="site-header">
+        <div class="container header-inner"><a class="brand" href="/admin"><img
+                    src="/assets/images/logo/flower-icon.png" alt="FLOWER" width="46" height="46"><strong>FLOWER · 실행 이력
+                    검토</strong></a><a class="button" href="/admin">관리자 대시보드로</a></div>
+    </header>
+    <main id="main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p class="small muted">FLOWER · 검토용 UI · 실제 로그 수집·저장 미구현</p>
+        </div>
+    </footer>
+    {% include "pages/layout/scroll.html" %}
+</body>
+
+</html>

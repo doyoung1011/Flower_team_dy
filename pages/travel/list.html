@@ -1,0 +1,383 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}여행지 목록 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/travel/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 여행지 목록 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="/">홈</a> <span>/</span> 여행지 목록</p>
+<div class="page-title">
+<div>
+<h1>여행지 목록</h1>
+</div>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="is-active" href="/travel/list">여행지</a>
+<a class="" href="/board/reviews">여행 후기</a>
+<a class="" href="/board/plans">여행계획 공유</a>
+</nav>
+<div class="filter-bar">
+<div class="field">
+<label for="place-keyword">여행지명</label>
+<input class="input" id="place-keyword" name="place_keyword" type="search"  placeholder="검색어를 입력해 주세요" >
+</div>
+<div class="field">
+<label for="region">시도</label>
+<select class="select" id="region" name="region">
+<option>전체 지역</option>
+<option>강원특별자치도</option>
+<option>서울특별시</option>
+<option>제주특별자치도</option>
+</select>
+</div>
+<div class="field">
+<label for="district">시군구</label>
+<select class="select" id="district" name="district">
+<option>전체 시군구</option>
+<option>강릉시</option>
+<option>속초시</option>
+</select>
+</div>
+<div class="field">
+<label for="type">관광지 유형</label>
+<select class="select" id="type" name="type">
+<option>전체 유형</option>
+<option>관광지</option>
+<option>문화시설</option>
+<option>숙박</option>
+<option>음식점</option>
+</select>
+</div>
+<div class="field">
+<label for="sort">정렬</label>
+<select class="select" id="sort" name="sort">
+<option>기본순</option>
+<option>이름순</option>
+</select>
+</div>
+<button type="button" class="button button--primary" data-action="search">검색</button>
+<button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
+</div>
+<p class="list-count">전체 15개 · 화면 표시용 예시</p>
+<div class="travel-grid">
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/coast.jpg" width="700" height="425" alt="강릉 안목해변 분위기 예시" loading="lazy">
+<button type="button" class="bookmark" aria-label="강릉 안목해변 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">분위기 이미지</span>
+</div>
+<div class="card-body">
+<p class="card-region">강원특별자치도 강릉시</p>
+<h3>
+<a class="title-button" href="/travel/detail">강릉 안목해변</a>
+</h3>
+<p class="card-description">바다와 커피거리를 따라 여유롭게 걷는 여행지.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/detail">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/forest.jpg" width="700" height="425" alt="제주 사려니숲길 풍경" loading="lazy">
+<button type="button" class="bookmark" aria-label="제주 사려니숲길 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">여행지 사진</span>
+</div>
+<div class="card-body">
+<p class="card-region">제주특별자치도 제주시</p>
+<h3>
+<a class="title-button" href="/travel/places/2">제주 사려니숲길</a>
+</h3>
+<p class="card-description">숲길을 따라 천천히 걷는 초록빛 휴식.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/2">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/lake.jpg" width="700" height="425" alt="속초 영랑호 풍경" loading="lazy">
+<button type="button" class="bookmark" aria-label="속초 영랑호 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">여행지 사진</span>
+</div>
+<div class="card-body">
+<p class="card-region">강원특별자치도 속초시</p>
+<h3>
+<a class="title-button" href="/travel/places/3">속초 영랑호</a>
+</h3>
+<p class="card-description">호수를 따라 산책하며 보내는 느린 하루.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/3">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/seoul.jpg" width="700" height="425" alt="서울 북촌한옥마을 풍경" loading="lazy">
+<button type="button" class="bookmark" aria-label="서울 북촌한옥마을 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">여행지 사진</span>
+</div>
+<div class="card-body">
+<p class="card-region">서울특별시 종로구</p>
+<h3>
+<a class="title-button" href="/travel/places/4">서울 북촌한옥마을</a>
+</h3>
+<p class="card-description">골목과 지붕 사이에서 만나는 서울의 풍경.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/4">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/mountain.jpg" width="700" height="425" alt="설악산 국립공원 풍경" loading="lazy">
+<button type="button" class="bookmark" aria-label="설악산 국립공원 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">여행지 사진</span>
+</div>
+<div class="card-body">
+<p class="card-region">강원특별자치도 속초시</p>
+<h3>
+<a class="title-button" href="/travel/places/5">설악산 국립공원</a>
+</h3>
+<p class="card-description">웅장한 능선과 계절의 풍경을 즐기는 여행.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/5">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/ocean.jpg" width="700" height="425" alt="부산 해운대해수욕장 분위기 예시" loading="lazy">
+<button type="button" class="bookmark" aria-label="부산 해운대해수욕장 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">분위기 이미지</span>
+</div>
+<div class="card-body">
+<p class="card-region">부산광역시 해운대구</p>
+<h3>
+<a class="title-button" href="/travel/places/6">부산 해운대해수욕장</a>
+</h3>
+<p class="card-description">해안 산책길과 바다를 함께 즐기는 여행지.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/6">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/ocean.jpg" width="700" height="425" alt="정동진 해변 분위기 예시" loading="lazy">
+<button type="button" class="bookmark" aria-label="정동진 해변 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">분위기 이미지</span>
+</div>
+<div class="card-body">
+<p class="card-region">강원특별자치도 강릉시</p>
+<h3>
+<a class="title-button" href="/travel/places/7">정동진 해변</a>
+</h3>
+<p class="card-description">해안 풍경을 만나는 여행지.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/7">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/lake.jpg" width="700" height="425" alt="경포호 풍경" loading="lazy">
+<button type="button" class="bookmark" aria-label="경포호 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">여행지 사진</span>
+</div>
+<div class="card-body">
+<p class="card-region">강원특별자치도 강릉시</p>
+<h3>
+<a class="title-button" href="/travel/places/8">경포호</a>
+</h3>
+<p class="card-description">호숫가를 걷는 산책 여행.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/8">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/seoul.jpg" width="700" height="425" alt="오죽헌 풍경" loading="lazy">
+<button type="button" class="bookmark" aria-label="오죽헌 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">여행지 사진</span>
+</div>
+<div class="card-body">
+<p class="card-region">강원특별자치도 강릉시</p>
+<h3>
+<a class="title-button" href="/travel/places/9">오죽헌</a>
+</h3>
+<p class="card-description">지역의 역사와 문화를 만나는 여행.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/9">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/coast.jpg" width="700" height="425" alt="주문진 해변 분위기 예시" loading="lazy">
+<button type="button" class="bookmark" aria-label="주문진 해변 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">분위기 이미지</span>
+</div>
+<div class="card-body">
+<p class="card-region">강원특별자치도 강릉시</p>
+<h3>
+<a class="title-button" href="/travel/places/10">주문진 해변</a>
+</h3>
+<p class="card-description">한적하게 걷는 해안길.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/10">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/seoul.jpg" width="700" height="425" alt="선교장 풍경" loading="lazy">
+<button type="button" class="bookmark" aria-label="선교장 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">여행지 사진</span>
+</div>
+<div class="card-body">
+<p class="card-region">강원특별자치도 강릉시</p>
+<h3>
+<a class="title-button" href="/travel/places/11">선교장</a>
+</h3>
+<p class="card-description">옛집과 정원이 있는 문화 산책.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/11">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/forest.jpg" width="700" height="425" alt="대관령 숲길 풍경" loading="lazy">
+<button type="button" class="bookmark" aria-label="대관령 숲길 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">여행지 사진</span>
+</div>
+<div class="card-body">
+<p class="card-region">강원특별자치도 강릉시</p>
+<h3>
+<a class="title-button" href="/travel/places/12">대관령 숲길</a>
+</h3>
+<p class="card-description">숲과 산을 즐기는 걷기 여행.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/12">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/ocean.jpg" width="700" height="425" alt="협재해수욕장 분위기 예시" loading="lazy">
+<button type="button" class="bookmark" aria-label="협재해수욕장 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">분위기 이미지</span>
+</div>
+<div class="card-body">
+<p class="card-region">제주특별자치도 제주시</p>
+<h3>
+<a class="title-button" href="/travel/places/13">협재해수욕장</a>
+</h3>
+<p class="card-description">푸른 바다와 해변 산책.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/13">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/forest.jpg" width="700" height="425" alt="한림공원 풍경" loading="lazy">
+<button type="button" class="bookmark" aria-label="한림공원 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">여행지 사진</span>
+</div>
+<div class="card-body">
+<p class="card-region">제주특별자치도 제주시</p>
+<h3>
+<a class="title-button" href="/travel/places/14">한림공원</a>
+</h3>
+<p class="card-description">계절의 식물을 만나는 여행.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/14">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+<article class="travel-card" data-component="travel-card">
+<div class="card-media">
+<img src="/assets/images/travel/lake.jpg" width="700" height="425" alt="여좌천 풍경" loading="lazy">
+<button type="button" class="bookmark" aria-label="여좌천 북마크" aria-pressed="false" data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></button>
+<span class="photo-note">여행지 사진</span>
+</div>
+<div class="card-body">
+<p class="card-region">경상남도 창원시</p>
+<h3>
+<a class="title-button" href="/travel/places/15">여좌천</a>
+</h3>
+<p class="card-description">하천을 따라 걷는 도심 산책.</p>
+<div class="card-actions">
+<a class="button button--small" href="/travel/places/15">여행지 보기</a>
+<a class="button button--small button--accent" href="/planner">이 여행지로 일정 추천받기</a>
+<a class="button button--small" href="/board/reviews">여행 후기 보기</a>
+<a class="button button--small" href="/board/plans">여행 계획 보기</a>
+</div>
+</div>
+</article>
+</div>
+<nav class="pagination" aria-label="목록 페이지">
+<button type="button" >이전</button>
+<button type="button" aria-current="page">1</button>
+<button type="button" >2</button>
+<button type="button" >3</button>
+<button type="button" >다음</button>
+</nav>
+<p class="field-help">추가 여행지 사진은 분위기 예시입니다. 실서비스 전 장소별 공식 이미지로 교체합니다.</p>
+</div>
+<!-- 여행지 목록 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/travel/list.js" defer></script>
+{% endblock %}

@@ -1,0 +1,101 @@
+/* v2: 공통 사용성 및 시각 표현 보정. 기존 1단계와 분리 관리합니다. */
+html {
+  scroll-padding-top:108px;
+}
+.site-header {
+  position:sticky;
+  top:0;
+  z-index:30;
+}
+/* 회원 상태 비교용 두 번째 헤더는 예시 블록 안에만 표시합니다. */
+.member-header .site-header {
+  position:relative;
+  top:auto;
+  z-index:1;
+}
+.search-input-wrap:focus-within {
+  outline:2px solid var(--primary);
+  outline-offset:0;
+  border-color:transparent;
+  box-shadow:none;
+  background:#fff;
+}
+.search-input-wrap .input:focus,
+.search-input-wrap .input:focus-visible {
+  outline:none;
+  box-shadow:none;
+}
+.search-input-wrap:focus-within .icon {
+  color:var(--primary);
+}
+.button--accent {
+  background:#edf5f1;
+  color:#215b49;
+  border-color:#cbded4;
+}
+.button--accent:hover {
+  background:#deeee5;
+  border-color:#9cbead;
+  color:#164d3c;
+}
+.button--accent:active {
+  background:#cfe5d9;
+}
+.hero-content {
+  padding-top:64px;
+}
+.hero-content h1 {
+  margin-top:0;
+  letter-spacing:-.045em;
+}
+.section-head h2 {
+  font-size:1.8rem;
+  letter-spacing:-.035em;
+}
+.eyebrow {
+  letter-spacing:.02em;
+}
+.page-scroll {
+  position:fixed;
+  right:24px;
+  bottom:24px;
+  z-index:40;
+  display:grid;
+  gap:6px;
+  padding:5px;
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:30px;
+  box-shadow:0 3px 14px #173b2812;
+}
+.page-scroll a {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  color:var(--primary);
+  transition:background var(--transition);
+}
+.page-scroll a:hover {
+  background:#edf5f1;
+}
+.page-scroll a:active {
+  background:#dcece2;
+}
+.site-footer {
+  padding-bottom:96px;
+}
+@media(max-width:900px) {
+  html { scroll-padding-top:92px; }
+  .hero-content { padding-top:44px; }
+}
+@media(max-width:600px) {
+  html { scroll-padding-top:88px; }
+  .hero-content { padding-top:36px; }
+  .section-head h2 { font-size:1.45rem; }
+  .page-scroll { right:12px; bottom:16px; }
+}
+@media(forced-colors:active) {
+  .search-input-wrap:focus-within { outline:2px solid Highlight; }
+}

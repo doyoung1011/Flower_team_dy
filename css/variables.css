@@ -1,0 +1,47 @@
+@font-face {
+  font-family:Pretendard;
+  src:url('/assets/fonts/PretendardVariable.woff2') format('woff2');
+  font-weight:100 900;
+  font-display:swap
+}
+:root {
+  --primary:#176654;
+  --primary-hover:#104e40;
+  --secondary:#102d39;
+  --accent:#6f9e91;
+  --accent-soft:#edf5f1;
+  --bg:#fff;
+  --surface:#f5f7f5;
+  --card:#fff;
+  --text:#20332e;
+  --muted:#62726b;
+  --border:#dce4df;
+  --success:#187049;
+  --warning:#8a5b14;
+  --error:#b23f39;
+  --font:Pretendard,'Malgun Gothic',sans-serif;
+  --text-xs:.75rem;
+  --text-sm:.875rem;
+  --text-base:1rem;
+  --text-lg:1.25rem;
+  --text-xl:1.75rem;
+  --weight-normal:400;
+  --weight-medium:500;
+  --weight-bold:700;
+  --weight-heavy:800;
+  --container:1240px;
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-5:24px;
+  --space-6:32px;
+  --space-7:48px;
+  --space-8:72px;
+  --radius-sm:8px;
+  --radius:16px;
+  --radius-lg:24px;
+  --shadow:0 8px 28px #15352a09;
+  --transition:180ms ease;
+  --focus:0 0 0 3px #17665430
+}

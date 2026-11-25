@@ -1,0 +1,99 @@
+{% extends "pages/layout/admin_layout.html" %}
+
+{% block title %}관리자 · FAQ 관리 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/admin/pages.css">
+{% endblock %}
+
+{% block content %}
+<!-- 관리자 · FAQ 관리 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div data-admin-section="faq">
+<div class="admin-page">
+<div class="page-title">
+<div>
+<h1>FAQ 관리</h1>
+</div>
+</div>
+<div class="filter-bar admin-query-bar admin-query-bar--simple">
+<div class="field">
+<label for="admin-faq-query">FAQ 검색</label>
+<input class="input" id="admin-faq-query" name="admin_faq_query" type="search"  placeholder="검색어를 입력해 주세요" >
+</div>
+<div class="field"><label for="admin-faq-sort">정렬</label><select class="select" id="admin-faq-sort" name="admin-faq-sort"><option>최신순</option><option>오래된 순</option></select></div>
+<button type="button" class="button button--primary" data-action="search">검색</button>
+<button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
+</div>
+<div class="form-actions">
+<a class="button button--primary" href="/admin/faq/write">FAQ 등록</a>
+</div>
+<div class="table-scroll">
+<table>
+<caption class="visually-hidden">질문 · 관리 목록 예시</caption>
+<thead>
+<tr>
+<th scope="col">질문</th>
+<th scope="col">관리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a class="table-link" href="/admin/faq/detail">여행계획은 어디서 확인하나요?</a>
+</td>
+<td>
+<div class="row faq-admin-actions"><a class="button button--small" href="/admin/faq/edit">FAQ 수정</a><button type="button" class="button button--small button--danger" data-action="delete-faq" data-faq-id="faq-1">FAQ 삭제</button></div>
+</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/admin/faq/items/2">북마크는 어떻게 해제하나요?</a>
+</td>
+<td>
+<div class="row faq-admin-actions"><a class="button button--small" href="/admin/faq/items/2/edit">FAQ 수정</a><button type="button" class="button button--small button--danger" data-action="delete-faq" data-faq-id="faq-2">FAQ 삭제</button></div>
+</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/admin/faq/items/3">완료한 여행의 후기는 어떻게 쓰나요?</a>
+</td>
+<td>
+<div class="row faq-admin-actions"><a class="button button--small" href="/admin/faq/items/3/edit">FAQ 수정</a><button type="button" class="button button--small button--danger" data-action="delete-faq" data-faq-id="faq-3">FAQ 삭제</button></div>
+</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/admin/faq/items/4">내 게시글은 어디에서 수정하나요?</a>
+</td>
+<td>
+<div class="row faq-admin-actions"><a class="button button--small" href="/admin/faq/items/4/edit">FAQ 수정</a><button type="button" class="button button--small button--danger" data-action="delete-faq" data-faq-id="faq-4">FAQ 삭제</button></div>
+</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/admin/faq/items/5">AI 추천 결과는 모두 저장되나요?</a>
+</td>
+<td>
+<div class="row faq-admin-actions"><a class="button button--small" href="/admin/faq/items/5/edit">FAQ 수정</a><button type="button" class="button button--small button--danger" data-action="delete-faq" data-faq-id="faq-5">FAQ 삭제</button></div>
+</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="/admin/faq/items/6">이메일 인증을 받지 못했어요</a>
+</td>
+<td>
+<div class="row faq-admin-actions"><a class="button button--small" href="/admin/faq/items/6/edit">FAQ 수정</a><button type="button" class="button button--small button--danger" data-action="delete-faq" data-faq-id="faq-6">FAQ 삭제</button></div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="field-help">FAQ 공개 설정은 최종 ERD 기준 개발 보류입니다.</p>
+</div>
+</div>
+<!-- 관리자 · FAQ 관리 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+{% endblock %}
+
+{% block js %}
+<script src="/js/admin/faq/list.js" defer></script>
+{% endblock %}

@@ -1,0 +1,11 @@
+/* auth 공통 구성은 service.css를 사용합니다. */
+/* 로그인은 하나의 박스 안에서 로고 | 로그인으로 분할합니다. */
+.auth-page.login-page { max-width:1160px; width:calc(100% - 36px); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; gap:0; padding:0; margin:56px auto 72px; border:1px solid var(--border); border-radius:18px; background:#fff; overflow:hidden; }
+.login-brand { display:flex; align-items:center; justify-content:center; min-width:0; padding:32px; border-right:1px solid var(--border); }
+.login-brand img { display:block; width:100%; max-width:520px; height:auto; object-fit:contain; }
+.login-panel { min-width:0; padding:40px 32px; }
+.login-panel .auth-heading { margin-bottom:24px; }
+.login-panel .auth-heading h1 { font-size:1.7rem; text-align:left; }
+.login-panel>.content-card { padding:0; margin:0; border:0; border-radius:0; box-shadow:none; }
+@media(max-width:900px) { .login-brand { padding:20px; } .login-panel { padding:28px 20px; } .login-panel .auth-heading h1 { font-size:1.35rem; } }
+@media(max-width:600px) { .auth-page.login-page { width:calc(100% - 24px); grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); margin:28px auto 42px; border-radius:12px; } .login-brand { padding:8px; } .login-panel { padding:22px 12px; } .login-panel .auth-heading h1 { font-size:1.05rem; line-height:1.5; } .login-panel .input { padding-inline:8px; font-size:.75rem; } .login-panel .form-actions { gap:4px 8px; } .login-panel .text-link { font-size:.72rem; } .login-panel .small { font-size:.72rem; } }
