@@ -1,0 +1,70 @@
+diff a/router/planner_router.py b/router/planner_router.py	(rejected hunks)
+@@ -31,37 +31,46 @@
+ df_visit_area_info.info()
+ print('-'* 30)
+ 
+-# 2.제 데이터를 학습시켜.
++# 2.제 데이터를 전처리해.
++
++df_first_join = pd.merge(
++    df_train_travel,
++    df_train_traveller_master,
++    on='TRAVELER_ID',
++    how='inner'
++)
++
++# join 체크
++print('1차 전처리:', df_first_join, '1차 전처리 끝')
++
++df_train_join = pd.merge(
++    df_first_join,
++    df_visit_area_info,
++    on='TRAVEL_ID',
++    how='inner'
++)
++
++# join 체크
++print('2차 전처리:', df_train_join, '2차 전처리 끝')
+ 
+-df_visit_area_info['gaechoo'] = ((df_visit_area_info['DGSTFN'] >= 4 )
+-                                &(df_visit_area_info['REVISIT_INTENTION'] >= 4)
+-                                &(df_visit_area_info['RCMDTN_INTENTION'] >= 4)).astype(int)
++# 3차 전처리
++df_selected = df_visit_area_info[
++    ['VISIT_AREA_ID', 'DGSTFN', 'REVISIT_INTENTION', 'RCMDTN_INTENTION']
++]
++
++df_selected['gaechoo'] = ((df_selected['DGSTFN'] >= 4 )
++                                &(df_selected['REVISIT_INTENTION'] >= 4)
++                                &(df_selected['RCMDTN_INTENTION'] >= 4)).astype(int)
+ # df_visit_area_info['gaechoo'] = (df_visit_area_info['REVISIT_INTENTION'] >= 4).astype(int)
+-y = df_visit_area_info['gaechoo']
++y = df_selected['gaechoo']
+ 
+ # 문제 데이터 만들기
+-X = df_visit_area_info.drop(
++X = df_selected.drop(
+     columns=['DGSTFN','REVISIT_INTENTION', 'RCMDTN_INTENTION', 'gaechoo']
+ )
+ # 깊은 복사 : 원본이 지워지는 게 아니다.
+ # 문제지에서 정답을 지운 상태
+ 
+-# 전처리
+-X = X.drop(
+-    columns=[
+-        'VISIT_AREA_ID',
+-        'TRAVEL_ID',
+-        'VISIT_AREA_NM',
+-        'ROAD_NM_ADDR',
+-        'LOTNO_ADDR',
+-        'ROAD_NM_CD',
+-        'LOTNO_CD',
+-        'POI_ID',
+-        'RESIDENCE_TIME_MIN',
+-        'REVISIT_YN'
+-        ]
+-)
+-
+ # 데이터 쪼개기
+ # 학습 데이터와 테스트 데이터 분리
+ X_train, X_test, y_train, y_test = train_test_split(
