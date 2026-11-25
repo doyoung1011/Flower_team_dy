@@ -66,4 +66,8 @@ scikit-surprise
 langchain-openai
 langchain-google-genai
 langchain-core
+<<<<<<< HEAD
 langgraph>=0.2,<2.0
+=======
+langgraph>=0.2,<2.0
+>>>>>>> develop
