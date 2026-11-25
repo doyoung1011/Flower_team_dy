@@ -1,3 +1,50 @@
-fastapi==0.115.12
-jinja2==3.1.6
-uvicorn==0.34.2
+# FLOWER team dependencies
+# Recommended: Python 3.11, 64-bit; use the same Python version across the team.
+# Direct dependencies only. pip resolves transitive dependencies.
+
+# Web / templates / forms
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.29,<1.0
+Jinja2>=3.1.6,<4.0
+python-multipart>=0.0.20,<1.0
+python-dotenv>=1.0,<2.0
+itsdangerous>=2.2,<3.0
+
+# Database / password hashing
+SQLAlchemy>=2.0,<3.0
+sqlmodel>=0.0.22,<0.1
+PyMySQL[rsa]>=1.1,<2.0
+argon2-cffi>=23.1,<26.0
+# Keep only if existing code imports passlib:
+passlib>=1.7.4,<2.0
+
+# HTTP / validation / retries
+httpx>=0.28,<1.0
+requests>=2.32,<3.0
+pydantic>=2.7,<3.0
+tenacity>=9.0,<10.0
+
+# Elasticsearch Docker server: 9.4.7
+elasticsearch>=9.4,<10.0
+
+# Data / ML
+# NumPy 1.x baseline for optional scikit-surprise compatibility.
+numpy>=1.26.4,<2.0
+pandas>=2.2,<3.0
+scipy>=1.11,<2.0
+scikit-learn>=1.4,<2.0
+joblib>=1.3,<2.0
+cloudpickle>=3.0,<4.0
+sentence-transformers>=3.0,<6.0
+
+# LLM / agent orchestration
+openai>=1.0,<4.0
+google-genai>=1.0,<3.0
+langchain-core>=1.0,<2.0
+langchain-openai>=1.0,<2.0
+langchain-google-genai>=3.0,<5.0
+langgraph>=1.0,<2.0
+mcp>=1.28,<2.0
+
+# Development / tests
+pytest>=8.0,<9.0
