@@ -33,6 +33,103 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         })
 
+        const hidePost = document.querySelector('[data-action="hide-post"]')
+
+        hidePost.addEventListener('click', function(){
+
+            const checkBoxs = document.querySelectorAll('input[name="board_codes"]:checked')
+
+            if(checkBoxs.length == 0){
+                alert('게시글을 선택해 주세요.')
+                return
+            }
+
+            if(confirm('선택한 게시글을 숨기시겠습니까?') == false){
+                return
+            }
+
+            const boardCodes = []
+
+            for(let i = 0; i < checkBoxs.length; i++){
+                boardCodes.push(Number(checkBoxs[i].value))
+            }
+
+            const data = {
+                'boardCodes': boardCodes
+            }
+
+            fetch('/admin/boards/posts/update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+
+            }).then(function(response){
+
+                return response.json()
+
+            }).then(function(result){
+
+                if(result['result'] == 'success'){
+                    alert('선택한 게시글이 비공개 처리되었습니다.')
+                    location.reload()
+                }else{
+                    alert(result['message'])
+                }
+
+            })
+
+        })
+        
+        const deletePost = document.querySelector('[data-action="delete-post"]')
+
+        deletePost.addEventListener('click', function(){
+
+            const checkBoxs = document.querySelectorAll('input[name="board_codes"]:checked')
+
+            if(checkBoxs.length == 0){
+                alert('게시글을 선택해 주세요.')
+                return
+            }
+
+            if(confirm('선택한 게시글을 삭제하시겠습니까?') == false){
+                return
+            }
+
+            const boardCodes = []
+
+            for(let i = 0; i < checkBoxs.length; i++){
+                boardCodes.push(Number(checkBoxs[i].value))
+            }
+
+            const data = {
+                'boardCodes': boardCodes
+            }
+
+            fetch('/admin/boards/posts/delete', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+
+            }).then(function(response){
+
+                return response.json()
+
+            }).then(function(result){
+
+                if(result['result'] == 'success'){
+                    alert('선택한 게시글이 삭제 처리되었습니다.')
+                    location.reload()
+                }else{
+                    alert(result['message'])
+                }
+
+            })
+
+        })
     }
 
     // 신고 관리 탭

@@ -720,6 +720,66 @@ def admin_boards_list(
             }
         )
 
+@router.post('/admin/boards/posts/update')
+async def admin_boards_posts_update(
+    request: Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+
+    boardCodes = data.get('boardCodes', [])
+
+    if len(boardCodes) == 0:
+        return {
+            'result': 'fail',
+            'message': '선택된 게시글이 없습니다.'
+        }
+
+    sql_update = text('''
+        update board_posts
+        set board_private = 1
+        where board_code = :i
+    ''')
+
+    for i in boardCodes:
+        session.execute(sql_update, {
+            'i': i
+        })
+
+    session.commit()
+
+    return {'result': 'success'}
+    
+@router.post('/admin/boards/posts/delete')
+async def admin_boards_posts_update(
+    request: Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+
+    boardCodes = data.get('boardCodes', [])
+
+    if len(boardCodes) == 0:
+        return {
+            'result': 'fail',
+            'message': '선택된 게시글이 없습니다.'
+        }
+
+    sql_delete = text('''
+        delete from board_posts
+        where board_code = :i
+    ''')
+
+    for i in boardCodes:
+        session.execute(sql_delete, {
+            'i': i
+        })
+
+    session.commit()
+
+    return {'result': 'success'}
+
+
 @router.get("/admin/faq")
 def admin_faq_list(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/faq/list.html")
