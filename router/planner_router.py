@@ -5,6 +5,7 @@ from fastapi.templating import Jinja2Templates
 
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import f1_score, roc_auc_score
 
 import pandas as pd
 
@@ -102,6 +103,27 @@ df_selected['GENDER'] = df_selected['GENDER'].map({
     '여': 0
 })
 
+# 2-4. TRAVEL_PURPOSE를 TRAVEL_PURPOSE_1, ... TRAVEL_PURPOSE_21로 분리
+# TRAVEL_PURPOSE 분리
+purpose_split = (
+    # TRAVEL_PURPOSE 컬럼의
+    df_selected['TRAVEL_PURPOSE']
+    # 제일 마지막의 ;을 제거
+    .str.rstrip(';')
+    # 그 뒤 ;을 기준으로 split. split한 것을 여러 컬럼으로 구성
+    .str.split(';', expand=True)
+)
+
+# 분리된 데이터에 컬럼명 지정
+purpose_split.columns = [
+    # for comprehension. 'TRAVEL_PURPOSE_{i+1}'의 이름으로 생성.
+    f'TRAVEL_PURPOSE_{i+1}'
+    for i in range(purpose_split.shape[1])
+]
+
+# 기존 데이터에 추가
+df_selected[purpose_split.columns] = purpose_split
+
 # 3. 학습.
 # 3-1. 정답 데이터 생성.
 df_selected['gaechoo'] = ((df_selected['DGSTFN'] >= 4 )
@@ -110,8 +132,10 @@ df_selected['gaechoo'] = ((df_selected['DGSTFN'] >= 4 )
 y = df_selected['gaechoo']
 
 # 3-2. 문제 데이터 만들기
+# TRAVEL_PURPOSE는 ;로 여러 값이 들어가있어
+# model.fit에서 ValueError가 나므로 drop해줌.
 X = df_selected.drop(
-    columns=['DGSTFN','REVISIT_INTENTION', 'RCMDTN_INTENTION', 'gaechoo']
+    columns=['TRAVEL_PURPOSE','DGSTFN','REVISIT_INTENTION', 'RCMDTN_INTENTION', 'gaechoo']
 )
 # 깊은 복사 : 원본이 지워지는 게 아니다.
 # 문제지에서 정답을 지운 상태
@@ -140,18 +164,37 @@ model = RandomForestClassifier(
 # 나무가 많아지면 안정적인데 시간이 늘어난다 (안정적이다와 품질이 좋아지는 건 별개다)
 
 
-# model.fit(X_train, y_train) # 학습
-# # fit() : 머신러닝 모델을 실제 데이터에 학습시키기
-# # 실제 데이터를 학습시키기
-# # X_train : 입력(문제) 데이터
-# # y_train : 정답 데이터
-# # 학습이 끝나면 model 안에 저장된다
+model.fit(X_train, y_train) # 학습
+# fit() : 머신러닝 모델을 실제 데이터에 학습시키기
+# 실제 데이터를 학습시키기
+# X_train : 입력(문제) 데이터
+# y_train : 정답 데이터
+# 학습이 끝나면 model 안에 저장된다
 
-# y_pred = model.predict(X_test)
-# print('예측 결과:', y_pred)
+y_pred = model.predict(X_test)
+print('예측 결과:', y_pred)
 
-# print("실제 정답:", y_test.values[:10])
-# print("모델 예측:", y_pred[:10])
+print("실제 정답:", y_test.values[:10])
+print("모델 예측:", y_pred[:10])
+
+# 4. 모델 성능 평가
+# train 데이터로 학습한 모델에
+# 모의고사 문제인 test 데이터를 예측하라고 한다
+pred = model.predict(X_test)
+
+# 실제 정답y_test과 예측 답pred으로 f1 점수를 낸다
+f1 = f1_score(y_test, pred)
+# f1은 정밀도와 재현율을 함께 고려하는 지표다
+# 단지 답만 점검하는 것이 아니라 실제 좋은 와인(1)을 잘 찾았는지도 고려한다.
+# 점수는 0~1까지 1이 좋은 것
+print("f1 평가 점수:", f1)
+
+# 0~1
+# 1: 완벽, 0.5는 랜덤, 0.5 미만 좋지 않음
+proba = model.predict_proba(X_test)[:, 1]
+# [:, 1] 전체 행에서 두번째 컬럼(좋은 와인의 확률)만 추출
+auc = roc_auc_score(y_test, proba)
+print("roc_auc 평가 점수:", auc)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
