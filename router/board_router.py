@@ -111,7 +111,15 @@ def board_free_list(
     sql_count=text('''
                 select COUNT(board_code) as board_free_count
                 from board_posts
+<<<<<<< HEAD
                 where board_type="FREE"       
+=======
+<<<<<<< HEAD
+                where board_type="FREE"       
+=======
+                where board_type="FREE"            
+>>>>>>> work/도영
+>>>>>>> develop
          ''')
     board_fere_count=session.exec(
         sql_count
