@@ -176,21 +176,27 @@ def admin_support_list(
 
     tickets_page_view = (ticketsPage * 5) - 5
 
-    if status == '전체' :
-        support_status = 0
-    elif status == '답변 대기' :
+
+    if status == '답변 대기' :
         support_status = 'PENDING'
     elif status == '답변 완료' :
         support_status = 'ANSWERED'
+    else :
+        support_status = 'ALL'
 
-    sql_tickets = text('''
+    if sort == '오래된 순':
+        support_sort = 'asc'
+    else:
+        support_sort = 'desc'
+
+    sql_tickets = text(f'''
         select * 
         from support_tickets as st
         join users as u
         on st.user_code = u.user_code
         where (st.support_title like :query or st.support_content like :query)
-        and st.support_status = :support_status
-        order by st.support_created_at desc
+        and (:support_status = 'ALL' or st.support_status = :support_status)
+        order by st.support_created_at {support_sort}
         limit :tickets_page_view, 5
     ''')
 
@@ -205,9 +211,8 @@ def admin_support_list(
         from support_tickets as st
         join users as u
         on st.user_code = u.user_code
-        where (st.support_title like :query
-        or st.support_content like :query)
-        and st.support_status = :support_status
+        where (st.support_title like :query or st.support_content like :query)
+        and (:support_status = 'ALL' or st.support_status = :support_status)
     ''')
     tickets_cnt = session.execute(sql_tickets_pending_cnt, {
         'query' : f'%{query}%',

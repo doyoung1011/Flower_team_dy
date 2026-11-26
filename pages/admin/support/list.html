@@ -23,21 +23,21 @@
             </div>
             <div class="field">
                 <label for="ticket-status">답변 상태</label>
-                <select class="select" id="ticket-status" name="ticket_status" value="{{ status }}">
-                    <option>전체</option>
-                    <option>답변 대기</option>
-                    <option>답변 완료</option>
+                <select class="select" id="ticket-status" name="ticket_status">
+                    <option {% if status == '전체' %}selected{% endif %}>전체</option>
+                    <option {% if status == '답변 대기' %}selected{% endif %}>답변 대기</option>
+                    <option {% if status == '답변 완료' %}selected{% endif %}>답변 완료</option>
                 </select>
             </div>
             <div class="field">
                 <label for="admin-support-sort">정렬</label>
                 <select class="select" id="admin-support-sort"
                     name="admin-support-sort">
-                    <option>최신순</option>
-                    <option>오래된 순</option>
+                    <option {% if sort == '최신순' %}selected{% endif %}>최신순</option>
+                    <option {% if sort == '오래된 순' %}selected{% endif %}>오래된 순</option>
                 </select></div>
             <button type="button" class="button button--primary" data-action="search">검색</button>
-            <button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
+            <button type="button" class="button" data-action="reset-filter">검색 조건 초기화</button>
         </div>
         <div class="table-scroll">
             <table>
@@ -70,6 +70,13 @@
                             <a class="button button--small" href="/admin/support/detail?support_code={{ ticket['support_code'] }}">답변하기</a>
                         </td>
                     </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" style="text-align: center;">
+                            조회된 문의 내역이 없습니다.
+                        </td>
+                    </tr>
+
                     {% endfor %}
                 </tbody>
             </table>
