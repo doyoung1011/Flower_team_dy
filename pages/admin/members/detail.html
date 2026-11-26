@@ -16,6 +16,7 @@
             </div>
         </div>
         <section class="content-card ">
+            <input type="hidden" value="{{ member_detail['user_code'] }}" data-action="user-code">
             <h2>{{ member_detail['user_id'] }} · {{ member_detail['user_nickname'] }}</h2>
             <dl class="info-list">
                 <dt>회원 상태</dt>
@@ -25,15 +26,19 @@
                 <dd>이용 제한</dd>
                 {% endif %}
                 <dt>이메일</dt>
-                <dd>flo***@example.com</dd>
+                <dd>{{ id_result }}</dd>
                 <dt>휴대폰번호</dt>
-                <dd>010-****-5678</dd>
+                <dd>{{ phone_result }}</dd>
             </dl>
             <div class="field">
                 <label for="user-state">이용 상태</label>
                 <select class="select" id="user-state" name="user_state">
-                    <option>정상</option>
-                    <option>이용 제한</option>
+                    <option {% if member_detail['user_status'] == 'ACTIVE' %}selected{% endif %}>
+                        정상
+                    </option>
+                    <option {% if member_detail['user_status'] == 'SUSPENDED' %}selected{% endif %}>
+                        이용 제한
+                    </option>
                 </select>
             </div>
             <div class="field">
@@ -53,12 +58,41 @@
                         </tr>
                     </thead>
                     <tbody>
+                        {% for report in report_history %}
                         <tr>
-                            <td>2026.11.15</td>
-                            <td>이용 제한</td>
-                            <td>정상</td>
-                            <td>검토 후 해제 · 예시</td>
+                            <td>{{ report['history_created_at'] }}</td>
+
+                            <td>
+                                {% if report['history_status_before'] == 'SUSPENDED' %}
+                                    이용 제한
+                                {% elif report['history_status_before'] == 'ACTIVE' %}
+                                    정상
+                                {% elif report['history_status_before'] is none %}
+                                    신규 가입
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if report['history_status_after'] == 'SUSPENDED' %}
+                                    이용 제한
+                                {% elif report['history_status_after'] == 'ACTIVE' %}
+                                    정상
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+
+                            <td>{{ report['history_reason'] }}</td>
                         </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" style="text-align: center;">
+                                회원 상태 변경 이력이 없습니다.
+                            </td>
+                        </tr>
+                        {% endfor %}
                     </tbody>
                 </table>
             </div>
