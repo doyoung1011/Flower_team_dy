@@ -9,8 +9,7 @@ from passlib.context import CryptContext
 from sqlmodel import create_engine, Session, select, text
 # from database import get_session
 from datetime import datetime
-
-# from DTO.UserDTO import User
+import re
 
 from config import DATABASE_URL
 
@@ -64,23 +63,38 @@ def login(
 
     # 아이디 입력 여부 확인
     if not user_id.strip():
-        return {"success": False, "message": "아이디를 입력해 주세요."}
+        return {
+            "success": False,
+            "message": "아이디를 입력해 주세요."
+        }
 
     # 비밀번호 입력 여부 확인
     if not password:
-        return {"success": False, "message": "비밀번호를 입력해 주세요."}
+        return {
+            "success": False,
+            "message": "비밀번호를 입력해 주세요."
+        }
 
     # 회원이 존재하지 않는 경우
     if user is None:
-        return {"success": False, "message": "존재하지 않는 회원입니다."}
+        return {
+            "success": False,
+            "message": "존재하지 않는 회원입니다."
+        }
 
     # DB에서 조회한 회원의 해시 비밀번호와 입력한 비밀번호 비교
     if not pw.verify(password, user["user_pw"]):
-        return {"success": False, "message": "아이디 또는 비밀번호가 올바르지 않습니다."}
+        return {
+            "success": False,
+            "message": "아이디 또는 비밀번호가 올바르지 않습니다."
+        }
 
     # 회원 상태 확인
     if user["user_status"] != "ACTIVE":
-        return {"success": False, "message": "이용 제한된 계정입니다."}
+        return {
+            "success": False,
+            "message": "이용 제한된 계정입니다."
+        }
 
     # 로그인 성공 시 세션 저장
     request.session.clear()
@@ -136,6 +150,28 @@ def signup(
     user_email: str | None = Form(None),
     session: Session = Depends(get_session)
 ):
+
+    # 입력값 앞뒤 공백 제거
+    user_id = user_id.strip()
+    user_nickname = user_nickname.strip()
+
+    # 선택 입력값 정리
+    user_phone = user_phone.strip() if user_phone else None
+    user_email = user_email.strip() if user_email else None
+
+    # 아이디 공백 검사
+    if not user_id:
+        return {
+            'success': False,
+            'message': '아이디를 입력해주세요.'
+        }
+
+    # 닉네임 공백 검사
+    if not user_nickname:
+        return {
+            'success': False,
+            'message': '닉네임을 입력해주세요.'
+        }
     
     # 비밀번호와 비밀번호 확인 값 비교
     if user_pw != user_pw_confirm:
