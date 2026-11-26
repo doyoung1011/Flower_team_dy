@@ -291,45 +291,63 @@ def board_free(
         url='/board/free',
         status_code=303
     )
-@router.post('/free/{board_no}/delete')
+    
+#게시글 삭제: 내가 쓴 게시글에 한하여 삭제한다.    
+    
+@router.post('/free/{board_code}/delete')
 def board_cut(
     request: Request,
-    board_no:int,
+    board_code: int,
     session: Session = Depends(get_session)
 ):
-    user_code=request.session.get('user_code')
-    
+    user_code = request.session.get('user_code')
 
-    sql_cut=text('''
-         DELETE from board_posts
-         where board_no=:board_no
-         and user_code=:user_code
-        ''')
-    result=session.execute(
-       sql_cut,{
-           'board_no':board_no,
-           'user_code':user_code
-       } 
+    sql_cut = text('''
+        DELETE FROM board_posts
+        WHERE board_code = :board_code
+        AND user_code = :user_code
+    ''')
+
+    result = session.execute(
+        sql_cut,
+        {
+            'board_code': board_code,
+            'user_code': user_code
+        }
     )
+
     if result.rowcount == 0:
-            session.rollback()
-            print('실패...')
-            
-    session.commit()
-    
-    return RedirectResponse(
+        session.rollback()
+        print('삭제 실패...')
+        return RedirectResponse(
             url='/board/free',
             status_code=303
-        )        
-            
-         
+        )
+
+    session.commit()
+    print('삭제 성공!')
+# 삭제하고나서 게시판목록으로 이동함
+    return RedirectResponse(
+        url='/board/free',
+        status_code=303
+    )
 # ==========================================
 # 글쓰기 수정은 작성자만 수정할 수있음
 # ==========================================
 @router.get("/board/free/edit")
 def board_free_edit(
-    request: Request
+    request: Request,
+    board_code:int,
+    session: Session = Depends(get_session)
     ):
+    
+    user_code=request.session.get('user_code')
+    
+    if not user_code:
+        return RedirectResponse(
+            url='/board/free'
+        )
+    
     return templates.TemplateResponse(
         request=request, 
         name="pages/board/free/edit.html")

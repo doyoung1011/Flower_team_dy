@@ -50,15 +50,18 @@ endblock %} {% block css %}
           게시글 북마크
         </button>
       </div>
-
+      
+      
       <div class="post-navigation">
         <a class="button" href="/board/free"> 게시글 목록으로 </a>
 
         <a class="button" href="/board/report"> 게시글 신고 </a>
 
         <a class="button" href="/board/free/edit"> 게시글 수정 · 작성자만 </a>
+
+        <!-- 게시글 삭제  -->
         <form
-          action="/free/{{ board.board_no }}delete"
+          action="/free/{{ board.board_code }}/delete"
           method="POST"
           onsubmit="return confirm('정말 게시글을 삭제하시겠습니까?');"
         >
@@ -79,7 +82,7 @@ endblock %} {% block css %}
 
   {% endif %}
 
-  <!-- 댓글 영역 시작: 기존 HTML 유지 -->
+  <!-- 댓글 영역 시작 하드코딩 제거 예정. -->
 
   <section class="content-card">
     <!-- 여기는 댓글 개수 세는 곳 -->
