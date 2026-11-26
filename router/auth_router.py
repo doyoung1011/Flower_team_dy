@@ -72,7 +72,7 @@ def login(
     if user is None:
         return {"success": False, "message": "존재하지 않는 회원입니다."}
 
-    # 아이디/비밀번호 일치 확인
+    # DB에서 조회한 회원의 해시 비밀번호와 입력한 비밀번호 비교
     if not pw.verify(password, user["user_pw"]):
         return {"success": False, "message": "아이디 또는 비밀번호가 올바르지 않습니다."}
 
