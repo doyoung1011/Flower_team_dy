@@ -7,6 +7,7 @@ from sqlmodel import Session
 from config import DATABASE_URL
 from sqlalchemy import text
 from datetime import datetime
+from fastapi.responses import RedirectResponse
 
 from sqlmodel import create_engine, Session
 from fastapi import APIRouter, Request, Depends, Form
@@ -229,7 +230,7 @@ def board_free(
     request:Request,
     board_title:str=Form(),
     board_content:str=Form(),
-    board_created_at:datetime=Form(),
+    board_private:int=Form(),
     session: Session = Depends(get_session)
 
 ):
@@ -251,33 +252,44 @@ def board_free(
     else:
         board_code=result+1
         
-    sql_insert=text('''
-                  INSERT INTO board_posts
-                (
-                    board_code,
-                    board_title,
-                    board_content,
-                    board_created_at,
-                    board_private
-                )
-                VALUES
-                (
-                    :board_code,
-                    :board_title,
-                    :board_content,
-                    NOW(),
-                    :board_private
-                )     
-          ''')         
+    sql_insert = text('''
+    INSERT INTO board_posts
+            (
+                board_code,
+                user_code,
+                board_title,
+                board_type,
+                board_content,
+                board_created_at,
+                board_private
+            )
+            VALUES
+            (
+                :board_code,
+                :user_code,
+                :board_title,
+                :board_type,
+                :board_content,
+                NOW(),
+                :board_private
+            )
+        ''')
     session.execute(
         sql_insert,{
          'board_code':board_code,
+         'user_code':user_code,
+         'board_type': 'FREE',
          'board_title':board_title,
          'board_content':board_content,
-         'board_created_at':board_created_at,
-         
-        
+         'board_private':board_private,   
         }
+    )
+    
+    session.commit()
+    
+    return RedirectResponse(
+        url='/board/free',
+        status_code=303
     )
     
 # ==========================================
