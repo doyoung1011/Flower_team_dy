@@ -176,7 +176,6 @@ def admin_support_list(
 
     tickets_page_view = (ticketsPage * 5) - 5
 
-
     if status == '답변 대기' :
         support_status = 'PENDING'
     elif status == '답변 완료' :
@@ -259,6 +258,45 @@ def admin_support_detail(
     return templates.TemplateResponse(request, "pages/admin/support/detail.html", {
         'support_detail' : support_detail
     })
+
+@router.post("/admin/support/answered")
+async def admin_support_answered(
+    request: Request,
+    session: Session = Depends(get_session)):
+
+    data = await request.json()
+
+    answer = data.get('answer')
+    supportCode = data.get('supportCode')
+    print(answer)
+    print(supportCode)
+
+    today = datetime.now()
+
+    sql_answer = text('''
+        update support_tickets
+        set 
+            support_answered_at = :today, 
+            support_answer = :answer,
+            support_status = 'ANSWERED'
+        where support_code = :supportCode
+    ''')
+
+    support_answer = session.execute(sql_answer, {
+        'today' : today,
+        'answer' : answer,
+        'supportCode' : supportCode
+    })
+
+    session.commit()
+
+    return {
+        'result' : 'success'
+    }
+
+@router.get('/admin/test/answer')
+def test_answer(request: Request):
+    return templates.TemplateResponse(request=request, name="pages/admin/support/answered.html")
 
 @router.get("/admin/members")
 def admin_members_list(request: Request):
@@ -390,10 +428,6 @@ def admin_faq_edit_6(request: Request):
 @router.get("/admin/faq/items/6")
 def admin_faq_detail_6(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/faq/detail_6.html")
-
-@router.get("/admin/support/answered")
-def admin_support_answered(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/support/answered.html")
 
 @router.get("/admin/support/pending-review")
 def admin_support_pending_review(request: Request):
