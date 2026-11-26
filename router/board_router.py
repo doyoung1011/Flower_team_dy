@@ -51,8 +51,6 @@ templates = Jinja2Templates(directory=str(BASE_DIR))
 #         }
 #         )
 
-
-
 @router.get("/board/free")
 def board_free_list(
     request: Request,
@@ -176,7 +174,7 @@ def board_free_detail(
     
     print(board)
     
-    # 여기에 조회수 증가 코드 삽입 예정
+    #  조회수 증가
     
     view_count_up=text(
         '''
@@ -293,7 +291,38 @@ def board_free(
         url='/board/free',
         status_code=303
     )
+@router.post('/free/{board_no}/delete')
+def board_cut(
+    request: Request,
+    board_no:int,
+    session: Session = Depends(get_session)
+):
+    user_code=request.session.get('user_code')
     
+
+    sql_cut=text('''
+         DELETE from board_posts
+         where board_no=:board_no
+         and user_code=:user_code
+        ''')
+    result=session.execute(
+       sql_cut,{
+           'board_no':board_no,
+           'user_code':user_code
+       } 
+    )
+    if result.rowcount == 0:
+            session.rollback()
+            print('실패...')
+            
+    session.commit()
+    
+    return RedirectResponse(
+            url='/board/free',
+            status_code=303
+        )        
+            
+         
 # ==========================================
 # 글쓰기 수정은 작성자만 수정할 수있음
 # ==========================================
@@ -301,7 +330,9 @@ def board_free(
 def board_free_edit(
     request: Request
     ):
-    return templates.TemplateResponse(request=request, name="pages/board/free/edit.html")
+    return templates.TemplateResponse(
+        request=request, 
+        name="pages/board/free/edit.html")
 
 @router.get("/board/reviews")
 def board_review_list(request: Request):
