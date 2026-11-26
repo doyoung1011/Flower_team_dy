@@ -93,7 +93,7 @@
                         <input id="managed-post-{{ post['board_code'] }}" type="checkbox" name="board_codes" value="{{ post['board_code'] }}">
                         <span class="visually-hidden">{{ post['board_title'] }} 선택</span></label>
                 </td>
-                <td><a class="table-link" href="/board/free/detail?board_code={{ post['board_code'] }}">{{ post['board_title'] }}</a></td>
+                <td><a class="table-link" href="/board/free/detail/{{ post['board_code'] }}">{{ post['board_title'] }}</a></td>
                 {% if post['board_type'] == 'FREE' %}
                 <td>자유게시판</td>
                 {% elif post['board_type'] == 'REVIEW' %}
@@ -108,7 +108,7 @@
                 {% elif post['board_private'] == 1 %}
                 <td><span class="status">비공개</span></td>
                 {% endif %}
-                <td><a class="button button--small" href="/board/free/detail?board_code={{ post['board_code'] }}">게시글 원문 보기</a></td>
+                <td><a class="button button--small" href="/board/free/detail/{{ post['board_code'] }}">게시글 원문 보기</a></td>
             </tr>
             {% else %}
             <tr>
