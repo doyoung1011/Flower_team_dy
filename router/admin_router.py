@@ -633,11 +633,93 @@ def admin_boards_list(
         )
 
     else:
+
+        if reportsPage < 1:
+            reportsPage = 1
+
+        reports_page_view = (reportsPage * 5) - 5
+
+        if boardType == '자유게시판':
+            board_type = 'FREE'
+        elif boardType == '여행 후기':
+            board_type = 'REVIEW'
+        elif boardType == '계획 공유':
+            board_type = 'PLAN'
+        else:
+            board_type = 'ALL'
+
+        if status == '처리 전':
+            report_status = 0
+        elif status == '처리 완료':
+            report_status = 1
+        else:
+            report_status = -1
+
+        if sort == '오래된 순':
+            report_sort = 'asc'
+        else:
+            report_sort = 'desc'
+
+        sql_reports = text(f'''
+            select br.*, bp.board_title, bp.board_type, u.user_nickname
+            from board_reports as br
+            join board_posts as bp
+            on br.board_code = bp.board_code
+            join users as u
+            on br.user_code = u.user_code
+            where (bp.board_title like :query
+                or br.report_reason like :query)
+            and (:board_type = 'ALL' or bp.board_type = :board_type)
+            and (:report_status = -1 or br.board_report_status = :report_status)
+            order by br.board_report_created_at {report_sort}
+            limit :reports_page_view, 5
+        ''')
+
+        reports = session.execute(sql_reports, {
+            'query': f'%{query}%',
+            'board_type': board_type,
+            'report_status': report_status,
+            'reports_page_view': reports_page_view
+        }).mappings().fetchall()
+
+        sql_reports_cnt = text('''
+            select count(*) as reportsCnt
+            from board_reports as br
+            join board_posts as bp
+            on br.board_code = bp.board_code
+            join users as u
+            on br.user_code = u.user_code
+            where (bp.board_title like :query
+                or br.report_reason like :query)
+            and (:board_type = 'ALL' or bp.board_type = :board_type)
+            and (:report_status = -1 or br.board_report_status = :report_status)
+        ''')
+
+        reports_cnt = session.execute(sql_reports_cnt, {
+            'query': f'%{query}%',
+            'board_type': board_type,
+            'report_status': report_status
+        }).mappings().fetchone()
+
+        reports_page_count = reports_cnt['reportsCnt']
+        reports_total_page = int(reports_page_count / 5)
+
+        if reports_page_count % 5 != 0:
+            reports_total_page += 1
+
         return templates.TemplateResponse(
             request, "pages/admin/boards/list.html", {
-                'reports': []
+                'reports': reports,
+                'reportsPage': reportsPage,
+                'reports_page_view': reports_page_view,
+                'reports_total_page': reports_total_page,
+                'query': query,
+                'boardType': boardType,
+                'status': status,
+                'sort': sort
             }
         )
+
 @router.get("/admin/faq")
 def admin_faq_list(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/faq/list.html")

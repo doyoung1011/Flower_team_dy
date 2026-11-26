@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     }
 
+    // 신고 관리 탭
     else if (searchReports != null) {
 
         const reportQuery = document.querySelector('#admin-report-query')
@@ -54,11 +55,13 @@ document.addEventListener('DOMContentLoaded', function() {
         })
 
         resetFilter.addEventListener('click', function() {
+
             location.href = '/admin/boards?tab=reports'
 
         })
 
         reportQuery.addEventListener('keydown', function(event) {
+
             if (event.key == 'Enter') {
                 searchReports.click()
             }
