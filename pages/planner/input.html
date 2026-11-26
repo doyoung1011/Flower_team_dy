@@ -23,19 +23,19 @@
 </nav>
 
 <section class="content-card ">
-<h2>여행 기본 조건</h2>
+<h2>여행 기본 조건</h2><p class="field-help">*가 있는 항목은 필수 입력값입니다.</p>
 <div class="form-grid">
 <div class="field">
-<label for="origin">출발지</label>
-<input class="input" id="origin" name="origin" type="text"  placeholder="예: 서울" >
+<label for="origin">출발지 *</label>
+<input class="input" id="origin" name="origin" type="text"  placeholder="예: 서울" value="서울">
 </div>
 <div class="field">
 <label for="destination">목적지 *</label>
-<input class="input" id="destination" name="destination" type="text" value="강릉"  >
+<input class="input" id="destination" name="destination" type="text" placeholder="예: 강릉" value="강릉"  >
 </div>
 <div class="field">
 <label for="start-date">여행 시작일 *</label>
-<input class="input" id="start-date" name="start_date" type="date"   >
+<input class="input" id="start-date" name="start_date" type="date"  >
 </div>
 <div class="field">
 <label for="end-date">여행 종료일 *</label>
@@ -77,7 +77,7 @@
 </div>
 <div class="field">
 <label for="interests">여행 취향</label>
-<input class="input" id="interests" name="interests" type="text" value="자연관광"  >
+<input class="input" id="interests" name="interests" type="text" placeholder="예: 자연관광" value="자연관광"  >
 </div>
 </div>
 </section>
@@ -184,7 +184,7 @@
 <section class="content-card ">
 <h2>어떤 여행을 떠나고 싶으세요?</h2>
 <div class="field">
-<label for="natural-query">자연어 여행 조건</label>
+<label for="natural-query">AI에게 물어보세요!</label>
 <textarea class="textarea" id="natural-query" name="natural_query" rows="5" placeholder="">강릉 2박 3일, 자연 위주, 예산 50만원</textarea>
 </div>
 <div class="form-actions">
