@@ -8,6 +8,7 @@ from fastapi.responses import RedirectResponse
 from passlib.context import CryptContext
 from sqlmodel import create_engine, Session, select, text
 from database import get_session
+from datetime import datetime
 
 # from DTO.UserDTO import User
 
@@ -114,26 +115,18 @@ def logout(
         status_code=303
     )
 
-# 회원가입
+# 약관 동의
 @router.get("/auth/terms")
-def auth_terms(request: Request):
-    # hashed_password = pw.hash(password)
+def preview_terms(request: Request):
     return templates.TemplateResponse(request=request, name="pages/auth/terms.html")
 
-# Argon2 비밀번호 검증
-pw = CryptContext(
-    schemes=['argon2'],
-    deprecated='auto'
-)
+# 회원가입
+@router.get("/auth/account")
+def auth_account(request: Request):
+    return templates.TemplateResponse(request=request, name="pages/auth/account.html")
 
-def crypt(txt):
-    return pw.hash(txt)
-
-# hashed_password = pw.hash(password)
-
-# print(hashed_password)
-
-@router.post('/auth/terms')
+# 회원가입 확인
+@router.post('/auth/account')
 def signup(
     user_id: str = Form(),
     user_nickname: str = Form(),
@@ -211,6 +204,40 @@ def signup(
             }
         )
 
+        # 방금 가입한 회원의 자동 생성된 user_code 조회
+        user_code = session.exec(
+            text("SELECT LAST_INSERT_ID()")
+        ).first()
+
+        # 회원가입 상태 이력 저장
+        sql = text('''
+            INSERT INTO user_status_history (
+                user_code,
+                history_created_at,
+                history_status_before,
+                history_status_after,
+                history_reason
+            )
+            VALUES (
+                :user_code,
+                :today,
+                :user_before,
+                :user_after,
+                :reason
+            )
+        ''')
+
+        session.exec(
+            sql,
+            params={
+                'user_code': user_code,
+                'today': datetime.now(),
+                'user_before': None,
+                'user_after': 'ACTIVE',
+                'reason': '회원가입'
+            }
+        )
+
         # DB에 최종 저장
         session.commit()
 
@@ -231,10 +258,18 @@ def signup(
         status_code=303
     )
 
+# Argon2 비밀번호 검증
+pw = CryptContext(
+    schemes=['argon2'],
+    deprecated='auto'
+)
 
-@router.get("/auth/account")
-def auth_account(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/auth/account.html")
+def crypt(txt):
+    return pw.hash(txt)
+
+# hashed_password = pw.hash(password)
+
+# print(hashed_password)
 
 
 @router.get("/auth/verification")
@@ -260,8 +295,3 @@ def auth_find_id(request: Request):
 @router.get("/auth/reset-password")
 def auth_reset_password(request: Request):
     return templates.TemplateResponse(request=request, name="pages/auth/reset_password.html")
-
-
-@router.get("/preview/terms")
-def preview_terms(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/preview/terms.html")
