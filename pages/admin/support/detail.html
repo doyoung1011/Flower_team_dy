@@ -17,7 +17,11 @@
         </div>
         <section class="content-card ">
             <h2>{{ support_detail['support_title'] }}</h2>
+            {% if support_detail['support_status'] == 'PENDING' %}
             <span class="status status--pending">답변 대기</span>
+            {% elif support_detail['support_status'] == 'ANSWERED' %}
+            <span class="status status--success">답변 완료</span>
+            {% endif %}
             <p>{{ support_detail['user_nickname'] }} · {{ support_detail['support_created_at'] }}</p>
             <p>{{ support_detail['support_content'] }}</p>
             <button type="button" class="button " data-action="open-answer">이 문의에 답변하기</button>
