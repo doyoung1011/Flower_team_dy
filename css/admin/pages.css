@@ -1,1 +1,29 @@
 /* admin 화면은 /css/service.css와 v2 공통 컴포넌트를 재사용합니다. */
+.admin-report-table {
+    width: 100%;
+    min-width: 1130px;
+    table-layout: fixed;
+}
+
+.admin-report-table th,
+.admin-report-table td {
+    vertical-align: middle;
+}
+
+.admin-report-table .report-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+.admin-report-table .button,
+.admin-report-table .status {
+    white-space: nowrap;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
