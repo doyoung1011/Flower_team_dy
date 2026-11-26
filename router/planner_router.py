@@ -11,7 +11,7 @@ import pandas as pd
 import typing as Literal
 
 
-# 최종 파일
+# 최종 파일 2
 
 # # 1.단 데이터를 읽어와.
 # df_train_travel = pd.read_csv('./assets/data/TN_TRAVEL.csv', sep=',')
@@ -90,18 +90,18 @@ import typing as Literal
 # 나무가 많아지면 안정적인데 시간이 늘어난다 (안정적이다와 품질이 좋아지는 건 별개다)
 
 
-model.fit(X_train, y_train) # 학습
-# fit() : 머신러닝 모델을 실제 데이터에 학습시키기
-# 실제 데이터를 학습시키기
-# X_train : 입력(문제) 데이터
-# y_train : 정답 데이터
-# 학습이 끝나면 model 안에 저장된다
+# model.fit(X_train, y_train) # 학습
+# # fit() : 머신러닝 모델을 실제 데이터에 학습시키기
+# # 실제 데이터를 학습시키기
+# # X_train : 입력(문제) 데이터
+# # y_train : 정답 데이터
+# # 학습이 끝나면 model 안에 저장된다
 
-y_pred = model.predict(X_test)
-print('예측 결과:', y_pred)
+# y_pred = model.predict(X_test)
+# print('예측 결과:', y_pred)
 
-print("실제 정답:", y_test.values[:10])
-print("모델 예측:", y_pred[:10])
+# print("실제 정답:", y_test.values[:10])
+# print("모델 예측:", y_pred[:10])
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
