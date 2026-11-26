@@ -52,88 +52,89 @@ templates = Jinja2Templates(directory=str(BASE_DIR))
 #         )
 
 
+
 @router.get("/board/free")
 def board_free_list(
     request: Request,
-    keyword:str='',
+    keyword: str = '',
     page: int = 1,
     session: Session = Depends(get_session)
-                    ):
-    
+):
+
     print("자유게시판 접속 정상이니?")
-    
-    keyword = keyword.strip() #혹시 모를 공백 제거
-    
-    if page<1:
-        page=1
-    
-    #한페이지당 게시글은 10개로 설정
-    page_size=10
-    page_start=(page-1)*page_size
-    
-    
+
+    keyword = keyword.strip()  # 혹시 모를 공백 제거
+
+    if page < 1:
+        page = 1
+
+    # 한 페이지당 게시글은 10개로 설정
+    page_size = 10
+    page_start = (page - 1) * page_size
+
     # 데이터베이스에서 게시물 목록을 조회함
-    # 목록이 자유게시판인것만 조회함, 키워드는 나중에 수행할 예정
-    
-    sql_board_free=text(
+    # 자유게시판인 것만 조회함
+
+    sql_board_free = text(
         '''
-       select * from board_posts as bp
-       join users as u
-       on bp.user_code = u.user_code
-       where bp.board_type="FREE"
-       AND    
-        (
-            :keyword=''
+        SELECT *
+        FROM board_posts AS bp
+        JOIN users AS u
+        ON bp.user_code = u.user_code
+        WHERE bp.board_type = "FREE"
+        AND (
+            :keyword = ''
             OR board_title LIKE :search_keyword
         )
         ORDER BY board_code
         LIMIT :page_start, :page_size
         '''
     )
-    result=session.exec(
+
+    result = session.exec(
         sql_board_free,
         params={
-            'keyword':keyword,
-            'search_keyword':'%' + keyword + '%',
+            'keyword': keyword,
+            'search_keyword': '%' + keyword + '%',
             'page_start': page_start,
             'page_size': page_size
         }
     )
-    board_fere_list=result.mappings().fetchall()
-    
-    # # 검색 조건에 맞는 전체 게시글 수
-    # sql_count=text('''
-    #             select COUNT(board_code) as board_free_count
-    #             from board_posts
-    #             where(
-    #             :keyword = ''
-    #             OR board_title LIKE :search_keyword
-    #             )                 
-    #      ''')
-    sql_count=text('''
-                select COUNT(board_code) as board_free_count
-                from board_posts
-                where board_type="FREE"
-         ''')
-    board_fere_count=session.exec(
-        sql_count
+
+    board_fere_list = result.mappings().fetchall()
+
+    # 검색 조건에 맞는 전체 게시글 수
+    sql_count = text('''
+        SELECT COUNT(board_code) AS board_free_count
+        FROM board_posts
+        WHERE board_type = "FREE"
+        AND (
+            :keyword = ''
+            OR board_title LIKE :search_keyword
+        )
+    ''')
+
+    board_fere_count = session.exec(
+        sql_count,
+        params={
+            'keyword': keyword,
+            'search_keyword': '%' + keyword + '%'
+        }
     ).scalar_one()
-    
-    # 토탈 페이지 수 계산하는 로직
+
+    # 전체 페이지 수 계산
     total_page = (board_fere_count + page_size - 1) // page_size
-    
+
     return templates.TemplateResponse(
         request=request,
         name="pages/board/free/list.html",
         context={
-            'board_fere_list':board_fere_list,
+            'board_fere_list': board_fere_list,
             'keyword': keyword,
             'page': page,
             'total_page': total_page,
         }
-        )
-
-
+    )
 
 
 # 대댓글은 추후에 하고 상세 게시글 조회까지만 할 수있도록 코딩진행
@@ -293,10 +294,12 @@ def board_free(
     )
     
 # ==========================================
-# 글쓰기 수정같은 곳으로 추정됨
+# 글쓰기 수정은 작성자만 수정할 수있음
 # ==========================================
 @router.get("/board/free/edit")
-def board_free_edit(request: Request):
+def board_free_edit(
+    request: Request
+    ):
     return templates.TemplateResponse(request=request, name="pages/board/free/edit.html")
 
 @router.get("/board/reviews")
