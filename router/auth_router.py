@@ -45,6 +45,7 @@ def login(
                 user_id,
                 user_nickname,
                 user_pw,
+                user_phone,
                 user_role,
                 user_status
             FROM users
@@ -84,6 +85,7 @@ def login(
     request.session.clear()
     request.session["user_code"] = user["user_code"]
     request.session["user_id"] = user["user_id"]
+    request.session["user_phone"] = user["user_phone"]
     request.session["user_role"] = user["user_role"]
     request.session["user_nickname"] = user["user_nickname"]
 
