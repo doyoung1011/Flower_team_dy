@@ -8,15 +8,6 @@ from sklearn.ensemble import RandomForestClassifier
 
 import pandas as pd
 
-<<<<<<< HEAD
-# 1.단 데이터를 읽어와.
-df_train_travel = pd.read_csv('./assets/data/TN_TRAVEL.csv', sep=',')
-df_train_traveller_master = pd.read_csv('./assets/data/TN_TRAVELLER_MASTER.csv', sep=',')
-df_visit_area_info = pd.read_csv('./assets/data/TN_VISIT_AREA_INFO.csv', sep=',')
-df_test_travel = pd.read_csv('./assets/data/VL_TRAVEL.csv', sep=',')
-df_test_traveller_master = pd.read_csv('./assets/data/VL_TRAVELLER_MASTER.csv', sep=',')
-df_test_area_info = pd.read_csv('./assets/data/VL_VISIT_AREA_INFO.csv', sep=',')
-=======
 import typing as Literal
 
 
@@ -27,7 +18,6 @@ import typing as Literal
 # df_test_travel = pd.read_csv('./assets/data/VL_TRAVEL.csv', sep=',')
 # df_test_traveller_master = pd.read_csv('./assets/data/VL_TRAVELLER_MASTER.csv', sep=',')
 # df_test_area_info = pd.read_csv('./assets/data/VL_VISIT_AREA_INFO.csv', sep=',')
->>>>>>> work/용준
 
 # print(df_visit_area_info.head(2))
 # print('-'* 30)
@@ -44,56 +34,6 @@ import typing as Literal
 # df_visit_area_info.info()
 # print('-'* 30)
 
-<<<<<<< HEAD
-# 2.제 데이터를 전처리해.
-
-df_first_join = pd.merge(
-    df_train_travel,
-    df_train_traveller_master,
-    on='TRAVELER_ID',
-    how='inner'
-)
-
-# join 체크
-print('1차 전처리:', df_first_join, '1차 전처리 끝')
-
-df_train_join = pd.merge(
-    df_first_join,
-    df_visit_area_info,
-    on='TRAVEL_ID',
-    how='inner'
-)
-
-# join 체크
-print('2차 전처리:', df_train_join, '2차 전처리 끝')
-
-# 3차 전처리
-df_selected = df_visit_area_info[
-    ['VISIT_AREA_ID', 'DGSTFN', 'REVISIT_INTENTION', 'RCMDTN_INTENTION']
-]
-
-df_selected['gaechoo'] = ((df_selected['DGSTFN'] >= 4 )
-                                &(df_selected['REVISIT_INTENTION'] >= 4)
-                                &(df_selected['RCMDTN_INTENTION'] >= 4)).astype(int)
-# df_visit_area_info['gaechoo'] = (df_visit_area_info['REVISIT_INTENTION'] >= 4).astype(int)
-y = df_selected['gaechoo']
-
-# 문제 데이터 만들기
-X = df_selected.drop(
-    columns=['DGSTFN','REVISIT_INTENTION', 'RCMDTN_INTENTION', 'gaechoo']
-)
-# 깊은 복사 : 원본이 지워지는 게 아니다.
-# 문제지에서 정답을 지운 상태
-
-# 데이터 쪼개기
-# 학습 데이터와 테스트 데이터 분리
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y,
-    test_size=0.2,
-    random_state=42,
-    stratify=y 
-)
-=======
 # # 2.제 데이터를 학습시켜.
 
 # df_visit_area_info['gaechoo'] = ((df_visit_area_info['DGSTFN'] >= 4 )
@@ -133,7 +73,6 @@ X_train, X_test, y_train, y_test = train_test_split(
 #     random_state=42,
 #     stratify=y 
 # )
->>>>>>> work/용준
 
 # print('-' * 20,'개추 출력','-'*20)
 # # print(df_visit_area_info['gaechoo'])
