@@ -156,8 +156,59 @@ def admin_dashboard_index(
     })
 
 @router.get("/admin/support")
-def admin_support_list(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/support/list.html")
+def admin_support_list(
+    request: Request,
+    session: Session = Depends(get_session),
+    ticketsPage: int = 1):
+
+    print(request.query_params.get('query'))
+    print(request.query_params.get('status'))
+    print(request.query_params.get('sort'))
+
+    query = f'%{request.query_params.get('query')}%'
+    status = request.query_params.get('status')
+    sort = request.query_params.get('sort')
+
+    print(query)
+
+    if ticketsPage < 1:
+        ticketsPage = 1
+
+    tickets_page_view = (ticketsPage * 5) - 5
+
+    sql_tickets = text('''
+        select * 
+        from support_tickets as st
+        join users as u
+        on st.user_code = u.user_code
+        where (st.support_title like :query) or (st.support_content like :query)
+        order by st.support_created_at desc
+        limit :tickets_page_view, 5
+    ''')
+
+    tickets = session.execute(sql_tickets, {
+        'tickets_page_view' : tickets_page_view,
+        'query' : query
+    }).mappings().fetchall()
+
+    sql_tickets_pending_cnt = text('''
+        select count(*) as pendingCnt
+        from support_tickets
+    ''')
+    tickets_cnt = session.execute(sql_tickets_pending_cnt).mappings().fetchone()
+
+    tickets_page_count = tickets_cnt['pendingCnt']
+    tickets_total_page = int(tickets_page_count / 5)
+
+    if tickets_page_count % 5 != 0:
+        tickets_total_page += 1
+
+    return templates.TemplateResponse(request, "pages/admin/support/list.html", {
+        'tickets' : tickets,
+        'tickets_page_view' : tickets_page_view,
+        'tickets_total_page': tickets_total_page,
+        'ticketsPage': ticketsPage
+    })
 
 @router.get("/admin/support/detail")
 def admin_support_detail(
