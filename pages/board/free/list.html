@@ -66,7 +66,7 @@ endblock %} {% block css %}
         <!-- 게시글 제목 -->
           <td>
             <!-- 추후에는 어떤 사람이 쓴 게시글인지로 연결을 해야함 -->
-            <a class="table-link" href="/board/free/detail"
+            <a class="table-link" href="/board/free/detail/{{post.board_code}}"
             >
             {{ post.board_title}}
             </a
