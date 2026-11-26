@@ -843,7 +843,58 @@ def admin_boards_detail(
         'report_detail' : report_detail,
         'reports' : reports
     })
-    
+
+@router.post('/admin/reports/status')
+async def admin_board_reports_status(
+    request:Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+    print(data)
+
+    report_code = data.get('reportCode')
+
+    sql_report_update = text('''
+        update board_reports
+        set board_report_status = 0
+        where report_code = :report_code
+    ''')
+
+    session.execute(sql_report_update,{
+        'report_code' : report_code
+    })
+
+    session.commit()
+
+    return {
+        'result' : 'success'
+    }
+
+@router.post('/admin/reports/after')
+async def admin_board_reports_status(
+    request:Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+    print(data)
+
+    report_code = data.get('reportCode')
+
+    sql_report_update = text('''
+        update board_reports
+        set board_report_status = 1
+        where report_code = :report_code
+    ''')
+
+    session.execute(sql_report_update,{
+        'report_code' : report_code
+    })
+
+    session.commit()
+
+    return {
+        'result' : 'success'
+    }
 
 @router.get("/admin/faq")
 def admin_faq_list(request: Request):

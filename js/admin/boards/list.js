@@ -214,6 +214,21 @@ document.addEventListener('DOMContentLoaded', function() {
 
         })
 
+        
     }
+    const urlParams = new URLSearchParams(window.location.search)
+    const board_code = urlParams.get('board_code')
+    const backBtn = document.querySelector('[data-action="back-post"]')
 
+    if(backBtn != null) {
+        backBtn.hidden = true
+
+        if(board_code != null && board_code != '') {
+            backBtn.hidden = false
+
+            backBtn.addEventListener('click', function(){
+                location.href = `/admin/boards/detail?board_code=${board_code}`
+            })
+        }
+    }
 })
