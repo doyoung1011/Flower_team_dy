@@ -720,6 +720,182 @@ def admin_boards_list(
             }
         )
 
+@router.post('/admin/boards/posts/update')
+async def admin_boards_posts_update(
+    request: Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+
+    boardCodes = data.get('boardCodes', [])
+
+    if len(boardCodes) == 0:
+        return {
+            'result': 'fail',
+            'message': '선택된 게시글이 없습니다.'
+        }
+
+    sql_update = text('''
+        update board_posts
+        set board_private = 1
+        where board_code = :i
+    ''')
+
+    for i in boardCodes:
+        session.execute(sql_update, {
+            'i': i
+        })
+
+    session.commit()
+
+    return {'result': 'success'}
+
+@router.post('/admin/boards/posts/unhide')
+async def admin_boards_posts_update(
+    request: Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+
+    boardCodes = data.get('boardCodes', [])
+
+    if len(boardCodes) == 0:
+        return {
+            'result': 'fail',
+            'message': '선택된 게시글이 없습니다.'
+        }
+
+    sql_update = text('''
+        update board_posts
+        set board_private = 0
+        where board_code = :i
+    ''')
+
+    for i in boardCodes:
+        session.execute(sql_update, {
+            'i': i
+        })
+
+    session.commit()
+
+    return {'result': 'success'}
+    
+@router.post('/admin/boards/posts/delete')
+async def admin_boards_posts_update(
+    request: Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+
+    boardCodes = data.get('boardCodes', [])
+
+    if len(boardCodes) == 0:
+        return {
+            'result': 'fail',
+            'message': '선택된 게시글이 없습니다.'
+        }
+
+    sql_delete = text('''
+        delete from board_posts
+        where board_code = :i
+    ''')
+
+    for i in boardCodes:
+        session.execute(sql_delete, {
+            'i': i
+        })
+
+    session.commit()
+
+    return {'result': 'success'}
+
+@router.get('/admin/boards/detail')
+def admin_boards_detail(
+    request:Request,
+    board_code: int,
+    session: Session = Depends(get_session)
+):
+    print("board_code : ", board_code)
+
+    sql_detail = text('''
+        select * from board_posts as bp
+        join board_reports as br
+        on bp.board_code = br.board_code
+        join users as u
+        on bp.user_code = u.user_code
+        where bp.board_code = :board_code
+    ''')
+
+    report_detail  = session.execute(sql_detail,{
+        'board_code' : board_code
+    }).mappings().fetchone()
+
+    sql_reports = text('''
+        select * from board_reports
+        where board_code = :board_code
+    ''')
+
+    reports = session.execute(sql_reports,{
+        'board_code' : board_code
+    }).mappings().fetchall()
+
+    return templates.TemplateResponse(request, "pages/admin/boards/detail.html", {
+        'report_detail' : report_detail,
+        'reports' : reports
+    })
+
+@router.post('/admin/reports/status')
+async def admin_board_reports_status(
+    request:Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+    print(data)
+
+    report_code = data.get('reportCode')
+
+    sql_report_update = text('''
+        update board_reports
+        set board_report_status = 0
+        where report_code = :report_code
+    ''')
+
+    session.execute(sql_report_update,{
+        'report_code' : report_code
+    })
+
+    session.commit()
+
+    return {
+        'result' : 'success'
+    }
+
+@router.post('/admin/reports/after')
+async def admin_board_reports_status(
+    request:Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+    print(data)
+
+    report_code = data.get('reportCode')
+
+    sql_report_update = text('''
+        update board_reports
+        set board_report_status = 1
+        where report_code = :report_code
+    ''')
+
+    session.execute(sql_report_update,{
+        'report_code' : report_code
+    })
+
+    session.commit()
+
+    return {
+        'result' : 'success'
+    }
+
 @router.get("/admin/faq")
 def admin_faq_list(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/faq/list.html")
