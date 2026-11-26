@@ -535,50 +535,109 @@ async def admin_members_detail_status(
         'result' : 'success'
     }
 
-
 @router.get("/admin/boards")
-def admin_boards_list(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/boards/list.html")
-
-@router.get("/admin/boards/detail")
-def admin_boards_detail(
+def admin_boards_list(
     request: Request,
-    board_code: int,
-    session: Session = Depends(get_session)):
+    tab: str = 'posts',
+    session: Session = Depends(get_session),
+    postsPage: int = 1,
+    reportsPage: int = 1
+):
 
-    print(board_code)
+    query = request.query_params.get('query', '')
+    boardType = request.query_params.get('boardType', '전체')
+    status = request.query_params.get('status', '전체')
+    sort = request.query_params.get('sort', '최신순')
 
-    sql_report_detail = text('''
-        select * from board_reports as br
-        join board_posts as bp
-        on br.board_code = bp.board_code
-        join users as u
-        on (br.user_code = u.user_code)
-        where br.board_code = :board_code
-    ''')
+    if tab == 'posts':
 
-    report_detail = session.execute(sql_report_detail, {
-        'board_code' : board_code
-    }).mappings().fetchone()
-    # print(report_detail)
+        if postsPage < 1:
+            postsPage = 1
 
-    sql_report = text('''
-        select * from board_reports as br
-        join board_posts as bp
-        on (br.board_code = bp.board_code)
-        where br.board_code = :board_code
-    ''')
+        posts_page_view = (postsPage * 5) - 5
 
-    reports = session.execute(sql_report, {
-        'board_code' : board_code
-    }).mappings().fetchall()
-    print(reports)
+        if boardType == '자유게시판':
+            board_type = 'FREE'
+        elif boardType == '여행 후기':
+            board_type = 'REVIEW'
+        elif boardType == '계획 공유':
+            board_type = 'PLAN'
+        else:
+            board_type = 'ALL'
 
-    return templates.TemplateResponse(request, "pages/admin/boards/detail.html", {
-        'report_detail' : report_detail,
-        'reports' : reports
-    })
+        if status == '공개':
+            board_private = 0
+        elif status == '비공개':
+            board_private = 1
+        else:
+            board_private = -1
 
+        if sort == '오래된 순':
+            board_sort = 'asc'
+        else:
+            board_sort = 'desc'
+
+        sql_posts = text(f'''
+            select *
+            from board_posts as bp
+            join users as u
+            on bp.user_code = u.user_code
+            where bp.board_title like :query
+            and (:board_type = 'ALL' or bp.board_type = :board_type)
+            and (:board_private = -1 or bp.board_private = :board_private)
+            order by bp.board_created_at {board_sort}
+            limit :posts_page_view, 5
+        ''')
+
+        posts = session.execute(sql_posts, {
+            'query': f'%{query}%',
+            'board_type': board_type,
+            'board_private': board_private,
+            'posts_page_view': posts_page_view
+        }).mappings().fetchall()
+
+        # 전체 게시글 수 조회
+        sql_posts_cnt = text('''
+            select count(*) as postsCnt
+            from board_posts as bp
+            join users as u
+            on bp.user_code = u.user_code
+            where bp.board_title like :query
+            and (:board_type = 'ALL' or bp.board_type = :board_type)
+            and (:board_private = -1 or bp.board_private = :board_private)
+        ''')
+
+        posts_cnt = session.execute(sql_posts_cnt, {
+            'query': f'%{query}%',
+            'board_type': board_type,
+            'board_private': board_private
+        }).mappings().fetchone()
+
+        posts_page_count = posts_cnt['postsCnt']
+        posts_total_page = int(posts_page_count / 5)
+
+        if posts_page_count % 5 != 0:
+            posts_total_page += 1
+
+        return templates.TemplateResponse(
+            request, "pages/admin/boards/list.html", {
+                'posts': posts,
+                'postsPage': postsPage,
+                'posts_page_view': posts_page_view,
+                'posts_total_page': posts_total_page,
+                'query': query,
+                'boardType': boardType,
+                'status': status,
+                'sort': sort
+            }
+        )
+
+    else:
+        return templates.TemplateResponse(
+            request, "pages/admin/boards/list.html", {
+                'reports': []
+            }
+        )
 @router.get("/admin/faq")
 def admin_faq_list(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/faq/list.html")

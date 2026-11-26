@@ -1,120 +1,29 @@
 {% extends "pages/layout/admin_layout.html" %}
-
-{% block title %}관리자 · 게시판 관리 | FLOWER{% endblock %}
-
+{% block title %}관리자 · 게시글 관리 | FLOWER{% endblock %}
 {% block css %}
-<link rel="stylesheet" href="/css/admin/pages.css">
-{% endblock %}
-
+<link rel="stylesheet" href="/css/admin/pages.css">{% endblock %}
 {% block content %}
-<!-- 관리자 · 게시판 관리 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+{% set report_tab = request.query_params.get('tab') == 'reports' %}
 <div data-admin-section="boards">
-<div class="admin-page">
-<div class="page-title">
-<div>
-<h1>게시판 관리</h1>
+    <div class="admin-page">
+        <div class="page-title">
+            <div>
+                <h1>게시글 관리</h1>
+            </div>
+        </div>
+        <nav class="page-tabs" aria-label="게시글 관리 분류">
+            <a href="/admin/boards?tab=posts" {% if not report_tab %}class="is-active" aria-current="page" {% endif
+                %}>게시글 관리</a>
+            <a href="/admin/boards?tab=reports" {% if report_tab %}class="is-active" aria-current="page" {% endif %}>신고
+                관리</a>
+        </nav>
+        {% if report_tab %}
+        {% include "pages/admin/boards/_report_list.html" %}
+        {% else %}
+        {% include "pages/admin/boards/_post_list.html" %}
+        {% endif %}
+    </div>
 </div>
-</div>
-<div class="filter-bar admin-query-bar">
-<div class="field">
-<label for="admin-board-query">게시글 제목</label>
-<input class="input" id="admin-board-query" name="admin_board_query" type="search"  placeholder="검색어를 입력해 주세요" >
-</div>
-<div class="field">
-<label for="board-type">게시판</label>
-<select class="select" id="board-type" name="board_type">
-<option>전체</option>
-<option>자유게시판</option>
-<option>여행 후기</option>
-<option>여행계획 공유</option>
-</select>
-</div>
-<div class="field"><label for="admin-boards-sort">정렬</label><select class="select" id="admin-boards-sort" name="admin-boards-sort"><option>최신순</option><option>오래된 순</option></select></div>
-<button type="button" class="button button--primary" data-action="search">검색</button>
-<button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
-</div>
-<div class="table-scroll">
-<table>
-<caption class="visually-hidden">선택 · 게시글 · 게시판 · 상태 · 관리 목록 예시</caption>
-<thead>
-<tr>
-<th scope="col">선택</th>
-<th scope="col">게시글</th>
-<th scope="col">게시판</th>
-<th scope="col">상태</th>
-<th scope="col">관리</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<label class="check" for="admin-post-0">
-<input type="checkbox" id="admin-post-0" name="admin-post-0" >선택</label>
-</td>
-<td>
-<a class="table-link" href="/admin/boards/detail">제주 해변 버스 여행 팁</a>
-</td>
-<td>자유게시판</td>
-<td>
-<span class="status ">공개</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/board/free/detail">게시글 원문 보기</a>
-<a class="button button--small" href="/admin/boards/detail">신고 내역 검토</a>
-</div>
-</td>
-</tr>
-<tr>
-<td>
-<label class="check" for="admin-post-1">
-<input type="checkbox" id="admin-post-1" name="admin-post-1" >선택</label>
-</td>
-<td>
-<a class="table-link" href="/admin/boards/detail">강릉에서 보낸 여유로운 2박 3일</a>
-</td>
-<td>여행 후기</td>
-<td>
-<span class="status ">공개</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/board/free/detail">게시글 원문 보기</a>
-<a class="button button--small" href="/admin/boards/detail">신고 내역 검토</a>
-</div>
-</td>
-</tr>
-<tr>
-<td>
-<label class="check" for="admin-post-2">
-<input type="checkbox" id="admin-post-2" name="admin-post-2" >선택</label>
-</td>
-<td>
-<a class="table-link" href="/admin/boards/detail">숙소 링크를 공유합니다</a>
-</td>
-<td>자유게시판</td>
-<td>
-<span class="status ">신고 접수</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/board/free/detail">게시글 원문 보기</a>
-<a class="button button--small" href="/admin/boards/detail">신고 내역 검토</a>
-</div>
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="form-actions">
-<button type="button" class="button " data-action="hide-post">게시글 숨기기</button>
-<button type="button" class="button button--danger" data-action="delete-post">게시글 삭제 처리</button>
-</div>
-</div>
-</div>
-<!-- 관리자 · 게시판 관리 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
-
 {% block js %}
-<script src="/js/admin/boards/list.js" defer></script>
-{% endblock %}
+<script src="/js/admin/boards/list.js" defer></script>{% endblock %}

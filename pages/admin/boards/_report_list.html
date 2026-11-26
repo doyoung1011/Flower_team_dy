@@ -1,0 +1,77 @@
+<!-- 신고 목록 전용: 게시글 공개 상태와 신고 처리 상태를 구분 -->
+<div class="filter-bar admin-query-bar">
+    <div class="field"><label for="admin-report-query">게시글 제목·신고 내용</label><input type="search" class="input"
+            id="admin-report-query" name="keyword" placeholder="검색어를 입력해 주세요"></div>
+    <div class="field"><label for="admin-report-type">게시판</label><select class="select" id="admin-report-type"
+            name="admin-report-type">
+            <option>전체</option>
+            <option>자유게시판</option>
+            <option>여행 후기</option>
+            <option>계획 공유</option>
+        </select></div>
+    <div class="field"><label for="admin-report-state">처리 상태</label><select class="select" id="admin-report-state"
+            name="admin-report-state">
+            <option>전체</option>
+            <option>처리 전</option>
+            <option>처리 완료</option>
+        </select></div>
+    <div class="field"><label for="admin-report-sort">정렬</label><select class="select" id="admin-report-sort"
+            name="admin-report-sort">
+            <option>최신순</option>
+            <option>오래된 순</option>
+        </select></div><button type="button" class="button button--primary"
+        data-action="search-reports">검색</button><button type="button" class="button" data-action="reset-filter">검색 조건
+        초기화</button>
+</div>
+<div class="table-scroll">
+    <table>
+        <caption class="visually-hidden">신고 접수 목록</caption>
+        <thead>
+            <tr>
+                <th scope="col">신고 번호</th>
+                <th scope="col">신고된 게시글</th>
+                <th scope="col">게시판</th>
+                <th scope="col">신고자</th>
+                <th scope="col">신고 내용</th>
+                <th scope="col">접수일</th>
+                <th scope="col">처리 상태</th>
+                <th scope="col">관리</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1</td>
+                <td><a class="table-link" href="/admin/boards/detail?board_code=1">제주 해변 버스 여행 팁</a></td>
+                <td>자유게시판</td>
+                <td>느린걸음</td>
+                <td>광고·스팸 의심: 반복적인 링크 게시 확인 요청</td>
+                <td>2026.11.18</td>
+                <td><span class="status status--warning">처리 전</span></td>
+                <td><a class="button button--small" href="/admin/boards/detail?board_code=1">신고 내역 검토</a></td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td><a class="table-link" href="/admin/boards/detail?board_code=1">제주 해변 버스 여행 팁</a></td>
+                <td>자유게시판</td>
+                <td>초록산책</td>
+                <td>기타: 게시 내용 확인 요청</td>
+                <td>2026.11.17</td>
+                <td><span class="status status--warning">처리 전</span></td>
+                <td><a class="button button--small" href="/admin/boards/detail?board_code=1">신고 내역 검토</a></td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td><a class="table-link" href="/admin/boards/detail?board_code=1">제주 해변 버스 여행 팁</a></td>
+                <td>자유게시판</td>
+                <td>구름소풍</td>
+                <td>부적절한 내용 의심: 운영자 검토 요청</td>
+                <td>2026.11.16</td>
+                <td><span class="status status--neutral">처리 완료</span></td>
+                <td><a class="button button--small" href="/admin/boards/detail?board_code=1">신고 내역 검토</a></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+<nav class="pagination" aria-label="목록 페이지"><button type="button" disabled>이전</button><button type="button"
+        aria-current="page">1</button><button type="button">2</button><button type="button">3</button><button
+        type="button">다음</button></nav>
