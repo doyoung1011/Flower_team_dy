@@ -118,15 +118,15 @@
                         <tr>
                             <td>
                             {% if post['board_type'] == 'FREE' %}
-                                <a class="table-link" href="/board/free/detail?board_code={{ post['board_code'] }}">
+                                <a class="table-link" href="/board/free/detail/{{ post['board_code'] }}">
                                     {{ post['board_title'] }}
                                 </a>
                             {% elif post['board_type'] == 'REVIEW' %}
-                                <a class="table-link" href="/board/reviews/detail?board_code={{ post['board_code'] }}">
+                                <a class="table-link" href="/board/reviews/detail/{{ post['board_code'] }}">
                                     {{ post['board_title'] }}
                                 </a>
                             {% else %}
-                                <a class="table-link" href="/board/plan/detail?board_code={{ post['board_code'] }}">
+                                <a class="table-link" href="/board/plan/detail/{{ post['board_code'] }}">
                                     {{ post['board_title'] }}
                                 </a>
                             
