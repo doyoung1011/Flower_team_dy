@@ -1,10 +1,19 @@
 """mypage 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
 from pathlib import Path
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends, HTTPException
 from fastapi.templating import Jinja2Templates
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-router = APIRouter()
+
+# 마이페이지 전체 경로의 로그인 여부 확인
+def require_login(request: Request):
+    if not request.session.get('user_id'):
+        raise HTTPException(
+            status_code=303,
+            headers={'Location': '/error/login-required'}
+        )
+
+router = APIRouter(dependencies=[Depends(require_login)])
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
 @router.get("/mypage")
