@@ -24,6 +24,7 @@
 <section class="content-card ">
 <h2>계정 정보 입력</h2>
 <form id="signup-form" method="post" action="/auth/account">
+<p id="signup-feedback" class="field-feedback" role="alert" hidden></p>
 <div class="field"><label for="signup-id">아이디</label><div class="input-with-action"><input class="input" id="signup-id" aria-describedby="signup-id-feedback" name="user_id" type="text"  placeholder="사용할 아이디" required ><button type="button" class="button " data-action="check-username">아이디 중복 확인</button></div><div class="field-feedback" id="signup-id-feedback" role="status" aria-live="polite"><!-- 중복 확인 응답 후 해당 문구만 표시합니다. 아이디 변경 시 확인 상태를 초기화합니다. --><p class="feedback--success" data-state="available" hidden>사용 가능한 아이디입니다.</p><p class="feedback--error" data-state="unavailable" hidden>사용할 수 없는 아이디입니다.</p></div></div>
 <div class="field">
 <label for="signup-nickname">닉네임</label>

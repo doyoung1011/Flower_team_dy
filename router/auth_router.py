@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi.responses import RedirectResponse
 from passlib.context import CryptContext
 from sqlmodel import create_engine, Session, select, text
-from database import get_session
+# from database import get_session
 from datetime import datetime
 
 # from DTO.UserDTO import User

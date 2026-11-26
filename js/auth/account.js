@@ -8,6 +8,9 @@ if (signupForm) {
         const password = document.getElementById('signup-pw').value
         const confirmation = document.getElementById('signup-pw-confirm').value
 
+        signupFeedback.textContent = ''
+        signupFeedback.hidden = true
+
         if (sessionStorage.getItem('flower_signup_terms') !== 'accepted') {
             event.preventDefault()
             signupFeedback.textContent = '필수 약관에 먼저 동의해 주세요.'
