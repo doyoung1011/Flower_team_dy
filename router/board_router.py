@@ -109,7 +109,8 @@ def board_free_list(
     #      ''')
     sql_count=text('''
                 select COUNT(board_code) as board_free_count
-                from board_posts        
+                from board_posts
+                where board_type="FREE"            
          ''')
     board_fere_count=session.exec(
         sql_count
