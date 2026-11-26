@@ -1,0 +1,156 @@
+<!-- 게시글 목록 전용: 신고 처리와 분리 -->
+<div class="filter-bar admin-query-bar">
+
+    <div class="field">
+        <label for="admin-post-query">게시글 제목</label>
+        <input type="search" class="input"
+            id="admin-post-query"
+            name="keyword"
+            placeholder="검색어를 입력해 주세요"
+            value="{{ query }}">
+    </div>
+
+    <div class="field">
+        <label for="admin-post-type">게시판</label>
+        <select class="select" id="admin-post-type"
+            name="admin-post-type">
+
+            <option {% if boardType == '전체' %}selected{% endif %}>
+                전체
+            </option>
+            <option {% if boardType == '자유게시판' %}selected{% endif %}>
+                자유게시판
+            </option>
+            <option {% if boardType == '여행 후기' %}selected{% endif %}>
+                여행 후기
+            </option>
+            <option {% if boardType == '계획 공유' %}selected{% endif %}>
+                계획 공유
+            </option>
+
+        </select>
+    </div>
+
+    <div class="field">
+        <label for="admin-post-state">공개 상태</label>
+        <select class="select" id="admin-post-state"
+            name="admin-post-state">
+
+            <option {% if status == '전체' %}selected{% endif %}>
+                전체
+            </option>
+            <option {% if status == '공개' %}selected{% endif %}>
+                공개
+            </option>
+            <option {% if status == '비공개' %}selected{% endif %}>
+                비공개
+            </option>
+
+        </select>
+    </div>
+
+    <div class="field">
+        <label for="admin-post-sort">정렬</label>
+        <select class="select" id="admin-post-sort"
+            name="admin-post-sort">
+
+            <option {% if sort == '최신순' %}selected{% endif %}>
+                최신순
+            </option>
+            <option {% if sort == '오래된 순' %}selected{% endif %}>
+                오래된 순
+            </option>
+
+        </select>
+    </div>
+
+    <button type="button" class="button button--primary"
+        data-action="search-posts">검색</button>
+
+    <button type="button" class="button"
+        data-action="reset-filter">검색 조건 초기화</button>
+
+</div>
+<div class="table-scroll">
+    <table>
+        <caption class="visually-hidden">관리자 게시글 목록</caption>
+        <thead>
+            <tr>
+                <th scope="col">선택</th>
+                <th scope="col">게시글</th>
+                <th scope="col">게시판</th>
+                <th scope="col">작성자</th>
+                <th scope="col">등록일</th>
+                <th scope="col">공개 상태</th>
+                <th scope="col">관리</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for post in posts %}
+            <tr>
+                <td>
+                    <label class="check" for="managed-post-{{ post['board_code'] }}">
+                        <input id="managed-post-{{ post['board_code'] }}" type="checkbox" name="board_codes" value="{{ post['board_code'] }}">
+                        <span class="visually-hidden">{{ post['board_title'] }} 선택</span></label>
+                </td>
+                <td><a class="table-link" href="/board/free/detail/{{ post['board_code'] }}">{{ post['board_title'] }}</a></td>
+                {% if post['board_type'] == 'FREE' %}
+                <td>자유게시판</td>
+                {% elif post['board_type'] == 'REVIEW' %}
+                <td>여행 후기</td>
+                {% elif post['board_type'] == 'PLAN' %}
+                <td>계획 공유</td>
+                {% endif %}
+                <td>{{ post['user_nickname'] }}</td>
+                <td>{{ post['board_created_at'] }}</td>
+                {% if post['board_private'] == 0 %}
+                <td><span class="status">공개</span></td>
+                {% elif post['board_private'] == 1 %}
+                <td><span class="status">비공개</span></td>
+                {% endif %}
+                <td><a class="button button--small" href="/board/free/detail/{{ post['board_code'] }}">게시글 원문 보기</a></td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" style="text-align: center;">
+                    조회된 게시글이 없습니다.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<div class="form-actions"><button type="button" class="button" data-action="hide-post">선택 게시글 숨기기</button><button
+        type="button" class="button button--danger" data-action="delete-post">선택 게시글 삭제 처리</button></div>
+<nav class="pagination" aria-label="목록 페이지">
+
+    {% if postsPage > 1 %}
+        <a href="/admin/boards?tab=posts&postsPage={{ postsPage - 1 }}&query={{ query | urlencode }}&boardType={{ boardType | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
+            <button type="button">이전</button>
+        </a>
+    {% else %}
+        <button type="button" disabled>이전</button>
+    {% endif %}
+
+    {% for i in range(1, posts_total_page + 1) %}
+        {% if i <= 2 or i >= posts_total_page - 1 or (i >= postsPage - 2 and i <= postsPage + 2) %}
+            <a href="/admin/boards?tab=posts&postsPage={{ i }}&query={{ query | urlencode }}&boardType={{ boardType | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
+                <button type="button"
+                    {% if i == postsPage %}aria-current="page"{% endif %}>
+                    {{ i }}
+                </button>
+            </a>
+        {% elif i == 3 or i == postsPage + 3 %}
+            <span>...</span>
+        {% endif %}
+    {% endfor %}
+
+    {% if postsPage < posts_total_page %}
+        <a href="/admin/boards?tab=posts&postsPage={{ postsPage + 1 }}&query={{ query | urlencode }}&boardType={{ boardType | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
+            <button type="button">다음</button>
+        </a>
+    {% else %}
+        <button type="button" disabled>다음</button>
+    {% endif %}
+
+</nav>
