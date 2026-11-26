@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log(result)
 
             if(result['result'] == 'success') {
+                alert('답변 등록이 정상적으로 완료되었습니다.')
                 location.reload()
             }
         })
