@@ -71,6 +71,7 @@ def board_free_list(
     
     
     # 데이터베이스에서 게시물 목록을 조회함
+    # 목록이 자유게시판인것만 조회함, 키워드는 나중에 수행할 예정
     
     sql_board_free=text(
         '''
@@ -98,7 +99,7 @@ def board_free_list(
     )
     board_fere_list=result.mappings().fetchall()
     
-    # 검색 조건에 맞는 전체 게시글 수
+    # # 검색 조건에 맞는 전체 게시글 수
     # sql_count=text('''
     #             select COUNT(board_code) as board_free_count
     #             from board_posts
@@ -110,7 +111,7 @@ def board_free_list(
     sql_count=text('''
                 select COUNT(board_code) as board_free_count
                 from board_posts
-                where board_type="FREE"            
+                where board_type="FREE"       
          ''')
     board_fere_count=session.exec(
         sql_count
@@ -134,7 +135,7 @@ def board_free_list(
 
 
 
-
+# 글쓰기 로직 (로그인한 유저가 글을 쓰고 아니면 튕겨내도록)
 @router.get("/board/free/detail")
 def board_free_detail(request: Request):
     return templates.TemplateResponse(request=request, name="pages/board/free/detail.html")
