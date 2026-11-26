@@ -49,6 +49,12 @@ def admin_dashboard_index(
     today = date.today()
     oneMonth = today - relativedelta(months=1) 
 
+    sql_posts_all = text('''
+        select count(*) as postsAllCnt
+        from board_posts
+    ''')
+    posts_all_cnt = session.execute(sql_posts_all).mappings().fetchone()
+
     sql_posts_cnt = text('''
         select count(*) as postsCnt
         from board_posts as bp
@@ -152,7 +158,8 @@ def admin_dashboard_index(
         'reports_page_view' : reports_page_view,
         'reports_total_page': reports_total_page,
         'reportsPage': reportsPage,
-        'reports' : reports
+        'reports' : reports,
+        'posts_all_cnt' : posts_all_cnt
     })
 
 @router.get("/admin/support")
@@ -294,17 +301,114 @@ async def admin_support_answered(
         'result' : 'success'
     }
 
-@router.get('/admin/test/answer')
-def test_answer(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/support/answered.html")
+# @router.get('/admin/test/answer')
+# def test_answer(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/admin/support/answered.html")
 
 @router.get("/admin/members")
-def admin_members_list(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/members/list.html")
+def admin_members_list(
+    request: Request,
+    session: Session = Depends(get_session),
+    membersPage: int = 1):
+
+    query = request.query_params.get('query', '')
+    status = request.query_params.get('status', '전체')
+    sort = request.query_params.get('sort', '오름차순')
+
+    print(query)
+
+    if membersPage < 1:
+        membersPage = 1
+
+    members_page_view = (membersPage * 5) - 5
+
+    if status == '정상':
+        member_status = 'ACTIVE'
+    elif status == '이용 제한':
+        member_status = 'SUSPENDED'
+    else:
+        member_status = 'ALL'
+
+    if sort == '오름차순':
+        member_sort = 'asc'
+    else:
+        member_sort = 'desc'
+
+    # 회원 목록 조회
+    sql_users = text(f'''
+        select *
+        from users
+        where (user_nickname like :query or user_id like :query)
+        and (:member_status = 'ALL' or user_status = :member_status)
+        order by user_code {member_sort}
+        limit :members_page_view, 5
+    ''')
+
+    users = session.execute(sql_users, {
+        'members_page_view' : members_page_view,
+        'query' : f'%{query}%',
+        'member_status' : member_status
+    }).mappings().fetchall()
+
+    sql_users_cnt = text('''
+        select count(*) as usersCnt
+        from users
+        where (user_nickname like :query or user_id like :query)
+        and (:member_status = 'ALL' or user_status = :member_status)
+    ''')
+
+    users_cnt = session.execute(sql_users_cnt, {
+        'query' : f'%{query}%',
+        'member_status' : member_status
+    }).mappings().fetchone()
+
+    member_page_count = users_cnt['usersCnt']
+    members_total_page = int(member_page_count / 5)
+
+    if member_page_count % 5 != 0:
+        members_total_page += 1
+
+    return templates.TemplateResponse(request, "pages/admin/members/list.html", {
+        'users' : users,
+        'members_page_view' : members_page_view,
+        'members_total_page' : members_total_page,
+        'membersPage' : membersPage,
+        'query' : query,
+        'status' : status,
+        'sort' : sort
+    })
 
 @router.get("/admin/members/detail")
-def admin_members_detail(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/members/detail.html")
+def admin_members_detail(
+    request: Request,
+    user_code: int,
+    session: Session = Depends(get_session)):
+
+    print('user_code : ', user_code)
+
+    sql_member_detail = text('''
+        select * from users
+        where user_code = :user_code
+    ''')
+
+    member_detail = session.execute(sql_member_detail, {
+        'user_code' : user_code
+    }).mappings().fetchone()
+
+    print(member_detail)
+
+    print(member_detail['user_email'])
+
+    email = member_detail['user_email']
+
+    email_id = email.split('@')[0]
+    email_domain = email.split('@')[1]
+    print(email_id[3:])
+    print(email_domain)
+
+    return templates.TemplateResponse(request, "pages/admin/members/detail.html",{
+        'member_detail' : member_detail
+    })
 
 @router.get("/admin/boards")
 def admin_boards_list(request: Request):
