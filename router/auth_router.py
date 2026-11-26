@@ -253,10 +253,43 @@ def signup(
         }
 
     # 회원가입 성공 시 로그인 페이지 이동
-    return RedirectResponse(
-        url='/auth/login',
-        status_code=303
-    )
+    return {
+        'success': True,
+        'message': '회원가입이 완료되었습니다.',
+        'redirect': '/auth/login'
+    }
+    # return RedirectResponse(
+    #     url='/auth/login',
+    #     status_code=303
+    # )
+
+# 아이디 중복 확인
+@router.get("/auth/check-id")
+def check_id(
+    user_id: str,
+    session: Session = Depends(get_session)
+):
+    sql = text("""
+        SELECT user_code
+        FROM users
+        WHERE user_id = :user_id
+    """)
+
+    result = session.exec(
+        sql,
+        params={"user_id": user_id}
+    ).first()
+
+    if result is not None:
+        return {
+            "success": False,
+            "message": "이미 사용 중인 아이디입니다."
+        }
+
+    return {
+        "success": True,
+        "message": "사용 가능한 아이디입니다."
+    }
 
 # Argon2 비밀번호 검증
 pw = CryptContext(
