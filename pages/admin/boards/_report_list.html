@@ -1,0 +1,203 @@
+<!-- 신고 목록 전용: 게시글 공개 상태와 신고 처리 상태를 구분 -->
+<div class="filter-bar admin-query-bar">
+
+    <div class="field">
+        <label for="admin-report-query">게시글 제목·신고 내용</label>
+        <input type="search" class="input"
+            id="admin-report-query"
+            name="keyword"
+            placeholder="검색어를 입력해 주세요"
+            value="{{ query }}">
+    </div>
+
+    <div class="field">
+        <label for="admin-report-type">게시판</label>
+        <select class="select" id="admin-report-type"
+            name="admin-report-type">
+
+            <option {% if boardType == '전체' %}selected{% endif %}>
+                전체
+            </option>
+            <option {% if boardType == '자유게시판' %}selected{% endif %}>
+                자유게시판
+            </option>
+            <option {% if boardType == '여행 후기' %}selected{% endif %}>
+                여행 후기
+            </option>
+            <option {% if boardType == '계획 공유' %}selected{% endif %}>
+                계획 공유
+            </option>
+
+        </select>
+    </div>
+
+    <div class="field">
+        <label for="admin-report-state">처리 상태</label>
+        <select class="select" id="admin-report-state"
+            name="admin-report-state">
+
+            <option {% if status == '전체' %}selected{% endif %}>
+                전체
+            </option>
+            <option {% if status == '처리 전' %}selected{% endif %}>
+                처리 전
+            </option>
+            <option {% if status == '처리 완료' %}selected{% endif %}>
+                처리 완료
+            </option>
+
+        </select>
+    </div>
+
+    <div class="field">
+        <label for="admin-report-sort">정렬</label>
+        <select class="select" id="admin-report-sort"
+            name="admin-report-sort">
+
+            <option {% if sort == '최신순' %}selected{% endif %}>
+                최신순
+            </option>
+            <option {% if sort == '오래된 순' %}selected{% endif %}>
+                오래된 순
+            </option>
+
+        </select>
+    </div>
+
+    <button type="button" class="button button--primary"
+        data-action="search-reports">검색</button>
+
+    <button type="button" class="button"
+        data-action="reset-filter">검색 조건 초기화</button>
+
+</div>
+
+<div class="table-scroll">
+    <table class="admin-report-table">
+        <colgroup>
+            <col style="width:70px">  <!-- 신고 번호 -->
+            <col style="width:230px"> <!-- 게시글 제목 -->
+            <col style="width:100px"> <!-- 게시판 -->
+            <col style="width:110px"> <!-- 신고자 -->
+            <col style="width:300px"> <!-- 신고 내용 -->
+            <col style="width:110px"> <!-- 접수일 -->
+            <col style="width:90px">  <!-- 처리 상태 -->
+            <col style="width:120px"> <!-- 관리 -->
+        </colgroup>
+
+        <thead>
+            <tr>
+                <th scope="col">신고 번호</th>
+                <th scope="col">신고된 게시글</th>
+                <th scope="col">게시판</th>
+                <th scope="col">신고자</th>
+                <th scope="col">신고 내용</th>
+                <th scope="col">접수일</th>
+                <th scope="col">처리 상태</th>
+                <th scope="col">관리</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for report in reports %}
+            <tr>
+                <td>{{ report['report_code'] }}</td>
+
+                <td>
+                    <a class="table-link report-text"
+                        href="/admin/boards/detail?board_code={{ report['board_code'] }}">
+                        {{ report['board_title'] }}
+                    </a>
+                </td>
+
+                <td>
+                    {% if report['board_type'] == 'FREE' %}
+                        자유게시판
+                    {% elif report['board_type'] == 'REVIEW' %}
+                        여행 후기
+                    {% elif report['board_type'] == 'PLAN' %}
+                        계획 공유
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+
+                <td>{{ report['user_nickname'] }}</td>
+
+                <td>
+                    <span class="report-text">
+                        {{ report['report_reason'] }}
+                    </span>
+                </td>
+
+                <td>{{ report['board_report_created_at'].strftime('%Y-%m-%d') }}</td>
+
+                <td>
+                    {% if report['board_report_status'] == 0 %}
+                        <span class="status status--warning">처리 전</span>
+                    {% elif report['board_report_status'] == 1 %}
+                        <span class="status status--neutral">처리 완료</span>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+
+                <td>
+                    <a class="button button--small"
+                        href="/admin/boards/detail?board_code={{ report['board_code'] }}">
+                        신고 내역 검토
+                    </a>
+                </td>
+            </tr>
+
+            {% else %}
+            <tr>
+                <td colspan="8" style="text-align: center;">
+                    조회된 신고 내역이 없습니다.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<nav class="pagination" aria-label="목록 페이지">
+
+    {% if reportsPage > 1 %}
+        <a href="/admin/boards?tab=reports&reportsPage={{ reportsPage - 1 }}&query={{ query | urlencode }}&boardType={{ boardType | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
+            <button type="button">이전</button>
+        </a>
+    {% else %}
+        <button type="button" disabled>이전</button>
+    {% endif %}
+
+    {% for i in range(1, reports_total_page + 1) %}
+
+        {% set first_page = i <= 2 %}
+        {% set last_page = i >= reports_total_page - 1 %}
+        {% set near_page = i >= reportsPage - 2 and i <= reportsPage + 2 %}
+
+        {% if first_page or last_page or near_page %}
+
+            <a href="/admin/boards?tab=reports&reportsPage={{ i }}&query={{ query | urlencode }}&boardType={{ boardType | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
+                <button type="button"
+                    {% if i == reportsPage %}aria-current="page"{% endif %}>
+                    {{ i }}
+                </button>
+            </a>
+
+        {% elif i == 3 or i == reportsPage + 3 %}
+            <span>...</span>
+        {% endif %}
+
+    {% endfor %}
+
+    {% if reportsPage < reports_total_page %}
+        <a href="/admin/boards?tab=reports&reportsPage={{ reportsPage + 1 }}&query={{ query | urlencode }}&boardType={{ boardType | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
+            <button type="button">다음</button>
+        </a>
+    {% else %}
+        <button type="button" disabled>다음</button>
+    {% endif %}
+
+</nav>

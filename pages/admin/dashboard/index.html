@@ -29,7 +29,7 @@
             </a>
             <a class="metric-card" href="/admin/boards">
                 <span>게시글</span>
-                <div class="metric-value"><strong>{{ postsCnt }}</strong><span class="metric-unit">개</span></div>
+                <div class="metric-value"><strong>{{ posts_all_cnt['postsAllCnt'] }}</strong><span class="metric-unit">개</span></div>
             </a>
             <a class="metric-card" href="/admin/travel">
                 <span>여행지</span>
@@ -61,6 +61,12 @@
                             </td>
                             <td>
                                 <a class="button button--small" href="/admin/support/detail?support_code={{ pending['support_code'] }}">문의 상세 보기</a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" style="text-align: center;">
+                                처리 대기 중인 문의가 없습니다.
                             </td>
                         </tr>
                         {% endfor %}
@@ -111,7 +117,20 @@
                         {% for post in posts %}
                         <tr>
                             <td>
-                                <a class="table-link" href="/board/reviews/detail">{{ post['board_title'] }}</a>
+                            {% if post['board_type'] == 'FREE' %}
+                                <a class="table-link" href="/board/free/detail/{{ post['board_code'] }}">
+                                    {{ post['board_title'] }}
+                                </a>
+                            {% elif post['board_type'] == 'REVIEW' %}
+                                <a class="table-link" href="/board/reviews/detail/{{ post['board_code'] }}">
+                                    {{ post['board_title'] }}
+                                </a>
+                            {% else %}
+                                <a class="table-link" href="/board/plan/detail/{{ post['board_code'] }}">
+                                    {{ post['board_title'] }}
+                                </a>
+                            
+                            {% endif %}
                             </td>
                             {% if post['board_type'] == 'FREE' %}
                             <td>자유게시판</td>

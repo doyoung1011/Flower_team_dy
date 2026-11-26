@@ -22,35 +22,11 @@ router = APIRouter()
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
 
-# ==========================================
-# 자유 게시판 목록
-# ==========================================
+''''
+자유게시판 목록 조회하는 곳
+작성일 기준으로 정렬, 키워드 검색가능
 
-# 데이터베이스에 있는 걸 불러와서 띄우는 것 까지 수행하기.
-# board_post에서 board_type이 FREE라고 적혀있어야 자유 게시판
-# @router.get("/board/free")
-# def board_free(
-#     request:Request,
-#     session: Session = Depends(get_session)
-# ):
-#     sql = text('''
-#         select * from board_posts as bp
-#         join users as u
-#         on bp.user_code = u.user_code
-#         where bp.board_type="FREE"           
-#     ''')
-    
-#     posts = session.execute(sql).mappings().fetchall()
-    
-#     print(posts)
-
-#     return templates.TemplateResponse(request,
-#         "pages/board/free/list.html",
-#         {
-#             'posts' : posts
-#         }
-#         )
-
+'''
 
 
 @router.get("/board/free")
@@ -81,8 +57,13 @@ def board_free_list(
         FROM board_posts AS bp
         JOIN users AS u
         ON bp.user_code = u.user_code
+<<<<<<< HEAD
         WHERE (bp.board_type = "FREE")
         AND (bp.board_private=0)
+=======
+        WHERE bp.board_type = "FREE"
+        and bp.board_private=0
+>>>>>>> develop
         AND (
             :keyword = ''
             OR board_title LIKE :search_keyword

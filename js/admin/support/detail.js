@@ -3,7 +3,7 @@
 document.addEventListener('DOMContentLoaded', function() {
 
     const openAnswer = document.querySelector('[data-action="open-answer"]')
-    const answerPanel = document.querySelector('.answer-panel')
+    const answerPanel = document.querySelector('#answer-input-panel')
 
     openAnswer.addEventListener('click',function(){
         answerPanel.toggleAttribute('hidden')
@@ -15,10 +15,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
     sendAnswer.addEventListener('click', function() {
 
-        console.log(adminAnswer.value)
+        if (adminAnswer.value.trim() == '') {
+            alert('답변 내용을 입력해 주세요.')
+            adminAnswer.focus()
+            return
+        }
 
-        data = {
-            'answer' : adminAnswer.value,
+        const data = {
+            'answer' : adminAnswer.value.trim(),
             'supportCode' : supportCode.value
         }
 
@@ -34,6 +38,7 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log(result)
 
             if(result['result'] == 'success') {
+                alert('답변 등록이 정상적으로 완료되었습니다.')
                 location.reload()
             }
         })
