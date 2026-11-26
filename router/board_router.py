@@ -22,11 +22,35 @@ router = APIRouter()
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
 
-''''
-자유게시판 목록 조회하는 곳
-작성일 기준으로 정렬, 키워드 검색가능
+# ==========================================
+# 자유 게시판 목록
+# ==========================================
 
-'''
+# 데이터베이스에 있는 걸 불러와서 띄우는 것 까지 수행하기.
+# board_post에서 board_type이 FREE라고 적혀있어야 자유 게시판
+# @router.get("/board/free")
+# def board_free(
+#     request:Request,
+#     session: Session = Depends(get_session)
+# ):
+#     sql = text('''
+#         select * from board_posts as bp
+#         join users as u
+#         on bp.user_code = u.user_code
+#         where bp.board_type="FREE"           
+#     ''')
+    
+#     posts = session.execute(sql).mappings().fetchall()
+    
+#     print(posts)
+
+#     return templates.TemplateResponse(request,
+#         "pages/board/free/list.html",
+#         {
+#             'posts' : posts
+#         }
+#         )
+
 
 
 @router.get("/board/free")
@@ -57,13 +81,8 @@ def board_free_list(
         FROM board_posts AS bp
         JOIN users AS u
         ON bp.user_code = u.user_code
-<<<<<<< HEAD
         WHERE (bp.board_type = "FREE")
         AND (bp.board_private=0)
-=======
-        WHERE bp.board_type = "FREE"
-        and bp.board_private=0
->>>>>>> develop
         AND (
             :keyword = ''
             OR board_title LIKE :search_keyword
@@ -274,15 +293,6 @@ def board_free(
         url='/board/free',
         status_code=303
     )
-    
-# ==========================================
-# 글삭제: 내가 쓴 글에 대해서 삭제한다
-# ==========================================    
-
-@router.post('/board/cut')
-def board_free_cut():
-    pass
-
     
 # ==========================================
 # 글쓰기 수정은 작성자만 수정할 수있음
