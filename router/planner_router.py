@@ -11,6 +11,8 @@ import pandas as pd
 import typing as Literal
 
 
+# 최종 파일
+
 # # 1.단 데이터를 읽어와.
 # df_train_travel = pd.read_csv('./assets/data/TN_TRAVEL.csv', sep=',')
 # df_train_traveller_master = pd.read_csv('./assets/data/TN_TRAVELLER_MASTER.csv', sep=',')
