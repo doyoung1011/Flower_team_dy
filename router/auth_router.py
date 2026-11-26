@@ -133,59 +133,101 @@ def crypt(txt):
 
 @router.post('/auth/terms')
 def signup(
-    # users: User = Form(),
+    user_id: str = Form(),
+    user_nickname: str = Form(),
+    user_pw: str = Form(),
+    user_pw_confirm: str = Form(),
+    user_phone: str | None = Form(None),
+    user_email: str | None = Form(None),
     session: Session = Depends(get_session)
 ):
     
-    print('api/signup 실행 성공함')
-    # print('user',users)
+    # 비밀번호와 비밀번호 확인 값 비교
+    if user_pw != user_pw_confirm:
+        return {
+            "success": False,
+            "message": "비밀번호가 일치하지 않습니다."
+        }
+
+    # 아이디 중복 확인
+    sql = text('''
+        SELECT user_code
+        FROM users
+        WHERE user_id = :user_id
+    ''')
+
+    result = session.exec(
+        sql,
+        params={
+            'user_id': user_id
+        }
+    ).first()
+
+    # 이미 존재하는 아이디면 가입 중단
+    if result is not None:
+        return {
+            'success': False,
+            'message': '이미 사용 중인 아이디입니다.'
+        }
     
-    hashed = pw.hash(users.user_pw)
-    
-    #  회원가입할떄 user_status_id를 일반 유저를 1로 일단 넘기기
+    # 비밀번호 암호화
+    hashed = pw.hash(user_pw)
+
+    # 회원가입 정보 저장
     try:
-        sql=text('''
-                insert into user(
-                    user_id,
-                    user_nickname,
-                    user_pw,
-                    user_home,
-                    user_email,
-                    user_phone,
-                    user_status
-                )  
-                VALUES(
-                    :user_id,
-                    :user_nickname,
-                    :user_pw,
-                    :user_home,
-                    :user_email,
-                    :user_phone,
-                    3  
-                )    
-                ''')
+        sql = text('''
+            INSERT INTO users(
+                user_id,
+                user_nickname,
+                user_pw,
+                user_phone,
+                user_email,
+                user_role,
+                user_status
+            )
+            VALUES(
+                :user_id,
+                :user_nickname,
+                :user_pw,
+                :user_phone,
+                :user_email,
+                :user_role,
+                :user_status
+            )
+        ''')
+
         session.exec(
             sql,
             params={
-                'user_id': user.user_id,
-                'user_name': user.user_name,
+                'user_id': user_id,
+                'user_nickname': user_nickname,
                 'user_pw': hashed,
-                'user_nickname':user.user_nickname,
-                'user_home':user.user_home,
-                'user_email':user.user_email,
-                'user_phone':user.user_phone
+                'user_phone': user_phone,
+                'user_email': user_email,
+                'user_role': 'USER',
+                'user_status': 'ACTIVE'
             }
         )
+
+        # DB에 최종 저장
         session.commit()
-  
-    
+
+    # 회원가입 실패 시 DB 작업 취소
     except Exception as e:
-        print(e,'에러에러에러에러')
-        
+        session.rollback()
+
+        print("회원가입 오류:", e)
+
+        return {
+            "success": False,
+            "message": "회원가입 처리 중 오류가 발생했습니다."
+        }
+
+    # 회원가입 성공 시 로그인 페이지 이동
     return RedirectResponse(
         url='/auth/login',
         status_code=303
-        )
+    )
 
 
 @router.get("/auth/account")
