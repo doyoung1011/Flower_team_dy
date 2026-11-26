@@ -6,6 +6,7 @@ from fastapi import Depends
 from sqlmodel import Session
 from config import DATABASE_URL
 from sqlalchemy import text
+from datetime import datetime
 
 from sqlmodel import create_engine, Session
 from fastapi import APIRouter, Request, Depends, Form
@@ -174,6 +175,21 @@ def board_free_detail(
     
     # 여기에 조회수 증가 코드 삽입 예정
     
+    view_count_up=text(
+        '''
+        update board_posts
+        set board_view_count=board_view_count+1
+        where board_code=:board_code
+        
+        '''
+        
+    )
+    
+    session.exec(
+        view_count_up,
+        params={'board_code':board_code}
+    )
+    session.commit()
     
     return templates.TemplateResponse(
         request=request,
@@ -205,6 +221,65 @@ def board_free_write(request: Request):
                
             }
                     )
+# ==========================================
+# 게시글 등록하기(첨부 파일은 나중에 )
+# ==========================================    
+@router.post('/board/free/write')
+def board_free(
+    request:Request,
+    board_title:str=Form(),
+    board_content:str=Form(),
+    board_created_at:datetime=Form(),
+    session: Session = Depends(get_session)
+
+):
+    # 세션에서 유저 코드를 가져옴
+    
+    user_code=request.session.get('user_code')
+    
+    print("게시글 등록 페이지 들어왔니?")
+    sql_no=text('''
+           select max(board_code)
+           from board_posts               
+                ''')
+    
+    result=session.execute(sql_no).scalar()
+    
+    #방어 코드
+    if result is None:
+         board_code=1
+    else:
+        board_code=result+1
+        
+    sql_insert=text('''
+                  INSERT INTO board_posts
+                (
+                    board_code,
+                    board_title,
+                    board_content,
+                    board_created_at,
+                    board_private
+                )
+                VALUES
+                (
+                    :board_code,
+                    :board_title,
+                    :board_content,
+                    NOW(),
+                    :board_private
+                )     
+          ''')         
+    session.execute(
+        sql_insert,{
+         'board_code':board_code,
+         'board_title':board_title,
+         'board_content':board_content,
+         'board_created_at':board_created_at,
+         
+        
+        }
+    )
+    
 # ==========================================
 # 글쓰기 수정같은 곳으로 추정됨
 # ==========================================
