@@ -49,7 +49,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR))
 #         }
 #         )
 
-
+# 자유게시판 목록 확인하는 곳
 @router.get("/board/free")
 def board_free_list(
     request: Request,
@@ -111,15 +111,7 @@ def board_free_list(
     sql_count=text('''
                 select COUNT(board_code) as board_free_count
                 from board_posts
-<<<<<<< HEAD
-                where board_type="FREE"       
-=======
-<<<<<<< HEAD
-                where board_type="FREE"       
-=======
-                where board_type="FREE"            
->>>>>>> work/도영
->>>>>>> develop
+                where board_type="FREE"
          ''')
     board_fere_count=session.exec(
         sql_count
@@ -142,20 +134,80 @@ def board_free_list(
 
 
 
-
-# 글쓰기 로직 (로그인한 유저가 글을 쓰고 아니면 튕겨내도록)
-@router.get("/board/free/detail")
-def board_free_detail(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail.html")
+# 대댓글은 추후에 하고 상세 게시글 조회까지만 할 수있도록 코딩진행
+# 현재는 보드 코드를 인자로 넘기지 않아서 에러가 발생하는 상태라는거임
+@router.get("/board/free/detail/{board_code}")
+def board_free_detail(
+    request: Request,
+    board_code:int,
+    session: Session = Depends(get_session)
+    ):
+    print("잘 접속되었는지?")
+    
+    # 게시글까지 조회하는 코드    
+    sql=text('''
+            SELECT 
+            b.board_code,
+            b.board_title,
+            u.user_code,      
+            u.user_nickname,
+            b.board_content ,
+            b.board_up_count,
+            b.board_down_count,
+            b.board_private,
+            b.board_type,
+            b.board_view_count,
+            b.board_updated_at,
+            b.board_created_at 
+            FROM board_posts b
+            JOIN users u ON b.user_code = u.user_code
+            where b.board_code=:board_code
+            and b.board_type="FREE"         
+             ''')
+    board=session.execute(
+        sql,{
+            'board_code':board_code
+        }
+    ).mappings().first()
+    
+    print(board)
+    
+    # 여기에 조회수 증가 코드 삽입 예정
+    
+    
+    return templates.TemplateResponse(
+        request=request,
+        context={
+            'board':board,
+            # 'user_code':request.session.get('user_code'),
+            # 'user_nickname':request.session.get('user_nickname'),
+            
+            }, 
+        name="pages/board/free/detail.html"
+        )
 
 @router.get("/board/report")
 def board_report(request: Request):
     return templates.TemplateResponse(request=request, name="pages/board/report.html")
 
+
+
+# ==========================================
+# 글쓰기 화면 들어가지는 거까지
+# ==========================================
 @router.get("/board/free/write")
 def board_free_write(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/write.html")
-
+    print("정상 작동인건지?")
+    return templates.TemplateResponse(request=request, 
+            name="pages/board/free/write.html",
+            context={
+               'user_id': request.session.get('user_id'),
+               
+            }
+                    )
+# ==========================================
+# 글쓰기 수정같은 곳으로 추정됨
+# ==========================================
 @router.get("/board/free/edit")
 def board_free_edit(request: Request):
     return templates.TemplateResponse(request=request, name="pages/board/free/edit.html")
