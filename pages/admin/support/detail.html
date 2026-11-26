@@ -21,13 +21,21 @@
             <p>{{ support_detail['user_nickname'] }} · {{ support_detail['support_created_at'] }}</p>
             <p>{{ support_detail['support_content'] }}</p>
             <button type="button" class="button " data-action="open-answer">이 문의에 답변하기</button>
+
+            {% if support_detail['support_answer'] %}
             <div class="answer-panel">
-                <p class="sample-label">아래로 펼쳐진 답변 입력 영역 · 정적 상태</p>
+                <h3>운영자 답변</h3>
+                <p>{{ support_detail['support_answer'] }}</p>
+            </div>
+            {% endif %}
+
+            <div class="answer-panel" hidden>
+                <!-- <p class="sample-label">아래로 펼쳐진 답변 입력 영역 · 정적 상태</p> -->
+                <input type="hidden" value="{{ support_detail['support_code'] }}" data-action="support-code">
                 <div class="field">
                     <label for="admin-answer">답변 내용</label>
                     <textarea class="textarea" id="admin-answer" name="admin_answer" rows="5"
-                        placeholder="문의에 대한 답변을 입력해 주세요.">
-</textarea>
+                        placeholder="문의에 대한 답변을 입력해 주세요."></textarea>
                 </div>
                 <div class="form-actions">
                     <button type="button" class="button button--primary" data-action="send-answer">답변 완료·전송</button>

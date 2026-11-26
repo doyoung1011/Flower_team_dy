@@ -156,8 +156,83 @@ def admin_dashboard_index(
     })
 
 @router.get("/admin/support")
-def admin_support_list(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/support/list.html")
+def admin_support_list(
+    request: Request,
+    session: Session = Depends(get_session),
+    ticketsPage: int = 1):
+
+    # print(request.query_params.get('query', ''))
+    # print(request.query_params.get('status', '전체'))
+    # print(request.query_params.get('sort', '최신순'))
+
+    query = request.query_params.get('query', '')
+    status = request.query_params.get('status', '전체')
+    sort = request.query_params.get('sort', '최신순')
+
+    print(query)
+
+    if ticketsPage < 1:
+        ticketsPage = 1
+
+    tickets_page_view = (ticketsPage * 5) - 5
+
+    if status == '답변 대기' :
+        support_status = 'PENDING'
+    elif status == '답변 완료' :
+        support_status = 'ANSWERED'
+    else :
+        support_status = 'ALL'
+
+    if sort == '오래된 순':
+        support_sort = 'asc'
+    else:
+        support_sort = 'desc'
+
+    sql_tickets = text(f'''
+        select * 
+        from support_tickets as st
+        join users as u
+        on st.user_code = u.user_code
+        where (st.support_title like :query or st.support_content like :query)
+        and (:support_status = 'ALL' or st.support_status = :support_status)
+        order by st.support_created_at {support_sort}
+        limit :tickets_page_view, 5
+    ''')
+
+    tickets = session.execute(sql_tickets, {
+        'tickets_page_view' : tickets_page_view,
+        'query' : f'%{query}%',
+        'support_status' : support_status
+    }).mappings().fetchall()
+
+    sql_tickets_pending_cnt = text('''
+        select count(*) as pendingCnt
+        from support_tickets as st
+        join users as u
+        on st.user_code = u.user_code
+        where (st.support_title like :query or st.support_content like :query)
+        and (:support_status = 'ALL' or st.support_status = :support_status)
+    ''')
+    tickets_cnt = session.execute(sql_tickets_pending_cnt, {
+        'query' : f'%{query}%',
+        'support_status' : support_status
+    }).mappings().fetchone()
+
+    tickets_page_count = tickets_cnt['pendingCnt']
+    tickets_total_page = int(tickets_page_count / 5)
+
+    if tickets_page_count % 5 != 0:
+        tickets_total_page += 1
+
+    return templates.TemplateResponse(request, "pages/admin/support/list.html", {
+        'tickets' : tickets,
+        'tickets_page_view' : tickets_page_view,
+        'tickets_total_page': tickets_total_page,
+        'ticketsPage': ticketsPage,
+        'query' : query,
+        'status' : status,
+        'sort' : sort
+    })
 
 @router.get("/admin/support/detail")
 def admin_support_detail(
@@ -183,6 +258,45 @@ def admin_support_detail(
     return templates.TemplateResponse(request, "pages/admin/support/detail.html", {
         'support_detail' : support_detail
     })
+
+@router.post("/admin/support/answered")
+async def admin_support_answered(
+    request: Request,
+    session: Session = Depends(get_session)):
+
+    data = await request.json()
+
+    answer = data.get('answer')
+    supportCode = data.get('supportCode')
+    print(answer)
+    print(supportCode)
+
+    today = datetime.now()
+
+    sql_answer = text('''
+        update support_tickets
+        set 
+            support_answered_at = :today, 
+            support_answer = :answer,
+            support_status = 'ANSWERED'
+        where support_code = :supportCode
+    ''')
+
+    support_answer = session.execute(sql_answer, {
+        'today' : today,
+        'answer' : answer,
+        'supportCode' : supportCode
+    })
+
+    session.commit()
+
+    return {
+        'result' : 'success'
+    }
+
+@router.get('/admin/test/answer')
+def test_answer(request: Request):
+    return templates.TemplateResponse(request=request, name="pages/admin/support/answered.html")
 
 @router.get("/admin/members")
 def admin_members_list(request: Request):
@@ -314,10 +428,6 @@ def admin_faq_edit_6(request: Request):
 @router.get("/admin/faq/items/6")
 def admin_faq_detail_6(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/faq/detail_6.html")
-
-@router.get("/admin/support/answered")
-def admin_support_answered(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/support/answered.html")
 
 @router.get("/admin/support/pending-review")
 def admin_support_pending_review(request: Request):
