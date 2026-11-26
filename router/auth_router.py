@@ -76,6 +76,7 @@ def login(
 
     # print(hashed_password)
 
+    # 비밀번호 일치 확인
     if not pw.verify(password, user["user_pw"]):
         return {"success": False, "message": "비밀번호가 올바르지 않습니다."}
 
