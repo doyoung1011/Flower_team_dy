@@ -105,15 +105,18 @@
   <!-- 댓글 영역 시작: 기존 HTML 유지 -->
 
   <section class="content-card">
-
+    
+    <!-- 여기는 댓글 개수 세는 곳 -->
     <h2>댓글 3</h2>
 
     <div class="comment">
+      <!-- 닉네임 표시 -->
       <strong>느린걸음</strong>
       <p>안목해변에서 돌아오는 버스 시간은 어디에서 확인하나요?</p>
 
       <details class="comment-reply-editor">
         <summary aria-label="이 댓글에 답글 쓰기">
+          <!-- 작성일  -->
           <small>2026.11.18 · 14:20</small>
           <span class="button button--small reply-toggle">답글 쓰기</span>
         </summary>
@@ -121,6 +124,7 @@
         <div class="reply-compose">
           <div class="field">
             <label for="reply-content-1">답글 입력</label>
+            <!-- 여기에 있는 name을 파이썬에 있는 변수명과 맞추기 -->
             <textarea
               class="textarea"
               id="reply-content-1"
