@@ -161,13 +161,13 @@ def admin_support_list(
     session: Session = Depends(get_session),
     ticketsPage: int = 1):
 
-    print(request.query_params.get('query'))
-    print(request.query_params.get('status'))
-    print(request.query_params.get('sort'))
+    # print(request.query_params.get('query', ''))
+    # print(request.query_params.get('status', '전체'))
+    # print(request.query_params.get('sort', '최신순'))
 
-    query = f'%{request.query_params.get('query')}%'
-    status = request.query_params.get('status')
-    sort = request.query_params.get('sort')
+    query = request.query_params.get('query', '')
+    status = request.query_params.get('status', '전체')
+    sort = request.query_params.get('sort', '최신순')
 
     print(query)
 
@@ -176,26 +176,43 @@ def admin_support_list(
 
     tickets_page_view = (ticketsPage * 5) - 5
 
+    if status == '전체' :
+        support_status = 0
+    elif status == '답변 대기' :
+        support_status = 'PENDING'
+    elif status == '답변 완료' :
+        support_status = 'ANSWERED'
+
     sql_tickets = text('''
         select * 
         from support_tickets as st
         join users as u
         on st.user_code = u.user_code
-        where (st.support_title like :query) or (st.support_content like :query)
+        where (st.support_title like :query or st.support_content like :query)
+        and st.support_status = :support_status
         order by st.support_created_at desc
         limit :tickets_page_view, 5
     ''')
 
     tickets = session.execute(sql_tickets, {
         'tickets_page_view' : tickets_page_view,
-        'query' : query
+        'query' : f'%{query}%',
+        'support_status' : support_status
     }).mappings().fetchall()
 
     sql_tickets_pending_cnt = text('''
         select count(*) as pendingCnt
-        from support_tickets
+        from support_tickets as st
+        join users as u
+        on st.user_code = u.user_code
+        where (st.support_title like :query
+        or st.support_content like :query)
+        and st.support_status = :support_status
     ''')
-    tickets_cnt = session.execute(sql_tickets_pending_cnt).mappings().fetchone()
+    tickets_cnt = session.execute(sql_tickets_pending_cnt, {
+        'query' : f'%{query}%',
+        'support_status' : support_status
+    }).mappings().fetchone()
 
     tickets_page_count = tickets_cnt['pendingCnt']
     tickets_total_page = int(tickets_page_count / 5)
@@ -207,7 +224,10 @@ def admin_support_list(
         'tickets' : tickets,
         'tickets_page_view' : tickets_page_view,
         'tickets_total_page': tickets_total_page,
-        'ticketsPage': ticketsPage
+        'ticketsPage': ticketsPage,
+        'query' : query,
+        'status' : status,
+        'sort' : sort
     })
 
 @router.get("/admin/support/detail")

@@ -19,11 +19,11 @@
             <div class="field">
                 <label for="admin-ticket-query">문의 검색</label>
                 <input class="input" id="admin-ticket-query" name="admin_ticket_query" type="search"
-                    placeholder="검색어를 입력해 주세요">
+                    placeholder="검색어를 입력해 주세요" value="{{ query }}">
             </div>
             <div class="field">
                 <label for="ticket-status">답변 상태</label>
-                <select class="select" id="ticket-status" name="ticket_status">
+                <select class="select" id="ticket-status" name="ticket_status" value="{{ status }}">
                     <option>전체</option>
                     <option>답변 대기</option>
                     <option>답변 완료</option>
@@ -76,7 +76,7 @@
         </div>
         <nav class="pagination" aria-label="목록 페이지">
             {% if ticketsPage > 1 %}
-                <a href="/admin/support?ticketsPage={{ ticketsPage - 1 }}">
+                <a href="/admin/support?ticketsPage={{ ticketsPage - 1 }}&query={{ query | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
                     <button type="button">이전</button>
                 </a>
             {% else %}
@@ -84,13 +84,13 @@
             {% endif %}
 
             {% for i in range(1, tickets_total_page + 1) %}
-                <a href="/admin/support?ticketsPage={{ i }}">
+                <a href="/admin/support?ticketsPage={{ i }}&query={{ query | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
                     <button type="button" {% if i == ticketsPage %} aria-current="page"{% endif %}>{{ i }}</button>
                 </a>
             {% endfor %}
 
             {% if ticketsPage < tickets_total_page %}
-                <a href="/admin/support?ticketsPage={{ ticketsPage + 1 }}">
+                <a href="/admin/support?ticketsPage={{ ticketsPage + 1 }}&query={{ query | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
                     <button type="button">다음</button>
                 </a>
             {% else %}
