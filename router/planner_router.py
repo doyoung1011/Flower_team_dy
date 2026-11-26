@@ -6,6 +6,9 @@ from fastapi.templating import Jinja2Templates
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import f1_score, roc_auc_score
+from sklearn.model_selection import cross_val_score
+from sklearn.model_selection import GridSearchCV
+from sklearn.model_selection import StratifiedKFold
 
 import pandas as pd
 
@@ -126,9 +129,10 @@ df_selected[purpose_split.columns] = purpose_split
 
 # 3. 학습.
 # 3-1. 정답 데이터 생성.
-df_selected['gaechoo'] = ((df_selected['DGSTFN'] >= 4 )
-                                &(df_selected['REVISIT_INTENTION'] >= 4)
-                                &(df_selected['RCMDTN_INTENTION'] >= 4)).astype(int)
+# df_selected['gaechoo'] = ((df_selected['DGSTFN'] >= 4 )
+#                                 &(df_selected['REVISIT_INTENTION'] >= 4)
+#                                 &(df_selected['RCMDTN_INTENTION'] >= 4)).astype(int)
+df_selected['gaechoo'] = (df_selected['DGSTFN'] >= 4 ).astype(int)
 y = df_selected['gaechoo']
 
 # 3-2. 문제 데이터 만들기
@@ -149,10 +153,10 @@ X_train, X_test, y_train, y_test = train_test_split(
     stratify=y 
 )
 
-print('-' * 20,'개추 출력','-'*20)
-print(df_selected['gaechoo'])
-print("문제지:", X_train, "문제지 끝")
-print("정답지:", y_train, "정답지 끝")
+# print('-' * 20,'개추 출력','-'*20)
+# print(df_selected['gaechoo'])
+# print("문제지:", X_train, "문제지 끝")
+# print("정답지:", y_train, "정답지 끝")
 
 # 3-4. 학습
 # 어떻게 할지 선언
@@ -185,16 +189,83 @@ pred = model.predict(X_test)
 # 실제 정답y_test과 예측 답pred으로 f1 점수를 낸다
 f1 = f1_score(y_test, pred)
 # f1은 정밀도와 재현율을 함께 고려하는 지표다
-# 단지 답만 점검하는 것이 아니라 실제 좋은 와인(1)을 잘 찾았는지도 고려한다.
+# 단지 답만 점검하는 것이 아니라 실제 만족도, 재방문의향, 추천의향이 높은 여행지(1)을 잘 찾았는지도 고려한다.
 # 점수는 0~1까지 1이 좋은 것
 print("f1 평가 점수:", f1)
 
 # 0~1
 # 1: 완벽, 0.5는 랜덤, 0.5 미만 좋지 않음
 proba = model.predict_proba(X_test)[:, 1]
-# [:, 1] 전체 행에서 두번째 컬럼(좋은 와인의 확률)만 추출
+# [:, 1] 전체 행에서 두번째 컬럼(평이 좋은 여행지의 확률)만 추출
 auc = roc_auc_score(y_test, proba)
 print("roc_auc 평가 점수:", auc)
+
+scores = cross_val_score(
+    model, X_train, y_train,
+    cv=5,
+    scoring='f1'
+)
+
+print('cross_val_score: ', scores)
+
+print('scores 평균 : ', round(scores.mean(), 2))
+
+params = {
+    "n_estimators": [50, 100],
+    "max_depth": [5, 10, None]
+}
+
+grid = GridSearchCV(
+    RandomForestClassifier(random_state=42),
+    params,
+    cv=3,
+    scoring='f1'
+)
+
+# GridSearchCV
+#   첫 번째 전달인자 : 머신러닝 모델
+#   두 번째 전달인자 : 시험할 하이퍼파라미터 후보
+#   세 번째 전달인자 : 교차 검증 횟수, 학습 데이터의 조합 수로 평가
+#   네 번째 전달인자 : 평가 지표, 지표의 점수가 가장 높은 조합을 찾는다
+
+grid.fit(X_train, y_train)
+# 지정한 6개의 하이퍼파라미터 조합을 각각 학습하고 평가한다
+
+print('최적의 조합법 :', grid.best_params_)
+# 6개 조합 중 가장 좋았던 조합을 출력한다
+
+print('최고 점수 :', grid.best_score_)
+# GridSearchCV가 선택한 최적의 하이퍼파라미터 조합으로 교차검증에 얻은 평균 F1 점수를 출력한다
+# 진짜 평가는 X_test, y_test로 평가하는 게 좋다
+
+grid_model = grid.best_estimator_
+# GridSearchCV가 찾은 가장 좋은 하이퍼파라미터 조합으로 만들어진 모델을 가져온다
+# 최적의 RandomForest 모델
+
+grid_pred = grid_model.predict(X_test)
+print('grid 만족도 높은 여행지 예측 : ', grid_pred)
+
+grid_proba = grid_model.predict_proba(X_test)
+print('grid 만족도 높은 여행지 확률 예측 : ', grid_proba)
+
+skf = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+# StratifiedKFold : 분류할 때 클래스의 비율을 최대한 유지하면서 나누는 방법
+# n_splits : 몇 개 구역으로 쪼갤지 받는 전달 인자
+# 위의 코드의 경우엔 5개 구역으로 쪼개기. 5 Fold Cross Validation
+# shuffle : 데이터를 섞은 다음에 Fold로 나눈다
+
+scores = cross_val_score(
+    grid_model, X, y,
+    cv=skf,
+    scoring='f1'
+)
+
+print('skf 방식의 교차 검증 결과 : ', scores)
+print('skf 방식의 교차 검증 결과의 평균 : ', scores.mean())
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
