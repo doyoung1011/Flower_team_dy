@@ -81,12 +81,13 @@ def board_free_list(
         FROM board_posts AS bp
         JOIN users AS u
         ON bp.user_code = u.user_code
-        WHERE bp.board_type = "FREE"
+        WHERE (bp.board_type = "FREE")
+        AND (bp.board_private=0)
         AND (
             :keyword = ''
             OR board_title LIKE :search_keyword
         )
-        ORDER BY board_code
+        ORDER BY board_created_at desc
         LIMIT :page_start, :page_size
         '''
     )
@@ -292,6 +293,15 @@ def board_free(
         url='/board/free',
         status_code=303
     )
+    
+# ==========================================
+# 글삭제: 내가 쓴 글에 대해서 삭제한다
+# ==========================================    
+
+@router.post('/board/cut')
+def board_free_cut():
+    pass
+
     
 # ==========================================
 # 글쓰기 수정은 작성자만 수정할 수있음
