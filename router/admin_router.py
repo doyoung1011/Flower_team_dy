@@ -107,8 +107,8 @@ def admin_dashboard_index(
     tickets_pending = session.execute(sql_tickets_pending, {
         'tickets_page_view' : tickets_page_view
     }).mappings().fetchall()
-    tickets_pages = session.execute(sql_tickets_pending_cnt).mappings().fetchone()
-    tickets_page_count = tickets_pages['pendingCnt']
+
+    tickets_page_count = tickets_cnt['pendingCnt']
     tickets_total_page = int(tickets_page_count / 5)
 
     if tickets_page_count % 5 != 0:
@@ -395,20 +395,146 @@ def admin_members_detail(
         'user_code' : user_code
     }).mappings().fetchone()
 
-    print(member_detail)
-
-    print(member_detail['user_email'])
-
+    # print(member_detail)
+    # print(member_detail['user_email'])
     email = member_detail['user_email']
 
     email_id = email.split('@')[0]
     email_domain = email.split('@')[1]
-    print(email_id[3:])
-    print(email_domain)
+    # print(email_id[3:])
+    # print(len(email_id[3:]))
+    # print(email_domain)
+
+    id_masking = ''
+    for i in range(len(email_id[3:])) :
+        id_masking += '*'
+
+    # print(id_masking)
+
+    id_result = f'{email_id[:3]}{id_masking}@{email_domain}'
+    # print(id_result)
+
+    phone = member_detail['user_phone']
+    phone_1 = phone.split('-')[0]
+    phone_2 = phone.split('-')[1]
+    phone_3 = phone.split('-')[2]
+
+    print(phone_1, phone_2, phone_3)
+
+    phone_masking = ''
+    for i in range(len(phone_2)) :
+        phone_masking += '*'
+
+    phone_result = f'{phone_1}-{phone_masking}-{phone_3}'
+
+    sql_report_histoy = text('''
+        select * from user_status_history
+        where user_code = :user_code
+        order by history_created_at desc
+    ''')
+
+    report_history = session.execute(sql_report_histoy, {
+        'user_code' : user_code
+    }).mappings().fetchall()
 
     return templates.TemplateResponse(request, "pages/admin/members/detail.html",{
-        'member_detail' : member_detail
+        'member_detail' : member_detail,
+        'id_result' : id_result,
+        'phone_result' : phone_result,
+        'report_history' : report_history
     })
+
+@router.post('/admin/members/detail/status')
+async def admin_members_detail_status(
+    request: Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+
+    user_code = data.get('userCode')
+    reason = data.get('restrictionReason', '')
+    today = datetime.now()
+
+    sql_user_before = text('''
+        select * from users
+        where user_code = :user_code
+        for update
+    ''')
+
+    user = session.execute(sql_user_before, {
+        'user_code' : user_code
+    }).mappings().fetchone()
+
+    if user is None:
+        return {
+            'result' : 'fail',
+            'message' : '존재하지 않는 회원입니다.'
+        }
+
+    user_before = user['user_status']
+
+    if data.get('userState') == '정상':
+        user_after = 'ACTIVE'
+    elif data.get('userState') == '이용 제한':
+        user_after = 'SUSPENDED'
+    else:
+        return {
+            'result' : 'fail',
+            'message' : '잘못된 회원 상태입니다.'
+        }
+
+    if user_before == user_after:
+        return {
+            'result' : 'fail',
+            'message' : '현재 회원 상태와 동일합니다.'
+        }
+
+    if reason == None or reason.strip() == '':
+        return {
+            'result' : 'fail',
+            'message' : '상태 변경 사유를 입력해 주세요.'
+        }
+        
+    sql_user_update = text('''
+        update users
+        set user_status = :user_after
+        where user_code = :user_code
+    ''')
+
+    session.execute(sql_user_update, {
+        'user_after' : user_after,
+        'user_code' : user_code
+    })
+
+    sql_user_insert = text('''
+        insert into user_status_history
+            (user_code,
+            history_created_at,
+            history_status_before,
+            history_status_after,
+            history_reason)
+        values
+            (:user_code,
+            :today,
+            :user_before,
+            :user_after,
+            :reason)
+    ''')
+
+    session.execute(sql_user_insert, {
+        'user_code' : user_code,
+        'today' : today,
+        'user_before' : user_before,
+        'user_after' : user_after,
+        'reason' : reason
+    })
+
+    session.commit()
+
+    return {
+        'result' : 'success'
+    }
+
 
 @router.get("/admin/boards")
 def admin_boards_list(request: Request):
@@ -537,38 +663,3 @@ def admin_faq_detail_6(request: Request):
 def admin_support_pending_review(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/support/pending_review.html")
 
-@router.get("/admin/members/users/2")
-def admin_members_detail_2(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/members/detail_2.html")
-
-@router.get("/admin/members/users/3")
-def admin_members_detail_3(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/members/detail_3.html")
-
-@router.get("/admin/members/users/4")
-def admin_members_detail_4(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/members/detail_4.html")
-
-@router.get("/admin/members/users/5")
-def admin_members_detail_5(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/members/detail_5.html")
-
-@router.get("/admin/members/users/6")
-def admin_members_detail_6(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/members/detail_6.html")
-
-@router.get("/admin/members/users/7")
-def admin_members_detail_7(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/members/detail_7.html")
-
-@router.get("/admin/members/users/8")
-def admin_members_detail_8(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/members/detail_8.html")
-
-@router.get("/admin/members/users/9")
-def admin_members_detail_9(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/members/detail_9.html")
-
-@router.get("/admin/members/users/10")
-def admin_members_detail_10(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/members/detail_10.html")
