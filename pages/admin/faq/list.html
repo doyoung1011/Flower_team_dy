@@ -21,7 +21,8 @@
                 <input class="input" id="admin-faq-query" name="admin_faq_query" type="search"
                     placeholder="검색어를 입력해 주세요">
             </div>
-            <div class="field"><label for="admin-faq-sort">정렬</label><select class="select" id="admin-faq-sort"
+            <div class="field"><label for="admin-faq-sort">정렬</label>
+                <select class="select" id="admin-faq-sort"
                     name="admin-faq-sort">
                     <option>최신순</option>
                     <option>오래된 순</option>
@@ -45,14 +46,14 @@
                     {% for faq in faqs %}
                     <tr>
                         <td>
-                            <a class="table-link" href="/admin/faq/detail?faq_code={{ faq['faq_code'] }}">{{ faq['faq_title'] }}</a>
+                            <a class="table-link" href="/admin/faq/edit?faq_code={{ faq['faq_code'] }}">{{ faq['faq_title'] }}</a>
                         </td>
                         <td>
                             <div class="row faq-admin-actions"><a class="button button--small"
                                     href="/admin/faq/edit?faq_code={{ faq['faq_code'] }}">FAQ 수정</a>
                                     <button type="button"
                                     class="button button--small button--danger" data-action="delete-faq"
-                                    data-faq-id="faq-{{ faq['faq_code'] }}">FAQ 삭제
+                                    data-faq-id="{{ faq['faq_code'] }}">FAQ 삭제
                                 </button>
                             </div>
                         </td>
