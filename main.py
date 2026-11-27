@@ -33,6 +33,8 @@ async def login_check(request: Request, call_next):
         or path.startswith('/auth/')
         or path == '/css'
         or path.startswith('/css/')
+        or path == '/js'
+        or path.startswith('/js/')
         or path == '/assets'
         or path.startswith('/assets/')
         or path == '/favicon.ico'
