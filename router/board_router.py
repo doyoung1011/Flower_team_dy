@@ -649,6 +649,43 @@ def board_free_ADD(
         url=f'/board/free/detail/{board_code}',
         status_code=303
     )
+
+#신고 버튼
+
+@router.get('/board/report')
+def free_board_report(
+    request:Request,
+    board_code:int,
+    report_reason:str=Form(...),
+    session: Session = Depends(get_session)
+    
+): 
+    
+    # 사용자 검증
+    user_code=request.session.get('user_code')
+    
+    # 신고 대상 게시글 확인하기
+    
+    sql_chk=text(
+        '''
+        select board_code
+        from board_posts
+        where board_code=:board_code
+        
+        '''
+        
+    )
+    
+    report=session.exec(
+        sql_chk,
+        params={
+          'board_code':board_code  
+        }
+        
+    )
+    
+
+    
     
     
 
