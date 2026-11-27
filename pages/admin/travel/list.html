@@ -9,145 +9,105 @@
 {% block content %}
 <!-- 관리자 · 여행지 관리 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="travel">
-<div class="admin-page">
-<div class="page-title">
-<div>
-<h1>여행지 관리</h1>
-</div>
-</div>
-<div class="filter-bar admin-query-bar">
-<div class="field">
-<label for="admin-place-query">여행지 검색</label>
-<input class="input" id="admin-place-query" name="admin_place_query" type="search"  placeholder="검색어를 입력해 주세요" >
-</div>
-<div class="field">
-<label for="place-visibility">공개 상태</label>
-<select class="select" id="place-visibility" name="place_visibility">
-<option>전체</option>
-<option>공개</option>
-<option>비공개</option>
-</select>
-</div>
-<div class="field"><label for="admin-travel-sort">정렬</label><select class="select" id="admin-travel-sort" name="admin-travel-sort"><option>최신순</option><option>오래된 순</option></select></div>
-<button type="button" class="button button--primary" data-action="search">검색</button>
-<button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
-</div>
-<div class="form-actions">
-<a class="button button--primary" href="/admin/travel/write">여행지 등록</a>
-</div>
-<div class="table-scroll">
-<table>
-<caption class="visually-hidden">여행지명 · 지역 · 공개 상태 · 관리 목록 예시</caption>
-<thead>
-<tr>
-<th scope="col">여행지명</th>
-<th scope="col">지역</th>
-<th scope="col">공개 상태</th>
-<th scope="col">관리</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a class="table-link" href="/admin/travel/detail">강릉 안목해변</a>
-</td>
-<td>강원특별자치도 강릉시</td>
-<td>
-<span class="status ">공개</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/admin/travel/edit">여행지 수정</a>
-<button type="button" class="button button--small" data-action="place-visibility">공개 설정</button>
-</div>
-</td>
-</tr>
-<tr>
-<td>
-<a class="table-link" href="/admin/travel/detail">제주 사려니숲길</a>
-</td>
-<td>제주특별자치도 제주시</td>
-<td>
-<span class="status ">공개</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/admin/travel/edit">여행지 수정</a>
-<button type="button" class="button button--small" data-action="place-visibility">공개 설정</button>
-</div>
-</td>
-</tr>
-<tr>
-<td>
-<a class="table-link" href="/admin/travel/detail">속초 영랑호</a>
-</td>
-<td>강원특별자치도 속초시</td>
-<td>
-<span class="status ">공개</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/admin/travel/edit">여행지 수정</a>
-<button type="button" class="button button--small" data-action="place-visibility">공개 설정</button>
-</div>
-</td>
-</tr>
-<tr>
-<td>
-<a class="table-link" href="/admin/travel/detail">서울 북촌한옥마을</a>
-</td>
-<td>서울특별시 종로구</td>
-<td>
-<span class="status ">공개</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/admin/travel/edit">여행지 수정</a>
-<button type="button" class="button button--small" data-action="place-visibility">공개 설정</button>
-</div>
-</td>
-</tr>
-<tr>
-<td>
-<a class="table-link" href="/admin/travel/detail">설악산 국립공원</a>
-</td>
-<td>강원특별자치도 속초시</td>
-<td>
-<span class="status ">공개</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/admin/travel/edit">여행지 수정</a>
-<button type="button" class="button button--small" data-action="place-visibility">공개 설정</button>
-</div>
-</td>
-</tr>
-<tr>
-<td>
-<a class="table-link" href="/admin/travel/detail">부산 해운대해수욕장</a>
-</td>
-<td>부산광역시 해운대구</td>
-<td>
-<span class="status ">공개</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/admin/travel/edit">여행지 수정</a>
-<button type="button" class="button button--small" data-action="place-visibility">공개 설정</button>
-</div>
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-<nav class="pagination" aria-label="목록 페이지">
-<button type="button" >이전</button>
-<button type="button" aria-current="page">1</button>
-<button type="button" >2</button>
-<button type="button" >3</button>
-<button type="button" >다음</button>
-</nav>
-</div>
+    <div class="admin-page">
+        <div class="page-title">
+            <div>
+                <h1>여행지 관리</h1>
+            </div>
+        </div>
+        <div class="filter-bar admin-query-bar">
+            <div class="field">
+                <label for="admin-place-query">여행지 검색</label>
+                <input class="input" id="admin-place-query" name="admin_place_query" type="search"
+                    placeholder="검색어를 입력해 주세요">
+            </div>
+            <div class="field">
+                <label for="place-visibility">공개 상태</label>
+                <select class="select" id="place-visibility" name="place_visibility">
+                    <option>전체</option>
+                    <option>공개</option>
+                    <option>비공개</option>
+                </select>
+            </div>
+            <div class="field"><label for="admin-travel-sort">정렬</label><select class="select" id="admin-travel-sort"
+                    name="admin-travel-sort">
+                    <option>최신순</option>
+                    <option>오래된 순</option>
+                </select></div>
+            <button type="button" class="button button--primary" data-action="search">검색</button>
+            <button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
+        </div>
+        <div class="form-actions">
+            <a class="button button--primary" href="/admin/travel/write">여행지 등록</a>
+        </div>
+        <div class="table-scroll">
+            <table>
+                <caption class="visually-hidden">여행지명 · 지역 · 공개 상태 · 관리 목록 예시</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">여행지명</th>
+                        <th scope="col">지역</th>
+                        <th scope="col">공개 상태</th>
+                        <th scope="col">관리</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for place in travel_places %}
+                    <tr>
+                        <td>
+                            <a class="table-link" href="/admin/travel/detail?place_code={{ place['place_code'] }}">{{ place['place_title'] }}</a>
+                        </td>
+                        <td>{{ place['place_region'] }}</td>
+                        <td>
+                            {% if place['place_private'] == 0 %}
+                            <span class="status ">공개</span>
+                            {% elif place['place_private'] == 1 %}
+                            <span class="status ">비공개</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="form-actions">
+                                <a class="button button--small" href="/admin/travel/edit?place_code={{ place['place_code'] }}">여행지 수정</a>
+                                <button type="button" class="button button--small" data-action="place-visibility">공개
+                                    설정</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination" aria-label="목록 페이지">
+        {% if placesPage > 1 %}
+            <a href="/admin/travel?placesPage={{ placesPage - 1 }}&query={{ query | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
+                <button type="button">이전</button>
+            </a>
+        {% else %}
+            <button type="button" disabled>이전</button>
+        {% endif %}
+
+        {% for i in range(1, places_total_page + 1) %}
+            {% if i <= 2 or i >= places_total_page - 1 or (i >= placesPage - 2 and i <= placesPage + 2) %}
+                <a href="/admin/travel?placesPage={{ i }}&query={{ query | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
+                    <button type="button"
+                        {% if i == placesPage %}aria-current="page"{% endif %}>
+                        {{ i }}
+                    </button>
+                </a>
+            {% elif i == 3 or i == placesPage + 3 %}
+                <span>...</span>
+            {% endif %}
+        {% endfor %}
+
+        {% if placesPage < places_total_page %}
+            <a href="/admin/travel?placesPage={{ placesPage + 1 }}&query={{ query | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
+                <button type="button">다음</button>
+            </a>
+        {% else %}
+            <button type="button" disabled>다음</button>
+        {% endif %}
+        </nav>
+    </div>
 </div>
 <!-- 관리자 · 여행지 관리 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}

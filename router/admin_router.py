@@ -1070,8 +1070,76 @@ async def admin_faq_edit_done(
     }
 
 @router.get("/admin/travel")
-def admin_travel_list(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/travel/list.html")
+def admin_travel_list(
+    request: Request,
+    session: Session = Depends(get_session),
+    placesPage:int = 1):
+
+    query = request.query_params.get('query', '')
+    status = request.query_params.get('status', '전체')
+    sort = request.query_params.get('sort', '최신순')
+
+    if placesPage < 1:
+        placesPage = 1
+
+    places_page_view = (placesPage * 5) - 5
+
+    if status == '공개':
+        board_private = 0
+    elif status == '비공개':
+        board_private = 1
+    else:
+        board_private = -1
+
+    if sort == '오래된 순':
+        board_sort = 'asc'
+    else:
+        board_sort = 'desc'
+
+    sql_places = text(f'''
+        select * from travel_places
+        where (place_title like :query
+            or place_content like :query)
+        and (:board_private = -1 or place_private = :board_private)
+        order by place_code {board_sort}
+        limit :places_page_view, 5
+    ''')
+
+    places = session.execute(sql_places, {
+        'query': f'%{query}%',
+        'board_private': board_private,
+        'places_page_view': places_page_view
+    }).mappings().fetchall()
+
+    sql_places_cnt = text(f'''
+        select count(*) as placesCnt
+        from travel_places
+        where (place_title like :query
+            or place_content like :query)
+        and (:board_private = -1 or place_private = :board_private)
+        order by place_code {board_sort}
+    ''')
+
+    places_cnt = session.execute(sql_places_cnt, {
+        'query': f'%{query}%',
+        'board_private': board_private,
+        'places_page_view': places_page_view
+    }).mappings().fetchone()
+
+    places_page_cnt = places_cnt['placesCnt']
+    places_total_page = int(places_page_cnt / 5)
+
+    if places_page_cnt % 5 != 0:
+        places_total_page += 1
+
+    return templates.TemplateResponse(request, "pages/admin/travel/list.html",{
+        'travel_places' : places,
+        'query' : query,
+        'status' : status,
+        'sort' : sort,
+        'places_total_page' : places_total_page,
+        'placesPage' : placesPage
+    })
 
 @router.get("/admin/travel/detail")
 def admin_travel_detail(request: Request):
