@@ -42,6 +42,9 @@ window.onload = () => {
             // alert('하 십련... 비틱을 쳐하네');
             people.value = 2;
         }
+        if (companions.value == '혼자') {
+            people.value = 1;
+        }
     })
 
     analyBtn.addEventListener('click', () => {
@@ -99,20 +102,29 @@ window.onload = () => {
 
     async function data_send() {
         console.log("data_send 실행 성공");
+        const not_readOnly = document.querySelectorAll('input:not([readonly])');
+        const user_question = document.getElementById('natural-query');
+        let input_data = {};
+        for (let i = 0; i < not_readOnly.length; i++){
+            input_data[not_readOnly[i].name] = not_readOnly[i].value;
+        }
+        input_data[user_question.name] = user_question.value;
+        console.log(input_data);
         let response = await fetch('/planner/require/analy', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                start_area: `${start_area.value}`,
-                end_area: `${end_area.value}`,
-                start_date: `${start_date.value}`,
-                end_date: `${start_date.value}`,
-                people: `${people.value}`
+                // start_area: `${start_area.value}`,
+                // end_area: `${end_area.value}`,
+                // start_date: `${start_date.value}`,
+                // end_date: `${end_date.value}`,
+                // people: `${people.value}`
+                input_data
             })
 
-            
+
         })
 
         const data = await response.json();
