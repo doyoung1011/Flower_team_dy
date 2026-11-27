@@ -174,6 +174,7 @@ def signup(
             'message': '닉네임을 입력해주세요.'
         }
 
+    # 비밀번호 공백 검사
     if not user_pw:
         return {
             'success': False,
