@@ -897,8 +897,44 @@ async def admin_board_reports_status(
     }
 
 @router.get("/admin/faq")
-def admin_faq_list(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/faq/list.html")
+def admin_faq_list(
+    request: Request,
+    session: Session = Depends(get_session),
+    faqsPage: int = 1):
+
+    if faqsPage < 1:
+        faqsPage = 1
+
+    faqs_page_view = (faqsPage * 5) - 5
+
+    sql_faqs = text('''
+        select * 
+        from faq
+        limit :faqs_page_view, 5
+    ''')
+
+    faqs = session.execute(sql_faqs, {
+        'faqs_page_view' : faqs_page_view
+    }).mappings().fetchall()
+
+    sql_faqs_cnt = text('''
+        select count(*) as faqsCnt 
+        from faq
+    ''')
+
+    faqs_cnt = session.execute(sql_faqs_cnt).mappings().fetchone()
+
+    faqs_page_count = faqs_cnt['faqsCnt']
+    faqs_total_page = int(faqs_page_count / 5)
+
+    if faqs_page_count % 5 != 0:
+        faqs_total_page += 1
+
+    return templates.TemplateResponse(request, "pages/admin/faq/list.html", {
+        'faqs' : faqs,
+        'faqsPage' : faqsPage,
+        'faqs_total_page' : faqs_total_page,
+    })
 
 @router.get("/admin/faq/detail")
 def admin_faq_detail(request: Request):
