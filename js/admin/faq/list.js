@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch('/admin/faq/delete', {
                 method: 'POST',
                 headers : {
-                    'Contene-type' : 'application/json'
+                    'Content-type' : 'application/json'
                 },
                 body : JSON.stringify(data)
             }).then(function(response){
