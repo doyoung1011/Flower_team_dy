@@ -65,7 +65,7 @@
             </div>
             <div class="form-actions action-group-balanced action-group--3">
                 <a class="button" href="/admin/boards?tab=reports">신고 목록으로</a>
-                <a class="button" href="/admin/boards?tab=posts&postsPage=1&query={{ report_detail['board_title'] | urlencode }}&boardType=전체&status=전체&sort=최신순&board_code={{ report_detail['board_code'] }}">해당 게시글 관리로</a>
+                <a class="button button--danger" href="/admin/boards?tab=posts&postsPage=1&query={{ report_detail['board_title'] | urlencode }}&boardType=전체&status=전체&sort=최신순&board_code={{ report_detail['board_code'] }}">해당 게시글 관리로</a>
                 <input type="hidden" value="{{ report_detail['report_code'] }}" data-action="report-code">
                 <button type="button" class="button button--accent" data-action="ready-post">처리 전으로 변경</button>
                 <button type="button" class="button button--primary" data-action="done-post">처리 완료로 변경</button>
