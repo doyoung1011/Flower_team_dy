@@ -29,7 +29,8 @@
             </div>
             <!-- <p class="field-help">공개 설정은 개발 보류입니다.</p> -->
             <div class="form-actions">
-                <a class="button" href="/admin/faq">수정 취소</a>
+                <input type="hidden" value="{{ faq['faq_code'] }}" data-action="faq-code">
+                <a class="button" href="/admin/faq">FAQ 목록 이동</a>
                 <button type="button" class="button button--primary" data-action="save-faq">FAQ 수정 저장</button>
             </div>
         </section>

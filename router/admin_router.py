@@ -1039,6 +1039,36 @@ def admin_faq_edit(
         'faq' : faq
     })
 
+@router.post('/admin/faq/edit/done')
+async def admin_faq_edit_done(
+    request: Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+
+    faq_code = data.get('faqCode', '')
+    faq_title = data.get('faqTitle', '')
+    faq_answer = data.get('faqAnswer', '')
+
+    sql_update = text('''
+        update faq
+        set faq_title = :faq_title,
+            faq_content = :faq_answer
+        where faq_code = :faq_code
+    ''')
+
+    session.execute(sql_update, {
+        'faq_title' : faq_title,
+        'faq_answer' : faq_answer,
+        'faq_code' : faq_code
+    })
+
+    session.commit()
+
+    return {
+        'result' : 'success'
+    }
+
 @router.get("/admin/travel")
 def admin_travel_list(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/travel/list.html")
