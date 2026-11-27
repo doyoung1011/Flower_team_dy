@@ -17,14 +17,22 @@
         </div>
         <section class="content-card ">
             <h2>{{ report_detail['board_title'] }}</h2>
+            {% if report_detail['board_type'] == 'FREE' %}
+                {% set board_type = '자유게시판' %}
+            {% elif report_detail['board_type'] == 'REVIEW' %}
+                {% set board_type = '여행 후기' %}
+            {% elif report_detail['board_type'] == 'PLAN' %}
+                {% set board_type = '계획 공유' %}
+            {% endif %}
+
             {% if report_detail['board_private'] == 0%}
-            <p>작성자: {{ report_detail['user_nickname'] }} · {{ report_detail['board_type'] }} · 공개</p>
+            <p>작성자: {{ report_detail['user_nickname'] }} · {{ board_type }} · 공개</p>
             {% else %}
-            <p>작성자: {{ report_detail['user_nickname'] }} · {{ report_detail['board_type'] }} · 비공개</p>
+            <p>작성자: {{ report_detail['user_nickname'] }} · {{ board_type }} · 비공개</p>
             {% endif %}
             <p>{{ report_detail['board_content'] }}</p>
             <img class="detail-photo" src="/assets/images/travel/ocean.jpg" alt="첨부 이미지 예시" width="900" height="450">
-            <a class="button" href="/board/free/detail?board_code={{ report_detail['board_code'] }}">사용자 화면의 원문 보기</a>
+            <a class="button" href="/board/free/detail/{{ report_detail['board_code'] }}">사용자 화면의 원문 보기</a>
         </section>
         <section class="content-card ">
             <h2>신고 내역</h2>
@@ -56,9 +64,11 @@
                 </table>
             </div>
             <div class="form-actions action-group-balanced action-group--3">
-                <a class="button" href="/admin/boards">게시판 관리로</a>
-                <button type="button" class="button " data-action="hide-post">게시글 숨기기</button>
-                <button type="button" class="button button--danger" data-action="delete-post">게시글 삭제 처리</button>
+                <a class="button" href="/admin/boards?tab=reports">신고 목록으로</a>
+                <a class="button button--danger" href="/admin/boards?tab=posts&postsPage=1&query={{ report_detail['board_title'] | urlencode }}&boardType=전체&status=전체&sort=최신순&board_code={{ report_detail['board_code'] }}">해당 게시글 관리로</a>
+                <input type="hidden" value="{{ report_detail['report_code'] }}" data-action="report-code">
+                <button type="button" class="button button--accent" data-action="ready-post">처리 전으로 변경</button>
+                <button type="button" class="button button--primary" data-action="done-post">처리 완료로 변경</button>
             </div>
         </section>
     </div>

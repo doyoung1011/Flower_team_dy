@@ -93,12 +93,14 @@
                         <input id="managed-post-{{ post['board_code'] }}" type="checkbox" name="board_codes" value="{{ post['board_code'] }}">
                         <span class="visually-hidden">{{ post['board_title'] }} 선택</span></label>
                 </td>
-                <td><a class="table-link" href="/board/free/detail/{{ post['board_code'] }}">{{ post['board_title'] }}</a></td>
                 {% if post['board_type'] == 'FREE' %}
+                <td><a class="table-link" href="/board/free/detail/{{ post['board_code'] }}">{{ post['board_title'] }}</a></td>
                 <td>자유게시판</td>
                 {% elif post['board_type'] == 'REVIEW' %}
+                <td><a class="table-link" href="/board/review/detail/{{ post['board_code'] }}">{{ post['board_title'] }}</a></td>
                 <td>여행 후기</td>
                 {% elif post['board_type'] == 'PLAN' %}
+                <td><a class="table-link" href="/board/plan/detail/{{ post['board_code'] }}">{{ post['board_title'] }}</a></td>
                 <td>계획 공유</td>
                 {% endif %}
                 <td>{{ post['user_nickname'] }}</td>
@@ -108,7 +110,13 @@
                 {% elif post['board_private'] == 1 %}
                 <td><span class="status">비공개</span></td>
                 {% endif %}
+                {% if post['board_type'] == 'FREE' %}
                 <td><a class="button button--small" href="/board/free/detail/{{ post['board_code'] }}">게시글 원문 보기</a></td>
+                {% elif post['board_type'] == 'REVIEW' %}
+                <td><a class="button button--small" href="/board/review/detail/{{ post['board_code'] }}">게시글 원문 보기</a></td>
+                {% elif post['board_type'] == 'PLAN' %}
+                <td><a class="button button--small" href="/board/plan/detail/{{ post['board_code'] }}">게시글 원문 보기</a></td>
+                {% endif %}
             </tr>
             {% else %}
             <tr>
@@ -120,8 +128,14 @@
         </tbody>
     </table>
 </div>
-<div class="form-actions"><button type="button" class="button" data-action="hide-post">선택 게시글 숨기기</button><button
-        type="button" class="button button--danger" data-action="delete-post">선택 게시글 삭제 처리</button></div>
+<div class="form-actions">
+    <button type="button" class="button" data-action="hide-post">선택 게시글 숨기기</button>
+    <button type="button" class="button" data-action="unhide-post">선택 게시글 숨김해제</button>
+    <button type="button" class="button button--danger" data-action="delete-post">선택 게시글 삭제 처리</button>
+    <button type="button" class="button button--primary" data-action="back-post" hidden>
+        신고 게시글로 돌아가기
+    </button>
+</div>
 <nav class="pagination" aria-label="목록 페이지">
 
     {% if postsPage > 1 %}

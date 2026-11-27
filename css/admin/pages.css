@@ -27,3 +27,7 @@
 .table-scroll {
     overflow-x: auto;
 }
+
+[data-action="back-post"][hidden] {
+    display: none;
+}
