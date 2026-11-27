@@ -1,6 +1,6 @@
 """admin 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
 from pathlib import Path
-from fastapi import APIRouter, Request, Depends, Form
+from fastapi import APIRouter, Request, Depends, Form, UploadFile, File
 from fastapi.templating import Jinja2Templates
 
 from config import DATABASE_URL
@@ -9,6 +9,9 @@ from sqlmodel import create_engine, Session
 
 from datetime import date, timedelta, datetime
 from dateutil.relativedelta import relativedelta
+
+import shutil
+import uuid
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
@@ -1168,6 +1171,97 @@ def admin_travel_detail(
 def admin_travel_write(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/travel/write.html")
 
+@router.post('/admin/travel/add')
+async def admin_travel_add(
+    placeTitle: str = Form(),
+    placeRegion: str = Form(),
+    placeContentType: int = Form(),
+    placePublic: int = Form(),
+    placeAddr: str = Form(''),
+    placeLongitude: float = Form(None),
+    placeLatitude: float = Form(None),
+    placeIntro: str = Form(''),
+    placeInfo: str = Form(''),
+    placeFile: UploadFile = File(None),
+    session: Session = Depends(get_session)
+):
+
+    # 필수 입력값 검증
+    if placeTitle.strip() == '' or placeRegion.strip() == '':
+        return {
+            'result' : 'fail',
+            'msg' : '여행지명과 지역을 입력해주세요.'
+        }
+
+    # 이미지 저장 경로 설정
+    BASE_DIR = Path(__file__).resolve().parent.parent
+
+    UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+    place_image = None
+
+    # 이미지 첨부 시 파일 저장
+    if placeFile != None:
+
+        FILENAME_ORIG = Path(placeFile.filename).name
+        FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
+
+        TARGET_PATH = UPLOAD_DIR / FILENAME_SAFE
+
+        with TARGET_PATH.open('wb') as buffer:
+            shutil.copyfileobj(placeFile.file, buffer)
+
+        place_image = f'/assets/uploads/{FILENAME_SAFE}'
+
+    # 여행지 정보 등록
+    sql_place_add = text('''
+        insert into travel_places (
+            place_region,
+            place_title,
+            place_content,
+            place_image,
+            place_longitude,
+            place_latitude,
+            place_info,
+            place_content_type_id,
+            place_private,
+            place_address
+        )
+        values (
+            :place_region,
+            :place_title,
+            :place_content,
+            :place_image,
+            :place_longitude,
+            :place_latitude,
+            :place_info,
+            :place_content_type_id,
+            :place_private,
+            :place_address
+        )
+    ''')
+
+    session.execute(sql_place_add, {
+        'place_region' : placeRegion,
+        'place_title' : placeTitle,
+        'place_content' : placeIntro,
+        'place_image' : place_image,
+        'place_longitude' : placeLongitude,
+        'place_latitude' : placeLatitude,
+        'place_info' : placeInfo,
+        'place_content_type_id' : placeContentType,
+        'place_private' : placePublic,
+        'place_address' : placeAddr
+    })
+
+    session.commit()
+
+    return {
+        'result' : 'success',
+        'msg' : '여행지 등록이 완료되었습니다.'
+    }
+
 @router.get("/admin/travel/edit")
 def admin_travel_edit(
     request: Request,
@@ -1188,6 +1282,112 @@ def admin_travel_edit(
     return templates.TemplateResponse(request, "pages/admin/travel/edit.html", {
         'travel' : travel
     })
+
+@router.post('/admin/travel/edit/done')
+async def admin_travel_edit_done(
+    placeCode: int = Form(),
+    placeTitle: str = Form(),
+    placeRegion: str = Form(),
+    placeContentType: int = Form(),
+    placePublic: int = Form(),
+    placeAddr: str = Form(''),
+    placeLongitude: float = Form(None),
+    placeLatitude: float = Form(None),
+    placeIntro: str = Form(''),
+    placeInfo: str = Form(''),
+    placeFile: UploadFile = File(None),
+    imageDelete: int = Form(0),
+    session: Session = Depends(get_session)
+):
+
+    # 1. 기존 여행지 조회
+    sql_travel = text('''
+        select *
+        from travel_places
+        where place_code = :place_code
+    ''')
+
+    travel = session.execute(sql_travel, {
+        'place_code' : placeCode
+    }).mappings().fetchone()
+
+    if travel == None:
+        return {
+            'result' : 'fail',
+            'msg' : '존재하지 않는 여행지입니다.'
+        }
+
+    # 필수 입력값 확인
+    if placeTitle.strip() == '' or placeRegion.strip() == '':
+        return {
+            'result' : 'fail',
+            'msg' : '여행지명과 지역을 입력해주세요.'
+        }
+
+    # 2. 이미지 저장 경로 설정
+    BASE_DIR = Path(__file__).resolve().parent.parent
+
+    UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+    # 3. 기존 이미지 경로 가져오기
+    place_image = travel['place_image']
+
+    # 4. 새로운 이미지가 첨부된 경우
+    if placeFile != None:
+
+        FILENAME_ORIG = Path(placeFile.filename).name
+        FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
+
+        TARGET_PATH = UPLOAD_DIR / FILENAME_SAFE
+
+        with TARGET_PATH.open('wb') as buffer:
+            shutil.copyfileobj(placeFile.file, buffer)
+
+        place_image = f'/assets/uploads/{FILENAME_SAFE}'
+
+    # 5. 기존 이미지 삭제 버튼을 누른 경우
+    elif imageDelete == 1:
+
+        place_image = None
+
+    # 6. 여행지 정보 수정
+    sql_place_edit = text('''
+        update travel_places
+        set
+            place_region = :place_region,
+            place_title = :place_title,
+            place_content = :place_content,
+            place_image = :place_image,
+            place_longitude = :place_longitude,
+            place_latitude = :place_latitude,
+            place_info = :place_info,
+            place_content_type_id = :place_content_type_id,
+            place_private = :place_private,
+            place_address = :place_address
+        where place_code = :place_code
+    ''')
+
+    session.execute(sql_place_edit, {
+        'place_region' : placeRegion,
+        'place_title' : placeTitle,
+        'place_content' : placeIntro,
+        'place_image' : place_image,
+        'place_longitude' : placeLongitude,
+        'place_latitude' : placeLatitude,
+        'place_info' : placeInfo,
+        'place_content_type_id' : placeContentType,
+        'place_private' : placePublic,
+        'place_address' : placeAddr,
+        'place_code' : placeCode
+    })
+
+    session.commit()
+
+    return {
+        'result' : 'success',
+        'msg' : '여행지 수정이 완료되었습니다.'
+    }
 
 @router.post('/admin/travel/edit/private')
 async def admin_travel_edit_private(

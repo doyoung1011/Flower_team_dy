@@ -27,6 +27,10 @@ app.mount("/assets", StaticFiles(directory=BASE_DIR / "assets"), name="assets")
 async def login_check(request: Request, call_next):
     path = request.url.path
 
+    if request.session.get('isLogin') is True:
+        if (path == '/auth' or path.startswith('/auth/')) and path != '/auth/logout':
+            return RedirectResponse(url='/', status_code=303)
+
     public_path = (
         path == '/'
         or path == '/auth'

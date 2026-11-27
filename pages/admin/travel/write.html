@@ -9,77 +9,97 @@
 {% block content %}
 <!-- 관리자 여행지 등록 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="travel">
-<div class="admin-page">
-<div class="page-title">
-<div>
-<h1>여행지 등록</h1>
-</div>
-</div>
-<section class="content-card ">
-<h2>여행지 정보</h2>
-<div class="form-grid">
-<div class="field">
-<label for="place-title">여행지명</label>
-<input class="input" id="place-title" name="place_title" type="text"   >
-</div>
-<div class="field">
-<label for="place-region">지역</label>
-<input class="input" id="place-region" name="place_region" type="text"   >
-</div>
-<div class="field">
-<label for="place-address">주소</label>
-<input class="input" id="place-address" name="place_address" type="text"   >
-</div>
-<div class="field">
-<label for="place-contenttype">콘텐츠 유형</label>
-<select class="select" id="place-contenttype" name="place_contenttype">
-<option>관광지 · 12</option>
-<option>문화시설 · 14</option>
-<option>숙박 · 32</option>
-<option>음식점 · 39</option>
-</select>
-</div>
-<div class="field">
-<label for="place-longitude">경도</label>
-<input class="input" id="place-longitude" name="place_longitude" type="number"  placeholder="미확인" step="any">
-</div>
-<div class="field">
-<label for="place-latitude">위도</label>
-<input class="input" id="place-latitude" name="place_latitude" type="number"  placeholder="미확인" step="any">
-</div>
-</div>
-<div class="field">
-<label for="place-intro">여행지 소개</label>
-<textarea class="textarea" id="place-intro" name="place_intro" rows="5" placeholder="">
-</textarea>
-</div>
-<div class="field">
-<label for="place-info">이용 정보</label>
-<textarea class="textarea" id="place-info" name="place_info" rows="5" placeholder="">
-</textarea>
-</div>
-<div class="field">
-<label for="place-image">첨부파일</label>
-<input class="input" type="file" id="place-image" name="place-image" multiple>
-<p class="field-help">첨부 실패 시 제목과 본문을 유지하는 UI입니다. 실제 업로드는 연결하지 않았습니다.</p>
-<div class="attachment-row">
-<span>여행_메모.pdf · 예시</span>
-<button type="button" class="button button--small" data-action="remove-attachment">첨부파일 삭제</button>
-</div>
-</div>
-<div class="field">
-<label for="admin-place-public">공개 여부</label>
-<select class="select" id="admin-place-public" name="admin_place_public">
-<option>공개</option>
-<option>비공개</option>
-</select>
-</div>
-<div class="form-actions">
-<a class="button" href="/admin/travel">등록 취소</a>
-<button type="button" class="button button--primary" data-action="save-place">여행지 등록 완료</button>
-</div>
-</section>
-</div>
+    <div class="admin-page">
+        <div class="page-title">
+            <div>
+                <h1>여행지 등록</h1>
+            </div>
+        </div>
+        <section class="content-card ">
+            <h2>여행지 정보</h2>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="place-title">여행지명</label>
+                    <input class="input" id="place-title" name="place_title" type="text">
+                </div>
+                <div class="field">
+                    <label for="place-region">지역</label>
+                    <input class="input" id="place-region" name="place_region" type="text">
+                </div>
+                <div class="field">
+                    <label for="place-address">주소</label>
+                    <input class="input" id="place-address" name="place_address" type="text">
+                </div>
+                <div class="field">
+                    <label for="place-contenttype">콘텐츠 유형</label>
+                    <select class="select" id="place-contenttype">
+                        <option value="12">관광지 · 12</option>
+                        <option value="14">문화시설 · 14</option>
+                        <option value="15">축제공연행사 · 15</option>
+                        <option value="25">여행코스 · 25</option>
+                        <option value="28">레포츠 · 28</option>
+                        <option value="32">숙박 · 32</option>
+                        <option value="38">쇼핑 · 38</option>
+                        <option value="39">음식점 · 39</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="place-longitude">경도</label>
+                    <input class="input" id="place-longitude" name="place_longitude" type="number" placeholder="미확인"
+                        step="any">
+                </div>
+                <div class="field">
+                    <label for="place-latitude">위도</label>
+                    <input class="input" id="place-latitude" name="place_latitude" type="number" placeholder="미확인"
+                        step="any">
+                </div>
+            </div>
+            <div class="field">
+                <label for="place-intro">여행지 소개</label>
+                <textarea class="textarea" id="place-intro" name="place_intro" rows="5" placeholder=""></textarea>
+            </div>
+            <div class="field">
+                <label for="place-info">이용 정보</label>
+                <textarea class="textarea" id="place-info" name="place_info" rows="5" placeholder=""></textarea>
+            </div>
+            <div class="field">
+                <label for="place-image">여행지 이미지</label>
+
+                <input class="input"
+                    type="file"
+                    id="place-image"
+                    name="place-image"
+                    accept="image/*">
+
+                <div class="attachment-row" id="image-preview-area" hidden>
+
+                    <img id="image-preview"
+                        alt="선택한 이미지 미리보기"
+                        width="150">
+
+                    <span id="image-name"></span>
+
+                    <button type="button"
+                        class="button button--small"
+                        data-action="remove-attachment">
+                        이미지 삭제
+                    </button>
+
+                </div>
+            </div>
+            <div class="field">
+                <label for="admin-place-public">공개 여부</label>
+                <select class="select" id="admin-place-public">
+                    <option value="0">공개</option>
+                    <option value="1">비공개</option>
+                </select>
+            </div>
+            <div class="form-actions">
+                <a class="button" href="/admin/travel">등록 취소</a>
+                <button type="button" class="button button--primary" data-action="save-place">여행지 등록 완료</button>
+            </div>
+        </section>
+    </div>
 </div>
 <!-- 관리자 여행지 등록 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
