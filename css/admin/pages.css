@@ -31,3 +31,7 @@
 [data-action="back-post"][hidden] {
     display: none;
 }
+
+#image-preview-area[hidden] {
+    display: none;
+}
