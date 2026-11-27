@@ -20,45 +20,45 @@
             <div class="form-grid">
                 <div class="field">
                     <label for="place-title">여행지명</label>
-                    <input class="input" id="place-title" name="place_title" type="text" value="강릉 안목해변">
+                    <input class="input" id="place-title" name="place_title" type="text" value="{{ travel['place_title'] }}">
                 </div>
                 <div class="field">
                     <label for="place-region">지역</label>
-                    <input class="input" id="place-region" name="place_region" type="text" value="강원특별자치도 강릉시">
+                    <input class="input" id="place-region" name="place_region" type="text" value="{{ travel['place_region'] }}">
                 </div>
                 <div class="field">
                     <label for="place-address">주소</label>
                     <input class="input" id="place-address" name="place_address" type="text"
-                        value="강원특별자치도 강릉시 창해로14번길 일대">
+                        value="{{ place_address }}">
                 </div>
                 <div class="field">
                     <label for="place-contenttype">콘텐츠 유형</label>
                     <select class="select" id="place-contenttype" name="place_contenttype">
-                        <option>관광지 · 12</option>
-                        <option>문화시설 · 14</option>
-                        <option>숙박 · 32</option>
-                        <option>음식점 · 39</option>
+                        <option {% if travel['place_content_type_id'] == 12 %}selected{% endif %}>관광지 · 12</option>
+                        <option {% if travel['place_content_type_id'] == 14 %}selected{% endif %}>문화시설 · 14</option>
+                        <option {% if travel['place_content_type_id'] == 32 %}selected{% endif %}>숙박 · 32</option>
+                        <option {% if travel['place_content_type_id'] == 39 %}selected{% endif %}>음식점 · 39</option>
                     </select>
                 </div>
                 <div class="field">
                     <label for="place-longitude">경도</label>
                     <input class="input" id="place-longitude" name="place_longitude" type="number" placeholder="미확인"
-                        step="any">
+                        step="any" value="{{ travel['place_longitude'] }}">
                 </div>
                 <div class="field">
                     <label for="place-latitude">위도</label>
                     <input class="input" id="place-latitude" name="place_latitude" type="number" placeholder="미확인"
-                        step="any">
+                        step="any" value="{{ travel['place_latitude'] }}">
                 </div>
             </div>
             <div class="field">
                 <label for="place-intro">여행지 소개</label>
                 <textarea class="textarea" id="place-intro" name="place_intro" rows="5"
-                    placeholder="">바다와 커피거리를 따라 산책을 즐길 수 있는 여행지입니다.</textarea>
+                    placeholder="">{{ travel['place_content'] }}</textarea>
             </div>
             <div class="field">
                 <label for="place-info">이용 정보</label>
-                <textarea class="textarea" id="place-info" name="place_info" rows="5" placeholder=""></textarea>
+                <textarea class="textarea" id="place-info" name="place_info" rows="5" placeholder="">{{ travel['place_info'] }}</textarea>
             </div>
             <div class="field">
                 <label for="place-image">첨부파일</label>
