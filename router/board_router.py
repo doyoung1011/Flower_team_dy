@@ -137,7 +137,7 @@ def board_free_list(
 
 
 # 대댓글은 추후에 하고 상세 게시글 조회까지만 할 수있도록 코딩진행
-# 현재는 보드 코드를 인자로 넘기지 않아서 에러가 발생하는 상태라는거임
+
 @router.get("/board/free/detail/{board_code}")
 def board_free_detail(
     request: Request,
@@ -174,17 +174,77 @@ def board_free_detail(
     
     print(board)
     
-    #  조회수 증가
     
+    
+    # 댓글 및 대댓글 재귀조회
+    
+    reple_sql=text('''
+                   
+        with recursive comment_recu AS(
+            select 
+                bc.board_comment_code,
+                bc.board_comment_content,
+                bc.board_parent_comment_code,	
+                bc.user_code,
+                u.user_nickname,
+                bc.board_code,
+                1 as level,
+                cast(bc.board_comment_code as char(1000)) as sort_key
+                
+            from board_comments bc 
+            join users u  using(user_code )
+            where (bc.board_parent_comment_code is null) 
+            AND bc.board_code=:board_code
+            
+            union all
+            select 
+                
+                bc.board_comment_code,
+                bc.board_comment_content,
+                bc.board_parent_comment_code,
+                
+                bc.user_code,
+                u.user_nickname,
+                bc.board_code,
+                
+                cr.level +1 as level,
+                
+                concat(
+                cr.sort_key,
+                '-',
+                bc.board_comment_code
+                ) as sort_key
+                
+                from board_comments bc
+                join comment_recu cr
+                on bc.board_parent_comment_code=cr.board_comment_code
+                join users u 
+                on bc.user_code =u.user_code 
+            )
+
+            select * 
+            from comment_recu
+            order  by sort_key;           
+                            
+                    
+    ''')
+    
+    reple_list=session.execute(
+        reple_sql,
+        {'board_code':board_code}
+    ).mappings().fetchall()
+    
+    #  조회수 증가
+        
     view_count_up=text(
-        '''
-        update board_posts
-        set board_view_count=board_view_count+1
-        where board_code=:board_code
-        
-        '''
-        
-    )
+            '''
+            update board_posts
+            set board_view_count=board_view_count+1
+            where board_code=:board_code
+            
+            '''
+            
+        )
     
     session.exec(
         view_count_up,
@@ -192,12 +252,13 @@ def board_free_detail(
     )
     session.commit()
     
+    # 대댓글 목록도 담아서 보여줘야함
     return templates.TemplateResponse(
         request=request,
         context={
             'board':board,
-            # 'user_code':request.session.get('user_code'),
-            # 'user_nickname':request.session.get('user_nickname'),
+            'reple_list':reple_list
+         
             
             }, 
         name="pages/board/free/detail.html"
@@ -222,6 +283,83 @@ def board_free_write(request: Request):
                
             }
                     )
+    
+    
+# ==========================================
+# 댓글 및 대댓글 등록
+# ==========================================
+
+@router.post('/free/{board_code}')
+def board_free_add(
+   request: Request,
+   board_code:int,
+   board_comment_content:str=Form(),
+   board_parent_comment_code:int | None = Form(None),
+   session: Session = Depends(get_session)
+):
+    
+    user_code=request.session.get('user_code')
+    
+    # 대댓글인 경우 부모댓글 확인 절차
+    
+    if board_parent_comment_code is not None:
+        parent_comment_code=text('''
+        
+        select board_comment_code
+        from board_comments
+        where board_comment_code=:board_comment_code
+        and board_code=:board_code 
+        ''')
+    # 해당 게시물에 대한 댓글인지 확인한다.
+    
+        parent=session.exec(
+        parent_comment_code,
+        params={
+            'board_comment_code':board_parent_comment_code,
+            'board_code':board_code
+            
+        }
+        
+        )
+    
+        if not parent:
+            print('에러에러에러에러 코딩코딩코딩코딩')
+        
+    sql=text('''
+             
+        insert into board_comments(
+            board_comment_content,
+            board_parent_comment_code,
+            board_code,
+            user_code
+        )
+        VALUES(
+        :board_comment_content,
+        :board_parent_comment_code,
+        :board_code,
+        :user_code 
+        )          
+             ''') 
+    
+    session.exec(
+        sql,
+        params={
+        'board_comment_content':board_comment_content,
+        'board_parent_comment_code':board_parent_comment_code,
+        'board_code':board_code,
+        'user_code':user_code    
+        }
+    )
+    
+    session.commit()
+    # 댓글 등록후 다시 해당게시글로 이동
+    return RedirectResponse(
+        url=f'/board/free/detail/{board_code}',
+        status_code=303
+    )   
+    
+    
+    
 # ==========================================
 # 게시글 등록하기(첨부 파일은 나중에 )
 # ==========================================    
@@ -351,6 +489,13 @@ def board_free_edit(
     return templates.TemplateResponse(
         request=request, 
         name="pages/board/free/edit.html")
+    
+# ==========================================
+# 댓글 및 대댓글 등록
+# ==========================================    
+@router.post('/free/{board_code}')
+def comment():
+    pass    
 
 @router.get("/board/reviews")
 def board_review_list(request: Request):
