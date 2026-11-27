@@ -2,7 +2,7 @@
 from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.templating import Jinja2Templates
-from fastapi import Depends
+from fastapi import Depends,UploadFile,File
 from sqlmodel import Session
 from config import DATABASE_URL
 from sqlalchemy import text
@@ -20,36 +20,6 @@ def get_session():
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
 templates = Jinja2Templates(directory=str(BASE_DIR))
-
-
-# ==========================================
-# 자유 게시판 목록
-# ==========================================
-
-# 데이터베이스에 있는 걸 불러와서 띄우는 것 까지 수행하기.
-# board_post에서 board_type이 FREE라고 적혀있어야 자유 게시판
-# @router.get("/board/free")
-# def board_free(
-#     request:Request,
-#     session: Session = Depends(get_session)
-# ):
-#     sql = text('''
-#         select * from board_posts as bp
-#         join users as u
-#         on bp.user_code = u.user_code
-#         where bp.board_type="FREE"           
-#     ''')
-    
-#     posts = session.execute(sql).mappings().fetchall()
-    
-#     print(posts)
-
-#     return templates.TemplateResponse(request,
-#         "pages/board/free/list.html",
-#         {
-#             'posts' : posts
-#         }
-#         )
 
 @router.get("/board/free")
 def board_free_list(
@@ -71,8 +41,8 @@ def board_free_list(
     page_start = (page - 1) * page_size
 
     # 데이터베이스에서 게시물 목록을 조회함
-    # 자유게시판인 것만 조회함
-
+    # 자유게시판인 것만 조회함(키워드 검색도 가능)
+    
     sql_board_free = text(
         '''
         SELECT *
@@ -258,11 +228,13 @@ def board_free_detail(
         context={
             'board':board,
             'reple_list':reple_list
-         
-            
             }, 
         name="pages/board/free/detail.html"
         )
+
+# ==========================================
+# 게시글 신고 라우팅
+# ==========================================
 
 @router.get("/board/report")
 def board_report(request: Request):
@@ -357,8 +329,7 @@ def board_free_add(
         url=f'/board/free/detail/{board_code}',
         status_code=303
     )   
-    
-    
+      
     
 # ==========================================
 # 게시글 등록하기(첨부 파일은 나중에 )
@@ -432,14 +403,54 @@ def board_free(
     
 #게시글 삭제: 내가 쓴 게시글에 한하여 삭제한다.    
     
+
 @router.post('/free/{board_code}/delete')
 def board_cut(
     request: Request,
     board_code: int,
     session: Session = Depends(get_session)
 ):
+    # 세션에서 user_code를 가져옴
     user_code = request.session.get('user_code')
 
+    # 댓글 삭제하기
+    try:
+        sql_cut_reple = text(
+            '''
+            DELETE FROM board_comments
+            WHERE board_code = :board_code
+            AND NOT EXISTS  (
+                SELECT 1
+                FROM (
+                    SELECT board_parent_comment_code
+                    FROM board_comments
+                    WHERE board_parent_comment_code IS NOT NULL
+                ) AS bpc
+                WHERE bpc.board_parent_comment_code =
+                    board_comments.board_comment_code
+            )
+            '''
+        )
+
+        while True:
+            result = session.exec(
+                sql_cut_reple,
+                params={
+                  'board_code':board_code  
+                }
+
+            )
+            
+            # 삭제할 댓글이 없으면 종료함
+            
+            if result.rowcount==0:
+                break
+
+        
+    except Exception as e:
+        print(e,"에러발생")
+
+    # 게시글을 삭제하는 부분
     sql_cut = text('''
         DELETE FROM board_posts
         WHERE board_code = :board_code
@@ -464,23 +475,31 @@ def board_cut(
 
     session.commit()
     print('삭제 성공!')
-# 삭제하고나서 게시판목록으로 이동함
+
+    # 삭제하고 나서 게시판 목록으로 이동함
     return RedirectResponse(
         url='/board/free',
         status_code=303
     )
+    
+# print('삭제되었스빈다')
+
+
+# 죄다 임시저장이 있으므로 임시저장하는 곳도 생각해서 코딩하기
 # ==========================================
-# 글쓰기 수정은 작성자만 수정할 수있음
+# 해당 게시글에 대한 수정하기
 # ==========================================
-@router.get("/board/free/edit")
+@router.get("/board/free/edit/{board_code}")
 def board_free_edit(
     request: Request,
     board_code:int,
-    session: Session = Depends(get_session)
     ):
+    
+    print('접속했니?')
     
     user_code=request.session.get('user_code')
     
+    #만약에 아니면 튕겨내기
     if not user_code:
         return RedirectResponse(
             url='/board/free'
@@ -488,14 +507,108 @@ def board_free_edit(
     
     return templates.TemplateResponse(
         request=request, 
-        name="pages/board/free/edit.html")
-    
+        name="pages/board/free/edit.html",
+        context={
+            'board_code':board_code
+        })
+
 # ==========================================
-# 댓글 및 대댓글 등록
-# ==========================================    
-@router.post('/free/{board_code}')
-def comment():
-    pass    
+# 글 수정 등록하기
+# ==========================================
+@router.post("/board/free/edit/{board_code}")
+def board_free_ADD(
+    request: Request,
+    board_title:str = Form(),
+    board_content:str = Form(),
+    board_private:int=Form(),
+    board_file_code: list[UploadFile] = File(default=[]),
+    session: Session = Depends(get_session)
+
+    ):
+    user_code=request.session.get('user_code')
+        
+        #만약에 아니면 튕겨내기
+    if not user_code:
+            return RedirectResponse(
+                url='/board/free'
+            )
+            
+    #해당 글의 제목과 내용을 확인한다
+    
+    if not board_title.strip() or not board_content.strip():
+        return{
+            'error':'에러가 발생했습니다'
+        }
+        
+    # 수정할 게시글 조회하기
+    # 
+    
+    sql_chk=text(
+        '''
+        select 
+         board_code,
+         board_content,
+         board_title,
+         
+         
+        '''
+        )    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 @router.get("/board/reviews")
 def board_review_list(request: Request):
