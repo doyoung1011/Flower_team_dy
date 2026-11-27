@@ -26,6 +26,9 @@ templates = Jinja2Templates(directory=str(BASE_DIR))
 def planner_input(request: Request):
     return templates.TemplateResponse(request=request, name="pages/planner/input.html")
 
+@router.post("/planner/require/analy")
+def planner_require_analy(request: Request):
+    return
 
 @router.get("/planner/result")
 def planner_result(request: Request):
