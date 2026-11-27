@@ -108,7 +108,7 @@
                 {% if post['board_private'] == 0 %}
                 <td><span class="status">공개</span></td>
                 {% elif post['board_private'] == 1 %}
-                <td><span class="status">비공개</span></td>
+                <td><span class="status status--neutral">비공개</span></td>
                 {% endif %}
                 {% if post['board_type'] == 'FREE' %}
                 <td><a class="button button--small" href="/board/free/detail/{{ post['board_code'] }}">게시글 원문 보기</a></td>

@@ -1142,8 +1142,27 @@ def admin_travel_list(
     })
 
 @router.get("/admin/travel/detail")
-def admin_travel_detail(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/travel/detail.html")
+def admin_travel_detail(
+    request: Request,
+    place_code: int,
+    session: Session = Depends(get_session)
+    ):
+
+    print('place_code: int : ', place_code)
+
+    sql_travel_detail = text('''
+        select * 
+        from travel_places
+        where place_code = :place_code
+    ''')
+
+    travel_detail = session.execute(sql_travel_detail, {
+        'place_code' : place_code
+    }).mappings().fetchone()
+
+    return templates.TemplateResponse(request, "pages/admin/travel/detail.html", {
+        'travel_detail' : travel_detail
+    })
 
 @router.get("/admin/travel/write")
 def admin_travel_write(request: Request):
@@ -1151,7 +1170,60 @@ def admin_travel_write(request: Request):
 
 @router.get("/admin/travel/edit")
 def admin_travel_edit(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/travel/edit.html")
+    return templates.TemplateResponse(request, "pages/admin/travel/edit.html")
+
+@router.post('/admin/travel/edit/private')
+async def admin_travel_edit_private(
+    request:Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+
+    place_code = data.get('placeCode', '')
+
+    sql_edit = text('''
+        select * from travel_places
+        where place_code = :place_code
+    ''')
+
+    edit = session.execute(sql_edit, {
+        'place_code' : place_code
+    }).mappings().fetchone()
+
+    if edit['place_private'] == 0 :
+        sql_private_update = text('''
+            update travel_places
+            set place_private = 1
+            where place_code = :place_code
+        ''')
+
+        session.execute(sql_private_update, {
+            'place_code' : place_code
+        })
+
+        session.commit()
+
+        return {
+            'result' : 'success',
+            'msg' : '비공개로 변경이 완료되었습니다.'
+        }
+    else :
+        sql_private_update = text('''
+            update travel_places
+            set place_private = 0
+            where place_code = :place_code
+        ''')
+
+        session.execute(sql_private_update, {
+            'place_code' : place_code
+        })
+
+        session.commit()
+
+        return {
+            'result' : 'success',
+            'msg' : '공개로 변경이 완료되었습니다.'
+        }
 
 @router.get("/admin/llm")
 def admin_llm_list(request: Request):

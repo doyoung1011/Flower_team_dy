@@ -9,32 +9,67 @@
 {% block content %}
 <!-- 관리자 여행지 상세 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="travel">
-<div class="admin-page">
-<div class="page-title">
-<div>
-<h1>여행지 상세</h1>
-</div>
-</div>
-<section class="content-card ">
-<h2>강릉 안목해변</h2>
-<img class="detail-photo" src="/assets/images/travel/coast.jpg" alt="안목해변 분위기 이미지" width="900" height="450">
-<dl class="info-list">
-<dt>주소</dt>
-<dd>강원특별자치도 강릉시 창해로14번길 일대</dd>
-<dt>관광지 유형</dt>
-<dd>관광지 · 12</dd>
-<dt>공개 여부</dt>
-<dd>공개</dd>
-<dt>출처</dt>
-<dd>화면 예시</dd>
-</dl>
-<div class="form-actions action-group-balanced action-group--3">
-<a class="button" href="/admin/travel">여행지 목록으로</a>
-<a class="button button--primary" href="/admin/travel/edit">여행지 정보 수정</a>
-<button type="button" class="button " data-action="place-visibility">여행지 공개·비공개 변경</button>
-</div>
-</section>
-</div>
+    <div class="admin-page">
+        <div class="page-title">
+            <div>
+                <h1>여행지 상세</h1>
+            </div>
+        </div>
+        <section class="content-card ">
+            <h2>{{ travel_detail['place_title'] }}</h2>
+            {% if travel_detail['place_image'] %}
+            <img class="detail-photo" src="{{ travel_detail['place_image'] }}"
+                alt="{{ travel_detail['place_title'] }} 이미지" width="900" height="450">
+            {% else %}
+            <div class="empty-state">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="5" y="6" width="14" height="15" rx="2"></rect>
+                    <path d="M9 6V3h6v3M9 10v7m6-7v7"></path>
+                </svg>
+                <h3>등록된 이미지가 없습니다.</h3>
+                <p>여행지 관리에서 이미지를 등록해주세요.</p>
+            </div>
+
+            {% endif %}
+            <dl class="info-list">
+                <dt>주소</dt>
+                <dd>{{ travel_detail['place_region'] }}</dd>
+                <dt>관광지 유형</dt>
+                {% if travel_detail['place_content_type_id'] == 12 %}
+                <dd>관광지 · {{ travel_detail['place_content_type_id'] }}</dd>
+                {% elif travel_detail['place_content_type_id'] == 14 %}
+                <dd>문화시설 · {{ travel_detail['place_content_type_id'] }}</dd>
+                {% elif travel_detail['place_content_type_id'] == 15 %}
+                <dd>축제공연행사 · {{ travel_detail['place_content_type_id'] }}</dd>
+                {% elif travel_detail['place_content_type_id'] == 25 %}
+                <dd>여행코스 · {{ travel_detail['place_content_type_id'] }}</dd>
+                {% elif travel_detail['place_content_type_id'] == 28 %}
+                <dd>레포츠 · {{ travel_detail['place_content_type_id'] }}</dd>
+                {% elif travel_detail['place_content_type_id'] == 32 %}
+                <dd>숙박 · {{ travel_detail['place_content_type_id'] }}</dd>
+                {% elif travel_detail['place_content_type_id'] == 38 %}
+                <dd>쇼핑 · {{ travel_detail['place_content_type_id'] }}</dd>
+                {% elif travel_detail['place_content_type_id'] == 39 %}
+                <dd>음식점 · {{ travel_detail['place_content_type_id'] }}</dd>
+                {% endif %}
+                <dt>공개 여부</dt>
+                {% if travel_detail['place_private'] == 0 %}
+                <dd>공개</dd>
+                {% elif travel_detail['place_private'] == 1 %}
+                <dd>비공개</dd>
+                {% endif %}
+                <dt>출처</dt>
+                <dd>한국관광공사_국문 관광정보 서비스_GW</dd>
+            </dl>
+            <div class="form-actions action-group-balanced action-group--3">
+                <a class="button" href="/admin/travel">여행지 목록으로</a>
+                <a class="button button--primary"
+                    href="/admin/travel/edit?place_code={{ travel_detail['place_code'] }}">여행지 정보 수정</a>
+                <input type="hidden" value="{{ travel_detail['place_code'] }}" data-action="place-code">
+                <button type="button" class="button " data-action="place-visibility">여행지 공개·비공개 변경</button>
+            </div>
+        </section>
+    </div>
 </div>
 <!-- 관리자 여행지 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}

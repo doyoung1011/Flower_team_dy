@@ -19,13 +19,13 @@
             <div class="field">
                 <label for="admin-faq-query">FAQ 검색</label>
                 <input class="input" id="admin-faq-query" name="admin_faq_query" type="search"
-                    placeholder="검색어를 입력해 주세요">
+                    placeholder="검색어를 입력해 주세요" value="{{ query }}">
             </div>
             <div class="field"><label for="admin-faq-sort">정렬</label>
                 <select class="select" id="admin-faq-sort"
                     name="admin-faq-sort">
-                    <option>최신순</option>
-                    <option>오래된 순</option>
+                    <option {% if sort == '최신순' %}selected{% endif %}>최신순</option>
+                    <option {% if sort == '오래된 순' %}selected{% endif %}>오래된 순</option>
                 </select></div>
             <button type="button" class="button button--primary" data-action="search">검색</button>
             <button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
