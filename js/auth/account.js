@@ -165,28 +165,6 @@ async function sendVerification(url, values) {
     return await response.json()
 }
 
-document.querySelector('[data-action="send-phone-code"]').addEventListener('click', async () => {
-    clearVerification()
-    try {
-        const data = await sendVerification('/auth/phone/send', {user_phone: phoneInput.value})
-        verificationFeedback.textContent = data.message
-        // 휴대폰은 OCTOMO로 직접 문자를 보내기 때문에 인증 문구를 미리 보여줌
-        if (data.success) codeInput.value = data.code
-    } catch (error) {
-        verificationFeedback.textContent = '휴대폰 인증 문구 발급에 실패했습니다.'
-    }
-})
-
-document.querySelector('[data-action="send-email-code"]').addEventListener('click', async () => {
-    clearVerification()
-    try {
-        const data = await sendVerification('/auth/email/send', {user_email: emailInput.value})
-        verificationFeedback.textContent = data.message
-    } catch (error) {
-        verificationFeedback.textContent = '이메일 발송에 실패했습니다.'
-    }
-})
-
 document.querySelector('[data-action="verify-signup-code"]').addEventListener('click', async () => {
     const method = selectedMethod()
     const target = selectedTarget()
