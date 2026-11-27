@@ -9,9 +9,14 @@ from passlib.context import CryptContext
 from sqlmodel import create_engine, Session, select, text
 # from database import get_session
 from datetime import datetime
-import re
 
+from email.message import EmailMessage
+from config import GMAIL_ID, GMAIL_PW, OCTOMO_API_KEY
 from config import DATABASE_URL
+
+import smtplib
+import random
+import requests
 
 
 engine = create_engine(DATABASE_URL, echo=True)
@@ -150,6 +155,7 @@ def signup(
     user_pw_confirm: str = Form(),
     user_phone: str | None = Form(None),
     user_email: str | None = Form(None),
+    verification_method: str = Form(),
     session: Session = Depends(get_session)
 ):
 
@@ -205,6 +211,24 @@ def signup(
             "success": False,
             "message": "비밀번호가 일치하지 않습니다."
         }
+
+    # 실제로 인증한 연락처인지 확인한 다음에 회원가입을 진행
+    verified_method = request.session.get('signup_verified_method', None)
+    verified_target = request.session.get('signup_verified_target', None)
+
+    if verification_method != verified_method:
+        return {'success': False, 'message': '휴대폰 또는 이메일 인증을 완료해주세요.'}
+
+    if verified_method == 'phone':
+        if not user_phone or user_phone.replace('-', '') != verified_target:
+            return {'success': False, 'message': '인증한 휴대폰번호가 일치하지 않습니다.'}
+
+    elif verified_method == 'email':
+        if not user_email or user_email.lower() != verified_target:
+            return {'success': False, 'message': '인증한 이메일이 일치하지 않습니다.'}
+
+    else:
+        return {'success': False, 'message': '휴대폰 또는 이메일 인증을 완료해주세요.'}
 
     # 아이디 중복 확인
     sql = text('''
@@ -314,19 +338,12 @@ def signup(
             "message": "회원가입 처리 중 오류가 발생했습니다."
         }
 
-    # 인증 단계로 이동
+    # 회원가입 성공 시 로그인 페이지 이동
     return {
         'success': True,
-        'message': '계정 정보가 확인되었습니다.',
-        'redirect': '/auth/verification'
+        'message': '회원가입이 완료되었습니다.',
+        'redirect': '/auth/login'
     }
-
-    # 회원가입 성공 시 로그인 페이지 이동
-    # return {
-    #     'success': True,
-    #     'message': '회원가입이 완료되었습니다.',
-    #     'redirect': '/auth/login'
-    # }
     # return RedirectResponse(
     #     url='/auth/login',
     #     status_code=303
@@ -388,10 +405,228 @@ def auth_phone(request: Request):
         'user_phone' : user_phone
     })
 
+@router.post('/auth/phone/verify')
+def phone_verify(
+    request: Request,
+    user_phone: str = Form(),
+    verification_code: str = Form()  # 추가: 화면에 표시된 인증 문자 확인
+):
+
+    # 현재 입력된 휴대폰 번호
+    phone = user_phone.replace('-', '')
+
+    # 세션에서 인증 정보 가져오기
+    saved_phone = request.session.get(
+        'signup_phone_target',
+        None
+    )
+
+    saved_code = request.session.get(
+        'signup_phone_code',
+        None
+    )
+
+    # 인증 대상 확인
+    if (
+        saved_phone is None
+        or saved_code is None
+        or saved_phone != phone
+        or saved_code != verification_code
+    ):
+        return {
+            'success': False,
+            'message': '인증 정보를 확인해주세요.'
+        }
+
+    # OCTOMO API 호출
+    try:
+        response = requests.post(
+            'https://api.octoverse.kr/octomo/v1/public/message/exists',
+            headers={
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'Authorization': f'Octomo {OCTOMO_API_KEY}'
+            },
+            json={
+                'mobileNum': saved_phone,
+                'text': saved_code,
+                'withinMinutes': 5
+            },
+            timeout=15
+        )
+
+        response.raise_for_status()
+
+        result = response.json()
+
+    except (requests.RequestException, ValueError):
+        return {
+            'success': False,
+            'message': '문자 인증 확인에 실패했습니다.'
+        }
+
+    # 문자 수신 여부 확인
+    if result.get('exists') is True:
+
+        request.session['signup_verified_method'] = 'phone'
+        request.session['signup_verified_target'] = saved_phone
+
+        request.session.pop('signup_phone_code', None)
+
+        return {
+            'success': True,
+            'message': '휴대폰 인증이 완료되었습니다.'
+        }
+
+    return {
+        'success': False,
+        'message': '인증 문자가 확인되지 않았습니다.'
+    }
+
+# 추가: OCTOMO는 사용자가 직접 문자를 보내는 방식이므로 인증 문구를 발급
+@router.post('/auth/phone/send')
+def phone_send(
+    request: Request,
+    user_phone: str = Form()
+):
+    phone = user_phone.replace('-', '')
+
+    if not phone.isdigit() or len(phone) != 11 or not phone.startswith('010'):
+        return {'success': False, 'message': '휴대폰 번호를 확인해주세요.'}
+
+    temp = []
+    while len(temp) < 6:
+        temp.append(str(random.randint(0, 9)))
+    phone_code = ''.join(temp)
+
+    request.session['signup_phone_target'] = phone
+    request.session['signup_phone_code'] = phone_code
+    request.session.pop('signup_verified_method', None)
+    request.session.pop('signup_verified_target', None)
+
+    return {
+        'success': True,
+        'message': f'본인 휴대폰으로 1666-3538에 {phone_code} 문자를 보낸 뒤 인증번호 확인을 눌러주세요.',
+        'code': phone_code
+    }
+
 # 이메일 인증
 @router.get("/auth/email")
 def auth_email(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/auth/email.html")
+
+    return templates.TemplateResponse(
+        request=request,
+        name = "pages/auth/email.html"
+    )
+
+@router.post('/auth/email/send')
+def email_send(
+    request: Request,
+    user_email: str = Form()
+):
+    # 이메일 주소 비교 형식 통일
+    user_email = user_email.strip().lower()
+
+    # 인증번호 6자리 생성
+    temp = []
+
+    while len(temp) < 6:
+        temp.append(str(random.randint(0, 9)))
+
+    email_code = ''.join(temp)
+
+    # 이메일 메시지 생성
+    msg = EmailMessage()
+
+    msg['Subject'] = '[FLOWER] 이메일 인증번호'
+    msg['From'] = GMAIL_ID
+    msg['To'] = user_email
+
+    msg.set_content(f'''
+    FLOWER 회원가입 인증번호입니다.
+
+    인증번호 : {email_code}
+    ''')
+
+    # Gmail SMTP 발송
+    try:
+        with smtplib.SMTP(
+            'smtp.gmail.com',
+            587,
+            timeout=30
+        ) as connection:
+
+            connection.starttls()
+
+            connection.login(
+                user=GMAIL_ID,
+                password=GMAIL_PW
+            )
+
+            connection.send_message(msg)
+
+    except Exception as e:
+        print('이메일 발송 ERROR:', e)
+        return {
+            'success': False,
+            'message': '이메일 발송에 실패했습니다.'
+        }
+
+    # 인증번호와 이메일 저장
+    request.session.pop('signup_verified_method', None)
+    request.session.pop('signup_verified_target', None)
+
+    request.session['signup_email_code'] = email_code
+    request.session['signup_email_target'] = user_email
+
+    return {
+        'success': True,
+        'message': '인증번호를 발송했습니다.'
+    }
+
+@router.post('/auth/email/verify')
+def email_verify(
+    request: Request,
+    user_email: str = Form(),
+    verification_code: str = Form()
+):
+    # 이메일 주소 비교 형식 통일
+    user_email = user_email.strip().lower()
+
+    # 세션에 저장된 정보 가져오기
+    saved_code = request.session.get(
+        'signup_email_code',
+        None
+    )
+
+    saved_email = request.session.get(
+        'signup_email_target',
+        None
+    )
+
+    # 이메일과 인증번호가 모두 일치하는지 확인
+    if (
+        saved_code is not None
+        and saved_code == verification_code
+        and saved_email == user_email
+    ):
+
+        # 인증 성공 상태 저장
+        request.session['signup_verified_method'] = 'email'
+        request.session['signup_verified_target'] = user_email
+
+        # 사용한 인증번호 제거
+        request.session.pop('signup_email_code', None)
+
+        return {
+            'success': True,
+            'message': '이메일 인증이 완료되었습니다.'
+        }
+
+    return {
+        'success': False,
+        'message': '인증번호가 올바르지 않습니다.'
+    }
 
 # 아이디 찾기
 @router.get("/auth/find-id")

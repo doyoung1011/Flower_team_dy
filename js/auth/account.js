@@ -120,3 +120,89 @@ checkIdButton.addEventListener('click', async () => {
         console.error(error)
     }
 })
+
+// 통합 회원가입 휴대폰/이메일 인증
+const phoneInput = document.querySelector('#signup-phone')
+const emailInput = document.querySelector('#signup-email')
+const codeInput = document.querySelector('#signup-verification-code')
+const verificationFeedback = document.querySelector('#signup-verification-feedback')
+
+let verifiedMethod = null
+let verifiedTarget = null
+
+function selectedMethod() {
+    return document.querySelector('input[name="verification_method"]:checked').value
+}
+
+function selectedTarget() {
+    if (selectedMethod() === 'phone') {
+        return phoneInput.value.replace(/-/g, '')
+    }
+    return emailInput.value.trim().toLowerCase()
+}
+
+// 입력한 연락처가 바뀌면 기존 인증은 사용하지 않음
+function clearVerification() {
+    verifiedMethod = null
+    verifiedTarget = null
+    codeInput.value = ''
+    verificationFeedback.textContent = ''
+}
+
+phoneInput.addEventListener('input', clearVerification)
+emailInput.addEventListener('input', clearVerification)
+document.querySelectorAll('input[name="verification_method"]').forEach((radio) => {
+    radio.addEventListener('change', clearVerification)
+})
+
+// 기존 Form() 라우터에 FormData로 값을 전달
+async function sendVerification(url, values) {
+    const formData = new FormData()
+    for (const key in values) {
+        formData.append(key, values[key])
+    }
+    const response = await fetch(url, { method: 'POST', body: formData })
+    return await response.json()
+}
+
+document.querySelector('[data-action="send-phone-code"]').addEventListener('click', async () => {
+    clearVerification()
+    try {
+        const data = await sendVerification('/auth/phone/send', {user_phone: phoneInput.value})
+        verificationFeedback.textContent = data.message
+        // 휴대폰은 OCTOMO로 직접 문자를 보내기 때문에 인증 문구를 미리 보여줌
+        if (data.success) codeInput.value = data.code
+    } catch (error) {
+        verificationFeedback.textContent = '휴대폰 인증 문구 발급에 실패했습니다.'
+    }
+})
+
+document.querySelector('[data-action="send-email-code"]').addEventListener('click', async () => {
+    clearVerification()
+    try {
+        const data = await sendVerification('/auth/email/send', {user_email: emailInput.value})
+        verificationFeedback.textContent = data.message
+    } catch (error) {
+        verificationFeedback.textContent = '이메일 발송에 실패했습니다.'
+    }
+})
+
+document.querySelector('[data-action="verify-signup-code"]').addEventListener('click', async () => {
+    const method = selectedMethod()
+    const target = selectedTarget()
+    const url = method === 'phone' ? '/auth/phone/verify' : '/auth/email/verify'
+    const values = method === 'phone'
+        ? {user_phone: phoneInput.value, verification_code: codeInput.value}
+        : {user_email: emailInput.value, verification_code: codeInput.value}
+
+    try {
+        const data = await sendVerification(url, values)
+        verificationFeedback.textContent = data.message
+        if (data.success) {
+            verifiedMethod = method
+            verifiedTarget = target
+        }
+    } catch (error) {
+        verificationFeedback.textContent = '인증 확인에 실패했습니다.'
+    }
+})

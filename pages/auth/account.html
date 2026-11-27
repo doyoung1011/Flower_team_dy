@@ -1,6 +1,6 @@
 {% extends "pages/layout/public_layout.html" %}
 
-{% block title %}회원가입 · 계정 정보 | FLOWER{% endblock %}
+{% block title %}회원가입 · 계정 정보 및 인증 | FLOWER{% endblock %}
 
 {% block css %}
 <link rel="stylesheet" href="/css/auth/pages.css">
@@ -18,10 +18,7 @@
             <span>1</span>약관 동의
         </li>
         <li class="is-active">
-            <span>2</span>계정 정보
-        </li>
-        <li class="">
-            <span>3</span>인증
+            <span>2</span>계정 정보 및 인증
         </li>
     </ol>
     <section class="content-card ">
@@ -58,9 +55,39 @@
                     name="user_email" type="email" placeholder="example@email.com" autocomplete="email" maxlength="254">
             </div>
             <p class="field-help">최소 길이와 필수 문자 정책은 팀에서 확정해 검증합니다.</p>
+            <!-- 기존 인증 UI에 JS 발송·확인 로직 연결 -->
+            <section class="signup-verification" aria-labelledby="signup-verification-title">
+                <div class="signup-verification__heading">
+                    <h2 id="signup-verification-title">본인 인증</h2>
+                    <p class="field-help">휴대폰번호 또는 이메일 중 한 가지 방법으로 인증해 주세요.</p>
+                </div>
+                <div class="signup-verification__methods" role="group" aria-label="인증 방법 선택">
+                    <input id="verify-by-phone" type="radio" name="verification_method" value="phone" checked>
+                    <label for="verify-by-phone">휴대폰 인증</label>
+                    <input id="verify-by-email" type="radio" name="verification_method" value="email">
+                    <label for="verify-by-email">이메일 인증</label>
+                </div>
+                <div class="signup-verification__panel signup-verification__panel--phone">
+                    <p class="field-help">휴대폰 인증은 안내된 문구를 본인 휴대폰에서 1666-3538로 직접 전송합니다.</p>
+                    <button type="button" class="button" data-action="send-phone-code">휴대폰 인증 문구 발급</button>
+                </div>
+                <div class="signup-verification__panel signup-verification__panel--email">
+                    <p class="field-help">위에서 입력한 이메일 주소로 인증을 진행합니다.</p>
+                    <button type="button" class="button" data-action="send-email-code">이메일 인증번호 발송</button>
+                </div>
+                <div class="field signup-verification__code">
+                    <label for="signup-verification-code">인증번호</label>
+                    <div class="input-with-action">
+                        <input class="input" id="signup-verification-code" name="verification_code" type="text"
+                            inputmode="numeric" autocomplete="one-time-code" placeholder="인증번호 입력">
+                        <button type="button" class="button" data-action="verify-signup-code">인증번호 확인</button>
+                    </div>
+                    <p class="field-feedback" id="signup-verification-feedback" role="status" aria-live="polite"></p>
+                </div>
+            </section>
             <div class="form-actions">
                 <a class="button" href="/auth/terms">약관 동의로</a>
-                <button type="submit" class="button button--primary">인증하러 가기</button>
+                <button type="submit" class="button button--primary">회원가입 완료</button>
             </div>
         </form>
     </section>
