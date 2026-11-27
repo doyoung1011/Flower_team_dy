@@ -5,7 +5,6 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from typing import Annotated
 
-from fastapi.responses import RedirectResponse
 from passlib.context import CryptContext
 from sqlmodel import create_engine, Session, select, text
 # from database import get_session
