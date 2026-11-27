@@ -11,7 +11,7 @@ const unavailableMessage = signupIdFeedback.querySelector('[data-state="unavaila
 if (signupForm) {
     signupForm.addEventListener('submit', async (event) => {
         // form 기본 제출 방지
-        event.preventDefault
+        event.preventDefault()
 
         const password = document.getElementById('signup-pw').value
         const confirmation = document.getElementById('signup-pw-confirm').value

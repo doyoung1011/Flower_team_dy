@@ -1,6 +1,7 @@
 """auth 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
 from pathlib import Path
-from fastapi import APIRouter, Request, Depends, Form
+from fastapi import APIRouter, Request, Depends, Form, HTTPException
+from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from typing import Annotated
 
@@ -172,6 +173,12 @@ def signup(
             'success': False,
             'message': '닉네임을 입력해주세요.'
         }
+
+    if not user_pw:
+        return {
+            'success': False,
+            'message': '비밀번호를 입력해주세요.'
+        }
     
     # 비밀번호와 비밀번호 확인 값 비교
     if user_pw != user_pw_confirm:
@@ -243,7 +250,7 @@ def signup(
         # 방금 가입한 회원의 자동 생성된 user_code 조회
         user_code = session.exec(
             text("SELECT LAST_INSERT_ID()")
-        ).first()
+        ).first()[0]
 
         # 회원가입 상태 이력 저장
         sql = text('''
