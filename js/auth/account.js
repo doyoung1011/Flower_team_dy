@@ -59,10 +59,7 @@ if (signupForm) {
                 return
             }
 
-            // 회원가입 성공 시 약관 동의 기록 삭제
-            sessionStorage.removeItem('flower_signup_terms')
-
-            // 로그인 페이지 이동
+            // 계정 정보 임시 저장 성공 시 인증 단계로 이동
             window.location.href = data.redirect
 
         } catch (error) {
