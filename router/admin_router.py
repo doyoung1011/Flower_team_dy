@@ -1169,8 +1169,25 @@ def admin_travel_write(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/travel/write.html")
 
 @router.get("/admin/travel/edit")
-def admin_travel_edit(request: Request):
-    return templates.TemplateResponse(request, "pages/admin/travel/edit.html")
+def admin_travel_edit(
+    request: Request,
+    place_code: int,
+    session: Session = Depends(get_session)):
+
+    print(place_code)
+
+    sql_travel = text('''
+        select * from travel_places
+        where place_code = :place_code
+    ''')
+
+    travel = session.execute(sql_travel,{
+        'place_code' : place_code
+    }).mappings().fetchone()
+
+    return templates.TemplateResponse(request, "pages/admin/travel/edit.html", {
+        'travel' : travel
+    })
 
 @router.post('/admin/travel/edit/private')
 async def admin_travel_edit_private(
