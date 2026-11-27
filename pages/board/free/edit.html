@@ -1,96 +1,140 @@
-{% extends "pages/layout/layout.html" %} {% block title %}자유게시판 게시글 수정
-| FLOWER{% endblock %} {% block css %}
-<link rel="stylesheet" href="/css/board/pages.css" />
-{% endblock %} {% block content %}
-<!-- 자유게시판 게시글 수정 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
-<div class="container service-page">
-  <p class="breadcrumb">
-    <a class="" href="/">홈</a> <span>/</span> 게시글 수정
-  </p>
-  <div class="page-title">
-    <!-- <div>
-      <h1>게시글 수정</h1>
-    </div> -->
-  </div>
-  <section class="content-card">
-    <h2>게시글 수정</h2>
-    <div class="field">
-      <label for="post-title">제목</label>
 
-      <!-- value를 가져올 필요가 있을까  -->
-       <!-- id랑 name이런거를 맞춰야한다는거임 -->
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}자유게시판 게시글 수정 | FLOWER{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="/css/board/pages.css" />
+{% endblock %}
+
+{% block content %}
+
+<div class="container service-page">
+
+  <p class="breadcrumb">
+    <a href="/">홈</a>
+    <span>/</span>
+    게시글 수정
+  </p>
+
+  <section class="content-card">
+
+    <h2>게시글 수정</h2>
+
+    <form method="post" action="/board/free/edit">
+
+      <!-- 게시글 번호 전달 -->
       <input
-        class="input"
-        id="post-title"
-        name="post_title"
-        type="text"
-        value="제주 해변 버스 여행 팁"
-        placeholder="제목을 입력해 주세요"
-      />
-    </div>
-    <div class="field">
-      <label for="post-content">본문</label>
-      <textarea
-        class="textarea"
-        id="post-content"
-        name="post_content"
-        rows="5"
-        placeholder="여행 이야기를 들려주세요."
+        type="hidden"
+        name="board_code"
+        value="{{ result['board_code'] }}"
       >
-바다와 커피거리를 따라 천천히 걸었던 여행입니다. 이동 정보는 출발 전 다시 확인해 주세요.</textarea
-      >
-    </div>
-    <div class="field">
-      <label for="attachment">첨부파일</label>
-      <input
-        class="input"
-        type="file"
-        id="attachment"
-        name="attachment"
-        multiple
-      />
-      <p class="field-help">
-        첨부 실패 시 제목과 본문을 유지하는 UI입니다. 실제 업로드는 연결하지
-        않았습니다.
-      </p>
-      <div class="attachment-row">
-        <span>여행_메모.pdf · 예시</span>
-        <button
-          type="button"
-          class="button button--small"
-          data-action="remove-attachment"
-        >
-          첨부파일 삭제
-        </button>
+
+      <!-- 제목 -->
+      <div class="field">
+        <label for="post-title">제목</label>
+
+        <input
+          class="input"
+          id="post-title"
+          name="board_title"
+          type="text"
+          value="{{ result['board_title'] }}"
+          placeholder="제목을 입력해 주세요"
+          required
+        />
       </div>
-    </div>
-    <div class="field">
-      <label for="visibility">공개 여부</label>
-      <select class="select" id="visibility" name="visibility">
-        <option>공개</option>
-        <option>비공개</option>
-      </select>
-    </div>
-    <p class="message">
-      수정 초안은 최종 저장 전까지 기존 공개 게시글을 바꾸지 않습니다.
-    </p>
-    <!-- 등록·저장·임시저장·첨부 처리는 팀에서 연결합니다. -->
-    <div class="form-actions action-group-balanced action-group--3">
-      <a class="button" href="/board/free/detail">수정 취소</a>
-      <button type="button" class="button" data-action="draft-save">
-        수정 초안 임시저장
-      </button>
-      <button
-        type="button"
-        class="button button--primary"
-        data-action="post-save"
-      >
-        수정 내용 저장
-      </button>
-    </div>
+
+      <!-- 본문 -->
+      <div class="field">
+        <label for="post-content">본문</label>
+
+        <textarea
+          class="textarea"
+          id="post-content"
+          name="board_content"
+          rows="5"
+          placeholder="여행 이야기를 들려주세요."
+          required
+        >{{ result['board_content'] }}</textarea>
+      </div>
+
+      <!-- 첨부파일 -->
+      <div class="field">
+        <label for="attachment">첨부파일</label>
+
+        <input
+          class="input"
+          type="file"
+          id="attachment"
+          name="attachment"
+          multiple
+        />
+
+        <p class="field-help">
+          실제 파일 업로드는 백엔드 연결이 필요합니다.
+        </p>
+
+        <div class="attachment-row">
+          <span>여행_메모.pdf · 예시</span>
+
+          <button
+            type="button"
+            class="button button--small"
+            data-action="remove-attachment"
+          >
+            첨부파일 삭제
+          </button>
+        </div>
+      </div>
+
+      <!-- 공개 여부 -->
+      <div class="field">
+
+        <label for="visibility">공개 여부</label>
+        
+        <select
+          class="select"
+          id="visibility"
+          name="board_private"
+        >
+          <option value="0"
+            {% if result['board_private'] == 0 %}selected{% endif %}>
+            공개
+          </option>
+
+          <option value="1"
+            {% if result['board_private'] == 1 %}selected{% endif %}>
+            비공개
+          </option>
+        </select>
+
+      </div>
+
+      <!-- 버튼 -->
+      <div class="form-actions">
+
+        <a class="button" href="/board/free">
+          수정 취소
+        </a>
+
+        <button
+          type="submit"
+          class="button button--primary"
+        >
+          수정 내용 저장
+        </button>
+
+      </div>
+
+    </form>
+
   </section>
+
 </div>
-<!-- 자유게시판 게시글 수정 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
-{% endblock %} {% block js %}
+
+{% endblock %}
+
+{% block js %}
 <script src="/js/board/free/edit.js" defer></script>
 {% endblock %}
