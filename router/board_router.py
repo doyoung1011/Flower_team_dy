@@ -485,22 +485,59 @@ def board_cut(
 # print('삭제되었스빈다')
 
 
+
 # 죄다 임시저장이 있으므로 임시저장하는 곳도 생각해서 코딩하기
 # ==========================================
 # 해당 게시글에 대한 수정하기
 # ==========================================
-@router.get("/board/free/edit/{board_code}")
+# @router.get("/board/free/edit/{board_code}")
+@router.get("/board/free/edit")
 def board_free_edit(
     request: Request,
     board_code:int,
+    session: Session = Depends(get_session)
     ):
+    
+    
+    print(board_code)
     
     print('접속했니?')
     
+    
     user_code=request.session.get('user_code')
     
+    # sql=text(
+    #     '''
+    #     select
+    #         board_code
+    #         board_title,
+    #         board_content,
+    #         board_private,
+    #         board_updated_at,
+    #         board_file
+    #     from board_posts
+    #     join board_files using(board_code)    
+        
+    #     where (board_code=:board_code)
+             
+        
+        
+      
+    #     '''
+    #     )
+    
+    sql = text('''
+        select * from board_posts    
+        where board_code = :board_code       
+    ''')
+    
+    result = session.execute(sql,{
+        'board_code' : board_code
+    }).mappings().fetchone()    
+    
     #만약에 아니면 튕겨내기
-    if not user_code:
+    if user_code != result['user_code']:
+    # if not user_code :
         return RedirectResponse(
             url='/board/free'
         )
@@ -509,19 +546,35 @@ def board_free_edit(
         request=request, 
         name="pages/board/free/edit.html",
         context={
-            'board_code':board_code
+            'result':result
         })
 
-# ==========================================
-# 글 수정 등록하기
-# ==========================================
-@router.post("/board/free/edit/{board_code}")
+# 
+# @router.post("/board/free/edit/done")
+# async def board_free_edit(
+    
+#     request: Request
+# ):
+    
+#     data = await request.json()
+#     print(data)
+    
+#     return {
+#         'result' : 'success'
+#     }
+
+
+
+# 내가 쓴 글에 대해서 수정하기
+
+@router.post("/board/free/edit")
 def board_free_ADD(
     request: Request,
+    board_code:int= Form(),
     board_title:str = Form(),
     board_content:str = Form(),
     board_private:int=Form(),
-    board_file_code: list[UploadFile] = File(default=[]),
+    # board_file_code: list[UploadFile] = File(default=[]),
     session: Session = Depends(get_session)
 
     ):
@@ -548,11 +601,56 @@ def board_free_ADD(
         select 
          board_code,
          board_content,
-         board_title,
-         
+         board_title
+        from board_posts
+        where board_code=:board_code    
          
         '''
-        )    
+        )
+    board=session.exec(
+        sql_chk,
+        params={
+            'board_code':board_code
+            
+            
+        }
+    ).mappings().fetchone()
+    
+    # 게시글 수정하기
+    
+    sql_update=text('''
+       update board_posts
+       set 
+          board_content=:board_content,
+          board_title=:board_title,
+          board_private=:board_private
+        where board_code=:board_code
+        AND user_code=:user_code
+                              
+    ''') 
+    
+    session.exec(
+      sql_update,
+      params={
+       'board_content':board_content,
+       'board_title':board_title,
+       'board_private': board_private,
+       'board_code':board_code,
+       'user_code':user_code
+       
+       
+          
+      }  
+    )
+    # 변경사항 확정
+    session.commit()
+    
+    return RedirectResponse(
+        url=f'/board/free/detail/{board_code}',
+        status_code=303
+    )
+    
+    
 
 
 
