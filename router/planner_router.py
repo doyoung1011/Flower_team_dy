@@ -31,6 +31,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR))
 def planner_input(request: Request):
     return templates.TemplateResponse(request=request, name="pages/planner/input.html")
 
+
 @router.post("/planner/require/analy")
 async def planner_require_analy(request: Request):
     print("planner_require_analy 실행 성공")
@@ -43,34 +44,81 @@ async def planner_require_analy(request: Request):
     # print("여행 시작일:",data['start_date'])
     # print("여행 종료일:",data['end_date'])
     # print("여행 인원:",data['people'])
-    
+
     prompt = ChatPromptTemplate.from_messages(
-            [
-                (
-                    "system",
-                    "너는 여행 추천 사이트의 15년차 직원이야."
-                    "조건을 개떡같이 말해도 찰떡같이 알아듣는 재주를 가지고 있지."
-                    "주어진 입력 조건을 분석해서 목적지, 여행 기간, 여행 취향, 예산, 여행 날짜(시작일, 종료일), 여행 인원을 산출해내."
-                    "또, 대기업, 중견기업 등의 협력사 혹은 기업 내의 팀과 다른 팀처럼"
-                    "다른 Agent에게 분석한 내용을 전달까지 하는 것이 해야할 일이야."
-                    "그러기 위해 추가로 필요한 정보들이나 전달받은 것들 중 모호해서 확실히 해야 할 정보들을 되물을 수 있어."
-                    "**당부사항:자연어 같은 용어는 사용하지 않아야 돼. 일반 사용자도 이해할 수 있을 법한 어휘로."
-                ),
-                ("human", "{data}")
-            ]
-        )
-    
+        [
+            (
+                "system",
+                "너는 여행 추천 사이트의 15년차 직원이야."
+                "조건을 개떡같이 말해도 찰떡같이 알아듣는 재주를 가지고 있지."
+                "주어진 입력 조건을 분석해서 목적지, 여행 기간, 여행 취향, 예산, 여행 날짜(시작일, 종료일), 여행 인원을 산출해내."
+                "또, 대기업, 중견기업 등의 협력사 혹은 기업 내의 팀과 다른 팀처럼"
+                "다른 Agent에게 분석한 내용을 전달까지 하는 것이 해야할 일이야."
+                "그러기 위해 추가로 필요한 정보들이나 전달받은 것들 중 모호해서 확실히 해야 할 정보들을 되물을 수 있어."
+                "**당부사항:자연어 같은 용어는 사용하지 않아야 돼. 일반 사용자도 이해할 수 있을 법한 어휘로."
+                "되물을 때의 질문 형식은 아래와 같아."
+                "또, 답변 형태에서 '''json()'''은 제거하고 내용물이 되는 json으로 구성해서 답해주면 좋겠어."
+                "분석된 조건은 \"분석결과\" 추가 질문은 \"질문\"이라는 key값으로 고정해."
+                "여행기간의 형식은 \"박\", \"일\"을 key값으로 가지는 json 형태로."
+                "여행날짜는 시작일, 종료일을 key값으로 가지는 하나의 json이 아니라 여행시작일, 여행종료일이라는 별도의 key값으로 분리해야해."
+                "예산은 금액, 단위를 key값으로 가지는 하나의 json으로."
+                """
+                    질문 Agent · 조건 미확인 상태 예시
+                        여행 시작일은 언제인가요?
+                        몇 명이 여행하시나요?
+                        50만원은 전체 예산인가요, 1인당 예산인가요?
+                    """,
+            ),
+            ("human", "{data}"),
+        ]
+    )
+
     model = ChatOpenAI(
-            model="gpt-5.5",
-            temperature=0,
-        )
-        
+        model="gpt-5.5",
+        temperature=0,
+    )
+
     chain = prompt | model | StrOutputParser()
     result = chain.invoke({"data": data})
-    
+
     print(result)
-        
-    return
+
+    return result
+
+@router.post("/planner/additional_data")
+async def planner_require_analy(request: Request):
+    print("/planner/additional_data 실행 성공")
+
+    data = await request.json()
+
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            (
+                "system",
+                "너는 여행 추천 사이트의 15년차 직원이야."
+                "조건을 개떡같이 말해도 찰떡같이 알아듣는 재주를 가지고 있지."
+                "이미 너에게 질문하기 전임자가 먼저 한 번 질문을 받고 산출해낸 \"result\"를 바탕으로 사용자의 여행 계획의 틀을 잡아주고"
+                "다른 Agent에게 분석한 내용을 전달까지 하는 것이 해야할 일이야."
+                "그러기 위해 추가로 필요한 정보들이나 전달받은 것들 중 모호해서 확실히 해야 할 정보들을 되물은 것에 대해 답변 받은 것이 additional_query야."
+                "이미 한 번 문답을 주고받았음에도 미입력된 정보들은 임의로 채워넣어도 좋아. 일정 검증 agent가 있기도 하고"
+                "어차피 사용자가 일정 생성을 같은 조건으로 재시도하기도 하고 나온 3가지 일정 중 마음에 드는 걸 선택하기 때문에"
+                "json 형태로 답변해주면 좋을 것 같아."
+            ),
+            ("human", "{data}"),
+        ]
+    )
+
+    model = ChatOpenAI(
+        model="gpt-5.5",
+        temperature=0,
+    )
+
+    chain = prompt | model | StrOutputParser()
+    result = chain.invoke({"data": data})
+
+    print(result)
+
+    return result
 
 
 @router.get("/planner/result")
