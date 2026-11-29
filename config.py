@@ -7,6 +7,8 @@ load_dotenv()
 ELASTIC_ENDPOINT = os.getenv('ELASTIC_ENDPOINT')
 ELASTIC_API_KEY = os.getenv('ELASTIC_API_KEY')
 
+ES_INDEX = os.getenv('ES_INDEX')
+
 MARIADB_HOST = os.getenv('MARIADB_HOST')
 MARIADB_PORT = os.getenv('MARIADB_PORT')
 MARIADB_USER = os.getenv('MARIADB_USER')
