@@ -4,6 +4,9 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.templating import Jinja2Templates
 
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_openai import ChatOpenAI
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import f1_score, roc_auc_score
@@ -15,6 +18,8 @@ import pandas as pd
 
 import typing as Literal
 
+import requests
+
 # 최종 파일 2
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -25,6 +30,47 @@ templates = Jinja2Templates(directory=str(BASE_DIR))
 @router.get("/planner")
 def planner_input(request: Request):
     return templates.TemplateResponse(request=request, name="pages/planner/input.html")
+
+@router.post("/planner/require/analy")
+async def planner_require_analy(request: Request):
+    print("planner_require_analy 실행 성공")
+
+    data = await request.json()
+
+    # print("js에서 가져온 입력 data:",data)
+    # print("출발지:",data['start_area'])
+    # print("도착지:",data['end_area'])
+    # print("여행 시작일:",data['start_date'])
+    # print("여행 종료일:",data['end_date'])
+    # print("여행 인원:",data['people'])
+    
+    prompt = ChatPromptTemplate.from_messages(
+            [
+                (
+                    "system",
+                    "너는 여행 추천 사이트의 15년차 직원이야."
+                    "조건을 개떡같이 말해도 찰떡같이 알아듣는 재주를 가지고 있지."
+                    "주어진 입력 조건을 분석해서 목적지, 여행 기간, 여행 취향, 예산, 여행 날짜(시작일, 종료일), 여행 인원을 산출해내."
+                    "또, 대기업, 중견기업 등의 협력사 혹은 기업 내의 팀과 다른 팀처럼"
+                    "다른 Agent에게 분석한 내용을 전달까지 하는 것이 해야할 일이야."
+                    "그러기 위해 추가로 필요한 정보들이나 전달받은 것들 중 모호해서 확실히 해야 할 정보들을 되물을 수 있어."
+                    "**당부사항:자연어 같은 용어는 사용하지 않아야 돼. 일반 사용자도 이해할 수 있을 법한 어휘로."
+                ),
+                ("human", "{data}")
+            ]
+        )
+    
+    model = ChatOpenAI(
+            model="gpt-5.5",
+            temperature=0,
+        )
+        
+    chain = prompt | model | StrOutputParser()
+    result = chain.invoke({"data": data})
+    
+    print(result)
+        
+    return
 
 
 @router.get("/planner/result")
