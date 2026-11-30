@@ -400,35 +400,37 @@ def admin_members_detail(
 
     # print(member_detail)
     # print(member_detail['user_email'])
-    email = member_detail['user_email']
+    if member_detail['user_email'] != '' :
+        email = member_detail['user_email']
 
-    email_id = email.split('@')[0]
-    email_domain = email.split('@')[1]
-    # print(email_id[3:])
-    # print(len(email_id[3:]))
-    # print(email_domain)
+        email_id = email.split('@')[0]
+        email_domain = email.split('@')[1]
+        # print(email_id[3:])
+        # print(len(email_id[3:]))
+        # print(email_domain)
 
-    id_masking = ''
-    for i in range(len(email_id[3:])) :
-        id_masking += '*'
+        id_masking = ''
+        for i in range(len(email_id[3:])) :
+            id_masking += '*'
 
-    # print(id_masking)
+        # print(id_masking)
 
-    id_result = f'{email_id[:3]}{id_masking}@{email_domain}'
-    # print(id_result)
+        id_result = f'{email_id[:3]}{id_masking}@{email_domain}'
+        # print(id_result)
 
-    phone = member_detail['user_phone']
-    phone_1 = phone.split('-')[0]
-    phone_2 = phone.split('-')[1]
-    phone_3 = phone.split('-')[2]
+    if member_detail['user_phone'] != '' :
+        phone = member_detail['user_phone']
+        phone_1 = phone.split('-')[0]
+        phone_2 = phone.split('-')[1]
+        phone_3 = phone.split('-')[2]
 
-    print(phone_1, phone_2, phone_3)
+        print(phone_1, phone_2, phone_3)
 
-    phone_masking = ''
-    for i in range(len(phone_2)) :
-        phone_masking += '*'
+        phone_masking = ''
+        for i in range(len(phone_2)) :
+            phone_masking += '*'
 
-    phone_result = f'{phone_1}-{phone_masking}-{phone_3}'
+        phone_result = f'{phone_1}-{phone_masking}-{phone_3}'
 
     sql_report_histoy = text('''
         select * from user_status_history
@@ -596,7 +598,7 @@ def admin_boards_list(
             'query': f'%{query}%',
             'board_type': board_type,
             'board_private': board_private,
-            'posts_page_view': posts_page_view
+            'posts_page_view': posts_page_view,
         }).mappings().fetchall()
 
         # 전체 게시글 수 조회
@@ -955,6 +957,8 @@ def admin_faq_list(
         'faqs' : faqs,
         'faqsPage' : faqsPage,
         'faqs_total_page' : faqs_total_page,
+        'query' : query,
+        'sort' : sort
     })
 
 @router.get("/admin/faq/detail")

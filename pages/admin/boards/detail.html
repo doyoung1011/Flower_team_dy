@@ -24,7 +24,6 @@
             {% elif report_detail['board_type'] == 'PLAN' %}
                 {% set board_type = '계획 공유' %}
             {% endif %}
-
             {% if report_detail['board_private'] == 0%}
             <p>작성자: {{ report_detail['user_nickname'] }} · {{ board_type }} · 공개</p>
             {% else %}

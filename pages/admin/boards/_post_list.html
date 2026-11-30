@@ -97,7 +97,7 @@
                 <td><a class="table-link" href="/board/free/detail/{{ post['board_code'] }}">{{ post['board_title'] }}</a></td>
                 <td>자유게시판</td>
                 {% elif post['board_type'] == 'REVIEW' %}
-                <td><a class="table-link" href="/board/review/detail/{{ post['board_code'] }}">{{ post['board_title'] }}</a></td>
+                <td><a class="table-link" href="/board/reviews/detail/{{ post['board_code'] }}">{{ post['board_title'] }}</a></td>
                 <td>여행 후기</td>
                 {% elif post['board_type'] == 'PLAN' %}
                 <td><a class="table-link" href="/board/plan/detail/{{ post['board_code'] }}">{{ post['board_title'] }}</a></td>
@@ -113,7 +113,7 @@
                 {% if post['board_type'] == 'FREE' %}
                 <td><a class="button button--small" href="/board/free/detail/{{ post['board_code'] }}">게시글 원문 보기</a></td>
                 {% elif post['board_type'] == 'REVIEW' %}
-                <td><a class="button button--small" href="/board/review/detail/{{ post['board_code'] }}">게시글 원문 보기</a></td>
+                <td><a class="button button--small" href="/board/reviews/detail/{{ post['board_code'] }}">게시글 원문 보기</a></td>
                 {% elif post['board_type'] == 'PLAN' %}
                 <td><a class="button button--small" href="/board/plan/detail/{{ post['board_code'] }}">게시글 원문 보기</a></td>
                 {% endif %}
