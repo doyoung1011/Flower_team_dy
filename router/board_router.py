@@ -112,6 +112,7 @@ def board_free_list(
 def board_free_detail(
     request: Request,
     board_code:int,
+    # bookmark_code:int,
     session: Session = Depends(get_session)
     ):
     print("잘 접속되었는지?")
@@ -133,6 +134,7 @@ def board_free_detail(
             b.board_view_count,
             b.board_updated_at,
             b.board_created_at 
+           
             FROM board_posts b
             JOIN users u ON b.user_code = u.user_code
             where b.board_code=:board_code
@@ -145,6 +147,31 @@ def board_free_detail(
     ).mappings().first()
     
     print(board)
+    
+    # 북마크 이력 조회
+    
+    bookmark=text('''
+            select * from board_bookmarks
+            where user_code=:user_code
+            and board_code=:board_code       
+                  
+            ''')
+    result=None
+    
+    if user_code:
+        result=session.exec(
+            bookmark,
+            params={
+                'user_code':user_code,
+                'board_code':board_code
+                
+            }
+        ).mappings().first()
+    
+    if result:
+        print('북마크 이력존재')
+    else:
+        print('북마크 이력 미존재') 
     
     # 댓글 및 대댓글 재귀조회
     
@@ -227,7 +254,8 @@ def board_free_detail(
         request=request,
         context={
             'board':board,
-            'reple_list':reple_list
+            'reple_list':reple_list,
+            'bookmark': bool(result)
             }, 
         name="pages/board/free/detail.html"
         )
@@ -1117,6 +1145,101 @@ def board_down_count(
             </script>
             '''
         )
+# 게시물 북마크 하기
+
+@router.post('/bookmark')
+def free_board_bookmark(
+    request: Request,
+    board_code:int= Form(),
+    session: Session = Depends(get_session)
+):
+    print('boare_code:',board_code)
+    print('user_code:',request.session.get('user_code'))
+    user_code=request.session.get('user_code')
+    
+    if not user_code:
+            return HTMLResponse(
+            content=f'''
+            <script>
+                alert('회원만 북마크가 가능합니다.');
+            location.href='/board/free/detail/{board_code}'    
+            </script>
+            '''     
+       
+        )
+    # 기존 북마크 이력 조회하기
+    
+    mark_chk=text(
+        '''
+        select * 
+        from board_bookmarks
+        where
+            board_code=:board_code
+            and user_code=:user_code
+        '''
+    )
+    result=session.exec(
+        mark_chk,
+        params={
+            'board_code':board_code,
+            'user_code':user_code
+        }
+    ).first()
+    
+    if result:
+        #  기존 북마크 이력 삭제
+        cut_bookmark=text('''
+            delete from board_bookmarks
+            where user_code=:user_code
+            and board_code=:board_code                  
+        ''')
+        
+        session.exec(
+            cut_bookmark,
+            params={
+                'user_code':user_code,
+                'board_code':board_code
+            }
+        )
+        session.commit()
+        
+        return HTMLResponse(
+            content=f'''
+            <script>
+                alert('북마크가 해제되었습니다.');
+            location.href='/board/free/detail/{board_code}'    
+            </script>
+            '''     
+        )
+    else:
+        # 북마크 안했는지 확인 했으니까 값을 넣으면 됨
+        
+        insert=text(
+            '''
+            insert into board_bookmarks(
+                user_code,board_code
+            )
+            VALUES(:user_code,:board_code)  
+            '''
+        )
+        
+        session.exec(
+            insert,params={
+                'user_code':user_code,
+                'board_code':board_code
+            }
+        )
+        # DB에 저장
+        session.commit()
+        
+        return RedirectResponse(
+        url=f'/board/free/detail/{board_code}',
+        status_code=303
+        )  
+        
+    
+    
+    
 
         
 
