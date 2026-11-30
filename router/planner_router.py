@@ -193,7 +193,7 @@ def planner_result(request: Request):
             "REVISIT_INTENTION",
             "RCMDTN_INTENTION",
         ]
-    ]
+    ].copy()
 
     # 2-3. 문자열로 돼있는 성별 컬럼 변환
     # map 활용.
