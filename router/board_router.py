@@ -815,65 +815,310 @@ def free_report(
 # 게시글 추천 수 증가 
 # ==========================================
 
-@router.post('/board/free/board_up_count')
 
+@router.post('/board/free/board_up_count')
 def board_up_count(
-    request:Request,
-    board_code:int,
-    session: Session = Depends(get_session)  
+    request: Request,
+    board_code: int = Form(...),
+    session: Session = Depends(get_session)
 ):
-    # 로그인 확인부터
-    
-    user_code=request.session.get('user_code')
-    
-    # if not user_code:
-    #     return RedirectResponse(
-    #         url='/auth/login'
-    #     )
-    
-    up_count_chk=text(
-        '''
-        select *
-        from board_posts
-        where board_code=:board_code
-        and user_code=:user_code  
-        '''
-    )
-    
-    result=session.exec(
-        up_count_chk,
-        params={
-           'board_code':board_code,
-           'user_code':user_code  
-        }
-    ).first()
-    
-    if result:
-        return HTMLResponse(
-            content=f'''
-             <script>
-                alert('추천은 1회 가능합니다.');
-                location.href='/board/free/detail/{board_code}'    
-            </script
-            '''  
+
+    user_code = request.session.get('user_code')
+
+    # 1. 로그인 확인
+    if not user_code:
+        return RedirectResponse(
+            url='/auth/login',
+            status_code=303
         )
-    
-        # 아니면 추천수를 1 늘리기  
-    else:
-        board_up=text(
+
+    try:
+
+        # 2. 기존 추천 및 비추천 이력 확인
+        reaction_chk = text(
             '''
-            update board_posts
-            set board_up_count=board_up_count+1
-            where board_code=:board_code
-             
+            SELECT board_reaction_type
+            FROM board_reactions
+            WHERE board_code = :board_code
+            AND user_code = :user_code
             '''
         )
-        
-        session.exec(
-           board_up,
-           params={'board_code':board_code} 
-        )
+
+        result = session.exec(
+            reaction_chk,
+            params={
+                'board_code': board_code,
+                'user_code': user_code
+            }
+        ).first()
+
+        #  기존 이력이 있다면
+        if result:
+
+            # 이미 추천한 경우
+            if result.board_reaction_type == 'UP':
+                return HTMLResponse(
+                    content=f'''
+                    <script>
+                        alert('추천은 1회 가능합니다.');
+                        location.href='/board/free/detail/{board_code}';
+                    </script>
+                    '''
+                )
+
+            # 기존 비추천을 추천으로 변경
+            board_reaction_update = text(
+                '''
+                UPDATE board_reactions
+                SET board_reaction_type = 'UP'
+                WHERE board_code = :board_code
+                AND user_code = :user_code
+                '''
+            )
+
+            session.exec(
+                board_reaction_update,
+                params={
+                    'board_code': board_code,
+                    'user_code': user_code
+                }
+            )
+
+            # 비추천 수 감소, 추천 수 증가
+            board_count_update = text(
+                '''
+                UPDATE board_posts
+                SET
+                    board_down_count = board_down_count - 1,
+                    board_up_count = board_up_count + 1
+                WHERE board_code = :board_code
+                '''
+            )
+
+            session.exec(
+                board_count_update,
+                params={
+                    'board_code': board_code
+                }
+            )
+
+        # 4. 기존 이력이 없다면
+        else:
+
+            board_reaction_insert = text(
+                '''
+                INSERT INTO board_reactions(
+                    board_reaction_type,
+                    user_code,
+                    board_code
+                )
+                VALUES(
+                    'UP',
+                    :user_code,
+                    :board_code
+                )
+                '''
+            )
+
+            session.exec(
+                board_reaction_insert,
+                params={
+                    'user_code': user_code,
+                    'board_code': board_code
+                }
+            )
+
+            # 추천 수 증가
+            board_up = text(
+                '''
+                UPDATE board_posts
+                SET board_up_count = board_up_count + 1
+                WHERE board_code = :board_code
+                '''
+            )
+
+            session.exec(
+                board_up,
+                params={
+                    'board_code': board_code
+                }
+            )
+
         session.commit()
+
+        return RedirectResponse(
+            url=f'/board/free/detail/{board_code}',
+            status_code=303
+        )
+
+    except Exception as e:
+
+        session.rollback()
+
+        print('추천 처리 오류:', e)
+
+        return HTMLResponse(
+            content='''
+            <script>
+                alert('추천 처리 중 오류가 발생했습니다.');
+
+            </script>
+            '''
+        )
+
+
+# 비 추천 시스템
+@router.post('/board/free/board_down')
+def board_down_count(
+    request: Request,
+    board_code: int = Form(...),
+    session: Session = Depends(get_session)
+):
+
+    user_code = request.session.get('user_code')
+
+    # 로그인 확인
+    if not user_code:
+        return RedirectResponse(
+            url='/auth/login',
+            status_code=303
+        )
+
+    try:
+
+        # 기존 추천 또는 비추천 이력 확인
+        reaction_chk = text(
+            '''
+            SELECT board_reaction_type
+            FROM board_reactions
+            WHERE board_code = :board_code
+            AND user_code = :user_code
+            '''
+        )
+
+        result = session.exec(
+            reaction_chk,
+            params={
+                'board_code': board_code,
+                'user_code': user_code
+            }
+        ).first()
+
+        #  기존 추천 이력이 있다면
+        if result:
+
+            # 이미 비추천한 경우
+            if result.board_reaction_type == 'DOWN':
+                return HTMLResponse(
+                    content=f'''
+                    <script>
+                        alert('비추천은 1회 가능합니다.');
+                        location.href='/board/free/detail/{board_code}';
+                    </script>
+                    '''
+                )
+
+            # 기존 추천을 비추천으로 변경
+            board_reaction_update = text(
+                '''
+                UPDATE board_reactions
+                SET board_reaction_type = 'DOWN'
+                WHERE board_code = :board_code
+                AND user_code = :user_code
+                '''
+            )
+
+            session.exec(
+                board_reaction_update,
+                params={
+                    'board_code': board_code,
+                    'user_code': user_code
+                }
+            )
+
+            # 추천 수 감소 및 비추천 수 증가
+            board_count_update = text(
+                '''
+                UPDATE board_posts
+                SET
+                    board_up_count = board_up_count - 1,
+                    board_down_count = board_down_count + 1
+                WHERE board_code = :board_code
+                '''
+            )
+
+            session.exec(
+                board_count_update,
+                params={
+                    'board_code': board_code
+                }
+            )
+
+        # 3. 기존 반응 이력이 없다면
+        else:
+
+            board_reaction_insert = text(
+                '''
+                INSERT INTO board_reactions(
+                    board_reaction_type,
+                    user_code,
+                    board_code
+                )
+                VALUES(
+                    'DOWN',
+                    :user_code,
+                    :board_code
+                )
+                '''
+            )
+
+            session.exec(
+                board_reaction_insert,
+                params={
+                    'user_code': user_code,
+                    'board_code': board_code
+                }
+            )
+
+            # 비추천 수 증가
+            board_down = text(
+                '''
+                UPDATE board_posts
+                SET board_down_count = board_down_count + 1
+                WHERE board_code = :board_code
+                '''
+            )
+
+            session.exec(
+                board_down,
+                params={
+                    'board_code': board_code
+                }
+            )
+
+        session.commit()
+
+        return RedirectResponse(
+            url=f'/board/free/detail/{board_code}',
+            status_code=303
+        )
+
+    except Exception as e:
+
+        session.rollback()
+
+        print('비추천 처리 오류:', e)
+
+        return HTMLResponse(
+            content='''
+            <script>
+                alert('비추천 처리 중 오류가 발생했습니다.');
+                history.back();
+            </script>
+            '''
+        )
+
+        
 
     
     
@@ -959,6 +1204,7 @@ def board_up_count(
 
 @router.get("/board/reviews")
 def board_review_list(request: Request):
+    
     return templates.TemplateResponse(request=request, name="pages/board/review/list.html")
 
 @router.get("/board/reviews/detail")
