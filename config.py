@@ -24,6 +24,7 @@ OCTOMO_API_KEY = os.getenv('OCTOMO_API_KEY')
 OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
 
 APIHUB_AUTH_KEY = os.getenv('APIHUB_AUTH_KEY')
+SERVICE_KEY = os.getenv('SERVICE_KEY')
 
 DATABASE_URL = URL.create(
     drivername="mysql+pymysql",
