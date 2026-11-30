@@ -7,7 +7,7 @@ from sqlmodel import Session
 from config import DATABASE_URL
 from sqlalchemy import text
 from datetime import datetime
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse,HTMLResponse
 
 from sqlmodel import create_engine, Session
 from fastapi import APIRouter, Request, Depends, Form
@@ -116,6 +116,8 @@ def board_free_detail(
     ):
     print("잘 접속되었는지?")
     
+    user_code=request.session.get('user_code')
+    
     # 게시글까지 조회하는 코드    
     sql=text('''
             SELECT 
@@ -143,8 +145,6 @@ def board_free_detail(
     ).mappings().first()
     
     print(board)
-    
-    
     
     # 댓글 및 대댓글 재귀조회
     
@@ -231,15 +231,6 @@ def board_free_detail(
             }, 
         name="pages/board/free/detail.html"
         )
-
-# ==========================================
-# 게시글 신고 라우팅
-# ==========================================
-
-@router.get("/board/report")
-def board_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/report.html")
-
 
 
 # ==========================================
@@ -564,9 +555,7 @@ def board_free_edit(
 #     }
 
 
-
 # 내가 쓴 글에 대해서 수정하기
-
 @router.post("/board/free/edit")
 def board_free_ADD(
     request: Request,
@@ -599,11 +588,13 @@ def board_free_ADD(
     sql_chk=text(
         '''
         select 
-         board_code,
-         board_content,
-         board_title
-        from board_posts
-        where board_code=:board_code    
+            board_code,
+            board_content,
+            board_title
+        from 
+            board_posts
+        where 
+            board_code=:board_code    
          
         '''
         )
@@ -636,10 +627,7 @@ def board_free_ADD(
        'board_title':board_title,
        'board_private': board_private,
        'board_code':board_code,
-       'user_code':user_code
-       
-       
-          
+       'user_code':user_code     
       }  
     )
     # 변경사항 확정
@@ -650,39 +638,263 @@ def board_free_ADD(
         status_code=303
     )
 
-#신고 버튼
-
+#신고 버튼을 누루고 게시글 신고로 들어갔을 떄 상황임
 @router.get('/board/report')
 def free_board_report(
     request:Request,
     board_code:int,
-    report_reason:str=Form(...),
     session: Session = Depends(get_session)
     
 ): 
+    print('잘들어왔니?')
     
     # 사용자 검증
     user_code=request.session.get('user_code')
     
+    if not user_code:
+        return RedirectResponse(
+            url='/board/free',
+            status_code=303
+        )
+    # 이미 신고한 글인지 확인하고 그다음에 넘기는 로직을 수정하기
+    # 
+    
+    chk=text('''
+    select *
+    from board_reports
+    where user_code=:user_code
+    and board_code=:board_code
+    limit 1
+   
+    ''')
+    
+    chk_report=session.exec(
+        chk,
+        params={
+        'user_code':user_code,
+        'board_code':board_code,  
+        }
+    ).mappings().fetchone()
+    
+    if chk_report:
+        return HTMLResponse(
+            content=f'''
+            <script>
+                alert('신고는 1회 가능합니다.');
+            location.href='/board/free/detail/{board_code}'    
+            </script>
+            '''     
+        # url=f'/board/free/detail/{board_code}',
+        # status_code=303  
+        )
+    else:    
+    # 중복 신고 방지
     # 신고 대상 게시글 확인하기
-    
-    sql_chk=text(
-        '''
-        select board_code
-        from board_posts
-        where board_code=:board_code
         
-        '''
+        sql_chk=text(
+            '''
+            select 
+                board_code,
+                board_title
+            from 
+                board_posts
+            where
+                board_code=:board_code  
+            '''    
+        )
         
-    )
+        report=session.exec(
+            sql_chk,
+            params={
+            'board_code':board_code  
+            }
+            
+        ).mappings().fetchone()
+        
+        return templates.TemplateResponse(
+            request=request, 
+            name="pages/board/report.html",
+            context={
+            'report':report 
+            })
+
+
+@router.post('/board/report')
+def free_report(
+    request: Request,
+    board_code: int = Form(...),
+    report_reason: str = Form(""),
+    report_content: str = Form(...), #라디오박스 선택한거
+    session: Session = Depends(get_session)
+):
+
+    # 로그인한 사용자 확인하기
+    user_code = request.session.get("user_code")
+
+    if not user_code:
+        return RedirectResponse(
+            url='/board/freee',
+            status_code=303
+        )
     
-    report=session.exec(
+    # 신고 대상 게시글 확인하기
+    sql_chk = text('''
+        SELECT
+            board_code
+        FROM board_posts
+        WHERE board_code = :board_code
+    ''')
+
+    report = session.exec(
         sql_chk,
         params={
-          'board_code':board_code  
+            'board_code': board_code
         }
-        
+    ).mappings().fetchone()
+
+    # 신고 대상 게시글이 없는 경우
+    if not report:
+        return RedirectResponse(
+            url='/board/freee',
+            status_code=303
+        )
+
+    # 신고 유형 반환
+    report_list = {
+        '0': '광고·스팸',
+        '1': '욕설·비방',
+        '2': '부적절한 내용',
+        '3': '개인정보 노출',
+        '4': '기타'
+    }
+
+    # 신고 유형 가져오기
+    # report_content이거는 html에서 라디오로 받는 거임
+    report_type = report_list.get(report_content, '기타')
+
+    # 신고 유형 + 상세 사유 합치기
+    # []+ report_reason을 합치는 코드임 
+    final_report_reason = f'[{report_type}] {report_reason.strip()}'
+
+    # 신고 데이터 저장
+    sql_report = text('''
+        INSERT INTO board_reports(
+            report_reason,
+            user_code,
+            board_code,
+            board_report_status
+        )
+        VALUES(
+            :report_reason,
+            :user_code,
+            :board_code,
+            0
+        )
+    ''')
+# 처음에 신고를 보낼 때는 처리 상태 이전이므로 기본 값 0을 보냄
+    session.exec(
+        sql_report,
+        params={
+            'report_reason': final_report_reason,
+            'user_code': user_code,
+            'board_code': board_code
+        }
     )
+
+    # DB 저장
+    session.commit()
+
+    # 신고 완료 후 게시글 상세 페이지로 이동
+    return RedirectResponse(
+        url=f'/board/free/detail/{board_code}',
+        status_code=303
+    )
+
+
+# ==========================================
+# 게시글 추천 수 증가 
+# ==========================================
+
+@router.post('/board/free/board_up_count')
+
+def board_up_count(
+    request:Request,
+    board_code:int,
+    session: Session = Depends(get_session)  
+):
+    # 로그인 확인부터
+    
+    user_code=request.session.get('user_code')
+    
+    # if not user_code:
+    #     return RedirectResponse(
+    #         url='/auth/login'
+    #     )
+    
+    up_count_chk=text(
+        '''
+        select *
+        from board_posts
+        where board_code=:board_code
+        and user_code=:user_code  
+        '''
+    )
+    
+    result=session.exec(
+        up_count_chk,
+        params={
+           'board_code':board_code,
+           'user_code':user_code  
+        }
+    ).first()
+    
+    if result:
+        return HTMLResponse(
+            content=f'''
+             <script>
+                alert('추천은 1회 가능합니다.');
+                location.href='/board/free/detail/{board_code}'    
+            </script
+            '''  
+        )
+    
+        # 아니면 추천수를 1 늘리기  
+    else:
+        board_up=text(
+            '''
+            update board_posts
+            set board_up_count=board_up_count+1
+            where board_code=:board_code
+             
+            '''
+        )
+        
+        session.exec(
+           board_up,
+           params={'board_code':board_code} 
+        )
+        session.commit()
+
+    
+    
+    
+    
+    
+     
+
+    
+
+
+
+    
+
+    
+     
+        
+        
+       
+    
+    
     
 
     

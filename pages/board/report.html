@@ -5,84 +5,93 @@ FLOWER{% endblock %} {% block css %}
 <!-- 게시글 신고 작성 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div class="container service-page">
   <p class="breadcrumb">
-    <a class="" href="/">홈</a> <span>/</span> 게시글 신고
+    <a href="/">홈</a> <span>/</span> 게시글 신고
   </p>
+
   <div class="page-title">
     <div>
       <h1>게시글 신고</h1>
       <p>신고 내용은 운영자가 검토합니다.</p>
     </div>
   </div>
-  <section class="content-card">
-    <h2>신고 내용 작성</h2>
-    <!-- 여기가 해당글 -->
-    <p class="muted">신고 대상: 제주 해변 버스 여행 팁</p>
-    <fieldset class="choice-group">
-        <!-- report_reason 쓰이는 곳  -->
-      <legend>신고 사유</legend>
-      <label class="check" for="report-reason-0">
-        <input
-          type="radio"
-          name="report-reason"
-          id="report-reason-0"
-          value="0"
-          checked
-        />광고·스팸</label
-      >
-      <label class="check" for="report-reason-1">
-        <input
-          type="radio"
-          name="report-reason"
-          id="report-reason-1"
-          value="1"
-        />욕설·비방</label
-      >
-      <label class="check" for="report-reason-2">
-        <input
-          type="radio"
-          name="report-reason"
-          id="report-reason-2"
-          value="2"
-        />부적절한 내용</label
-      >
-      <label class="check" for="report-reason-3">
-        <input
-          type="radio"
-          name="report-reason"
-          id="report-reason-3"
-          value="3"
-        />개인정보 노출</label
-      >
-      <label class="check" for="report-reason-4">
-        <input
-          type="radio"
-          name="report-reason"
-          id="report-reason-4"
-          value="4"
-        />기타</label
-      >
-    </fieldset>
-    <div class="field">
-      <label for="report-content">상세 사유</label>
-      <textarea
-        class="textarea"
-        id="report-content"
-        name="report_content"
-        rows="5"
-        placeholder="신고할 내용을 입력해 주세요."
-      ></textarea>
-    </div>
-    <div class="form-actions">
-      <a class="button" href="/board/free/detail">신고 취소</a>
-      <button
-        type="button"
-        class="button button--primary"
-        data-action="report-submit"
-      >
-        신고 접수
-      </button>
-    </div>
-  </section>
+
+{% if report %}
+
+  <form action="/board/report" method="POST">
+
+<!-- 신고 대상 게시글 번호 전달 -->
+<input
+  type="hidden"
+  name="board_code"
+  value="{{ report.board_code }}"
+/>
+
+<section class="content-card">
+  <h2>신고 내용 작성</h2>
+
+  <p class="muted">
+    신고 대상: {{ report.board_title }}
+  </p>
+
+  <fieldset class="choice-group">
+    <legend>신고 사유</legend>
+
+    <label class="check">
+      <input type="radio" name="report_content" value="0" checked />
+      광고·스팸
+    </label>
+
+    <label class="check">
+      <input type="radio" name="report_content" value="1" />
+      욕설·비방
+    </label>
+
+    <label class="check">
+      <input type="radio" name="report_content" value="2" />
+      부적절한 내용
+    </label>
+
+    <label class="check">
+      <input type="radio" name="report_content" value="3" />
+      개인정보 노출
+    </label>
+
+    <label class="check">
+      <input type="radio" name="report_content" value="4" />
+      기타
+    </label>
+  </fieldset>
+
+  <div class="field">
+    <label for="report-content">상세 사유</label>
+    <textarea
+      class="textarea"
+      id="report-content"
+      name="report_reason"
+      rows="5"
+      placeholder="신고할 내용을 입력해 주세요."
+    ></textarea>
+  </div>
+
+  <div class="form-actions">
+    <a
+      class="button"
+      href="/board/free/detail/{{ report.board_code }}"
+    >
+      신고 취소
+    </a>
+
+    <button
+      type="submit"
+      class="button button--primary"
+    >
+      신고 접수
+    </button>
+  </div>
+</section>
+
+  </form>
+  {% endif %}
 </div>
 <!-- 게시글 신고 작성 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %} {% block js %}
