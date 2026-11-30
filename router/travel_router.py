@@ -605,10 +605,10 @@ def travel_embedding_datas():
 
     return datas
 
-def travel_embedding_with_openai():
+def travel_embedding_with_openai(datas):
     client = OpenAI(api_key=OPENAI_API_KEY)
 
-    datas = travel_embedding_datas()
+    # datas = travel_embedding_datas()
 
     contents = [ chunk['content'] for chunk in datas ]
 
@@ -620,14 +620,15 @@ def travel_embedding_with_openai():
     )
 
     for item in result.data:
-        print(item.index)
-        print(len(item.embedding))
+        # print(item.index)
+        # print(len(item.embedding))
         datas[item.index]['embedding'] =  item.embedding
 
     return datas
 
-def travel_embedding_update():
-    datas = travel_embedding_with_openai()
+def travel_embedding_update(embedding_datas):
+    # datas = travel_embedding_with_openai()
+    datas = embedding_datas
 
     actions = []
 
@@ -730,24 +731,62 @@ if __name__ == '__main__' :
     # print('문서 ID:', actions[0]['_id'])
     # print('수정 대상 필드:', actions[0]['doc'].keys())
     # print('벡터 차원:', len(actions[0]['doc']['embedding']))
-    # actions = travel_embedding_update()
 
-    # succ, errors = helpers.bulk(
-    #     es,
-    #     actions,
-    #     stats_only=False,
-    #     raise_on_error=False,
-    #     refresh=True
-    # )
+    # datas = travel_embedding_datas()
 
-    # print('성공 건수:', succ)
-    # print('오류 목록:', errors)
-    datas = travel_embedding_datas()
+    # print('자료형:', type(datas))
+    # print('전체 데이터 수:', len(datas))
+    # print('첫 번째 데이터:', datas[0])
+    # print('마지막 데이터:', datas[-1])
+    datas = travel_embedding_datas()[:100]
 
-    print('자료형:', type(datas))
-    print('전체 데이터 수:', len(datas))
-    print('첫 번째 데이터:', datas[0])
-    print('마지막 데이터:', datas[-1])
+    batch_size = 100
+    batch_count = 0
+
+    total_succ = 0
+    total_errors = []
+
+    for idx_start in range(0, len(datas), batch_size) :
+        data = datas[idx_start:idx_start+batch_size]
+        batch_count += 1
+
+        print('현재 배치 번호 : ', batch_count)
+        print('현재 배치의 데이터 수 : ', len(data))
+
+        print('현재 배치의 처음 place_code : ', data[0]['place_code'])
+        print('현재 배치의 마지막 place_code : ', data[-1]['place_code'])
+
+        embedding_datas = travel_embedding_with_openai(data)
+
+        print('임베딩 생성 완료 데이터 수:', len(embedding_datas))
+        print('첫 번째 벡터 차원:', len(embedding_datas[0]['embedding']))
+        print('마지막 벡터 차원:', len(embedding_datas[-1]['embedding']))
+
+        actions = travel_embedding_update(embedding_datas)
+
+        succ, errors = helpers.bulk(
+            es,
+            actions,
+            stats_only=False,
+            raise_on_error=False,
+            refresh=True
+        )
+
+        total_succ += succ
+        total_errors.extend(errors)
+
+        total_count = len(datas)
+        total_processed = total_succ + len(total_errors)
+
+        progress = (total_processed / total_count) * 100
+        print('진행률 : ', progress)
+
+    print('최종 성공 건수:', total_succ)
+    print('최종 오류 목록:', total_errors)
+
+    print('전체 배치 횟수 : ', batch_count)
+
+    print('최종 진행률 : ', (total_succ/len(datas)) * 100)
     pass
 
 
