@@ -5,12 +5,14 @@ from fastapi.templating import Jinja2Templates
 
 from typing import Any, Literal
 
-from config import DATABASE_URL, ELASTIC_ENDPOINT, ES_INDEX
+from config import DATABASE_URL, ELASTIC_ENDPOINT, ES_INDEX, OPENAI_API_KEY
 
 import traceback
 
 from sqlalchemy import URL, text
 from sqlmodel import create_engine, Session
+
+from openai import OpenAI
 
 import json
 
@@ -24,7 +26,7 @@ es = Elasticsearch(ELASTIC_ENDPOINT)
 from elasticsearch import helpers
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-router = APIRouter()
+router = APIRouter(tags=['여행지 테스트'])
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
 engine = create_engine(DATABASE_URL, echo=False)
@@ -357,13 +359,397 @@ def es_add_datas():
 
     return es_places
 
+@router.get('/travel/test/match')
+def travel_test_match(keyword: str):
+    response = es.search(
+        index=ES_INDEX,
+        query={
+            'match' : {
+                'place_title' : {
+                    'query' : keyword,
+                    'operator' : 'or' # match에 operator로 and 나 or을 사용할 수 있음
+                }
+            }
+        },
+        size=10
+    )
+
+    return response.body
+
+@router.get('/travel/test/term')
+def travel_test_term(region: str):
+    response = es.search(
+        index=ES_INDEX,
+        query={
+            'term' : {
+                'place_region' : region
+            }
+        },
+        size=10
+    )
+
+    return response.body
+
+@router.get('/travel/test/filter')
+def travel_test_filter(keyword: str):
+    response = es.search(
+        index=ES_INDEX,
+        query={
+            'bool' : {
+                'filter' : [{
+                    'term' : {
+                        'place_private' : 0
+                    }
+                }],
+                'must' : [{
+                    'match' : {
+                        'place_title' : keyword
+                    }
+                }]
+            }
+        },
+        size=10
+    )
+
+    return response.body
+
+@router.get('/travel/test/distance')
+def travel_test_distance(
+    longitude: float,
+    latitude: float,
+    distance: str = '5km'
+):
+    response = es.search(
+        index=ES_INDEX,
+        query={
+            'bool' : {
+                'filter' : [
+                    {'term' : { 'place_private' : 0 }},
+                    {'geo_distance' : 
+                        {'distance' : distance,
+                        'place_location' : {
+                            'lat' : latitude,
+                            'lon' : longitude
+                        }
+                    }
+                }]
+            }
+        }
+    )
+
+    return response.body
+
+@router.get('/travel/test/nearby')
+def travel_test_nearby(
+    longitude: float,
+    latitude: float,
+    distance: str = '5km'
+):
+    response = es.search(
+        index=ES_INDEX,
+        query={
+            'bool' : {
+                'filter' : [
+                    {'term' : { 'place_private' : 0 }},
+                    {'geo_distance' : 
+                        {'distance' : distance,
+                        'place_location' : {
+                            'lat' : latitude,
+                            'lon' : longitude
+                        }
+                    }
+                }]
+            }
+        },
+        sort=[{
+            '_geo_distance' : {
+                'place_location' : {
+                    'lat' : latitude,
+                    'lon' : longitude
+                },
+                'order' : 'asc',
+                'unit' : 'km'
+            }
+        }],
+        size=10
+    )
+
+    return response.body
+
+@router.get('/travel/test/combined')
+def travel_test_combined(
+    keyword: str,
+    region: str,
+    content_type: int,
+    longitude: float,
+    latitude: float,
+    distance: str = '5km'
+):
+    response = es.search(
+        index=ES_INDEX,
+        query={
+            'bool' : {
+                'must' : [{
+                    'match' : {
+                        'place_title' : keyword
+                    }
+                }],
+                'filter' : [
+                    {'term' : {'place_private' : 0}},
+                    {'term' : {'place_region' : region}},
+                    {'term' : {'place_content_type_id' : content_type}},
+                    {'geo_distance' : {
+                        'distance' : distance,
+                        'place_location' : {
+                            'lat' : latitude,
+                            'lon' : longitude
+                        }
+                    }}
+                ]
+            }
+        },
+        sort=[{
+            '_geo_distance' : {
+                'place_location' : {
+                    'lat' : latitude,
+                    'lon' : longitude
+                },
+                'order' : 'asc',
+                'unit' : 'km'
+            }
+        }],
+        size=10
+    )
+
+    return response.body
+
+def travel_test_embedding():
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    actions = '제주도 협재해수욕장'
+
+    result = client.embeddings.create(
+        model='text-embedding-3-small',
+        input=actions,
+        encoding_format='float',
+        dimensions=768
+    )
+
+    vector = [ sort_data.embedding for sort_data in sorted(result.data, key=lambda item : item.index) ]
+
+    print(type(vector))
+    print(len(vector[0]))
+    print(vector[0][:10])
+
+def travel_embedding_datas():
+    # actions = es_add_datas()[:10]
+    # print(actions)
+
+    actions = helpers.scan(
+        es,
+        index=ES_INDEX,
+        query={
+            'query' : {
+                'bool' : {
+                    'must_not' : [{
+                        'exists' : {
+                            'field' : 'embedding'
+                        }
+                    }]
+                }
+            }
+        },
+        size=100
+    )
+
+    datas = []
+
+    content_types = {
+        12:'관광지', 
+        14:'문화시설', 
+        15:'축제공연행사', 
+        25:'여행코스', 
+        28:'레포츠', 
+        32:'숙박', 
+        38:'쇼핑', 
+        39:'음식점'
+    }
+
+    # print(content_types)
+    # print(content_types.keys())
+    # print(content_types[12])
+
+    for items in actions :
+        # print('items : ', items)
+        # print('items["_source"] : ', items['_source'])
+        # for key in content_types.keys() :
+        #     if items['_source']['place_content_type_id'] == key :
+        #         items['_source']['place_content_type'] = content_types[key]
+
+        place = items['_source']
+
+        type_id = place['place_content_type_id']
+        type_name = content_types.get(type_id, '기타')
+
+        datas.append({
+            'place_code' : place['place_code'],
+            'content' : (
+                f'여행지명: {place['place_title'] or ''}\n'
+                f'지역: {place['place_region'] or ''}\n'
+                f'유형: {type_name}\n'
+                f'주소: {place['place_address'] or ''}\n'
+                f'소개: {place['place_content'] or ''}\n'
+                f'이용정보: {place['place_info'] or ''}\n'
+            )
+        })
+
+    return datas
+
+def travel_embedding_with_openai():
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    datas = travel_embedding_datas()
+
+    contents = [ chunk['content'] for chunk in datas ]
+
+    result = client.embeddings.create(
+        model='text-embedding-3-small',
+        input=contents,
+        encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+        dimensions=768
+    )
+
+    for item in result.data:
+        print(item.index)
+        print(len(item.embedding))
+        datas[item.index]['embedding'] =  item.embedding
+
+    return datas
+
+def travel_embedding_update():
+    datas = travel_embedding_with_openai()
+
+    actions = []
+
+    for data in datas :
+
+        es_update = {
+            '_op_type' : 'update',
+            '_index' : ES_INDEX,
+            '_id' : data['place_code'],
+            'doc': {
+                'embedding' : data['embedding']
+            }
+        }
+
+        actions.append(es_update)
+
+    return actions
+
+@router.get('/travel/test/vector')
+def travel_test_vector(keyword: str):
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    result = client.embeddings.create(
+        model='text-embedding-3-small',
+        input=keyword,
+        encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+        dimensions=768
+    )
+
+    keyword_embedding = result.data[0].embedding
+
+    response = es.search(
+        index=ES_INDEX,
+        knn={
+            'field': 'embedding',
+            'query_vector': keyword_embedding,
+            'k': 5,
+            'num_candidates': 10,
+            'filter' : [{
+                'term' : {'place_private' : 0}
+            }]
+        },
+        size=5,
+        min_score=0.62
+    )
+
+    return response.body
+
+@router.get('/travel/test/embedding/missing')
+def travel_test_embedding_missing():
+
+    response = es.search(
+        index=ES_INDEX,
+        query={
+            'bool' : {
+                'must_not' : [{
+                    'exists' : {
+                        'field' : 'embedding'
+                    }
+                }]
+            }
+        },
+        track_total_hits=True,
+        size=5
+    )
+
+    return response.body
+
 if __name__ == '__main__' :
     # combine_datas()
     # add_datas()
-    print(es_index())
+    # print(es_index())
     # es_add_datas()
     print(es.ping())
+    # travel_embedding_datas()
+    # travel_test_embedding()
+    # datas = travel_embedding_datas()
+
+    # print('전체 데이터 수:', len(datas))
+
+    # for data in datas:
+    #     print('-------------------------')
+    #     print('place_code:', data['place_code'])
+    #     print(data['content'])
+    # travel_embedding_with_openai()
+    # datas = travel_embedding_with_openai()
+
+    # print('전체 데이터 수:', len(datas))
+
+    # for data in datas:
+    #     print('-------------------------')
+    #     print('place_code:', data['place_code'])
+    #     print('벡터 차원:', len(data['embedding']))
+    #     print('벡터 일부:', data['embedding'][:5])
+    # actions = travel_embedding_update()
+
+    # print('전체 데이터 수:', len(actions))
+    # print('작업 유형:', actions[0]['_op_type'])
+    # print('대상 인덱스:', actions[0]['_index'])
+    # print('문서 ID:', actions[0]['_id'])
+    # print('수정 대상 필드:', actions[0]['doc'].keys())
+    # print('벡터 차원:', len(actions[0]['doc']['embedding']))
+    # actions = travel_embedding_update()
+
+    # succ, errors = helpers.bulk(
+    #     es,
+    #     actions,
+    #     stats_only=False,
+    #     raise_on_error=False,
+    #     refresh=True
+    # )
+
+    # print('성공 건수:', succ)
+    # print('오류 목록:', errors)
+    datas = travel_embedding_datas()
+
+    print('자료형:', type(datas))
+    print('전체 데이터 수:', len(datas))
+    print('첫 번째 데이터:', datas[0])
+    print('마지막 데이터:', datas[-1])
     pass
+
 
 @router.get("/travel/list")
 def travel_list(request: Request):
@@ -376,55 +762,3 @@ def travel_detail(request: Request):
 @router.get("/travel/places/2")
 def travel_place_02(request: Request):
     return templates.TemplateResponse(request=request, name="pages/travel/place_02.html")
-
-@router.get("/travel/places/3")
-def travel_place_03(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_03.html")
-
-@router.get("/travel/places/4")
-def travel_place_04(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_04.html")
-
-@router.get("/travel/places/5")
-def travel_place_05(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_05.html")
-
-@router.get("/travel/places/6")
-def travel_place_06(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_06.html")
-
-@router.get("/travel/places/7")
-def travel_place_07(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_07.html")
-
-@router.get("/travel/places/8")
-def travel_place_08(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_08.html")
-
-@router.get("/travel/places/9")
-def travel_place_09(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_09.html")
-
-@router.get("/travel/places/10")
-def travel_place_10(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_10.html")
-
-@router.get("/travel/places/11")
-def travel_place_11(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_11.html")
-
-@router.get("/travel/places/12")
-def travel_place_12(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_12.html")
-
-@router.get("/travel/places/13")
-def travel_place_13(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_13.html")
-
-@router.get("/travel/places/14")
-def travel_place_14(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_14.html")
-
-@router.get("/travel/places/15")
-def travel_place_15(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_15.html")

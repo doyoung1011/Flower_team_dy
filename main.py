@@ -11,8 +11,8 @@ from starlette.middleware.sessions import SessionMiddleware
 from config import TEAM_SECRET_KEY
 
 BASE_DIR = Path(__file__).resolve().parent
-# app = FastAPI(title="FLOWER UI Preview", docs_url="/docs", redoc_url="/redoc", openapi_url="/openapi.json")
-app = FastAPI(title="FLOWER UI Preview", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="FLOWER UI Preview", docs_url="/docs", redoc_url="/redoc", openapi_url="/openapi.json")
+# app = FastAPI(title="FLOWER UI Preview", docs_url=None, redoc_url=None, openapi_url=None)
 # app.add_middleware(
 #     SessionMiddleware,
 #     secret_key=TEAM_SECRET_KEY,
@@ -42,6 +42,10 @@ async def login_check(request: Request, call_next):
         or path == '/assets'
         or path.startswith('/assets/')
         or path == '/favicon.ico'
+        # 스웨거용 경로
+        or path == '/docs'
+        or path == '/openapi.json'
+        or path == '/redoc'
     )
 
     if public_path:
