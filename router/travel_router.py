@@ -1,6 +1,6 @@
 """travel 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
 from pathlib import Path
-from fastapi import APIRouter, Request, Depends
+from fastapi import APIRouter, Request, Depends, Query, HTTPException
 from fastapi.templating import Jinja2Templates
 
 from typing import Any, Literal
@@ -605,10 +605,10 @@ def travel_embedding_datas():
 
     return datas
 
-def travel_embedding_with_openai():
+def travel_embedding_with_openai(datas):
     client = OpenAI(api_key=OPENAI_API_KEY)
 
-    datas = travel_embedding_datas()
+    # datas = travel_embedding_datas()
 
     contents = [ chunk['content'] for chunk in datas ]
 
@@ -620,14 +620,15 @@ def travel_embedding_with_openai():
     )
 
     for item in result.data:
-        print(item.index)
-        print(len(item.embedding))
+        # print(item.index)
+        # print(len(item.embedding))
         datas[item.index]['embedding'] =  item.embedding
 
     return datas
 
-def travel_embedding_update():
-    datas = travel_embedding_with_openai()
+def travel_embedding_update(embedding_datas):
+    # datas = travel_embedding_with_openai()
+    datas = embedding_datas
 
     actions = []
 
@@ -665,7 +666,7 @@ def travel_test_vector(keyword: str):
             'field': 'embedding',
             'query_vector': keyword_embedding,
             'k': 5,
-            'num_candidates': 10,
+            'num_candidates': 100,
             'filter' : [{
                 'term' : {'place_private' : 0}
             }]
@@ -695,6 +696,700 @@ def travel_test_embedding_missing():
     )
 
     return response.body
+
+@router.get('/travel/test/vector/region')
+def travel_test_vector_region(keyword: str, region: str):
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    result = client.embeddings.create(
+        model='text-embedding-3-small',
+        input=keyword,
+        encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+        dimensions=768
+    )
+
+    keyword_embedding = result.data[0].embedding
+
+    response = es.search(
+        index=ES_INDEX,
+        knn={
+            'field': 'embedding',
+            'query_vector': keyword_embedding,
+            'k': 5,
+            'num_candidates': 100,
+            'filter' : [
+                {'term' : {'place_private' : 0}},
+                {'term' : {'place_region' : region}}
+            ]
+        },
+        size=5,
+        min_score=0.62
+    )
+
+    return response.body
+
+@router.get('/travel/test/vector/type')
+def travel_test_vector_type(keyword: str, content_type: int):
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    result = client.embeddings.create(
+        model='text-embedding-3-small',
+        input=keyword,
+        encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+        dimensions=768
+    )
+
+    keyword_embedding = result.data[0].embedding
+
+    response = es.search(
+        index=ES_INDEX,
+        knn={
+            'field': 'embedding',
+            'query_vector': keyword_embedding,
+            'k': 5,
+            'num_candidates': 100,
+            'filter' : [
+                {'term' : {'place_private' : 0}},
+                {'term' : {'place_content_type_id' : content_type}}
+            ]
+        },
+        size=5,
+        min_score=0.62
+    )
+
+    return response.body
+
+@router.get('/travel/test/vector/combined')
+def travel_test_vector_combined(
+    keyword: str,
+    region: str,
+    content_type: int
+):
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    result = client.embeddings.create(
+        model='text-embedding-3-small',
+        input=keyword,
+        encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+        dimensions=768
+    )
+
+    keyword_embedding = result.data[0].embedding
+
+    response = es.search(
+        index=ES_INDEX,
+        knn={
+            'field': 'embedding',
+            'query_vector': keyword_embedding,
+            'k': 5,
+            'num_candidates': 100,
+            'filter' : [
+                {'term' : {'place_private' : 0}},
+                {'term' : {'place_region' : region}},
+                {'term' : {'place_content_type_id' : content_type}}
+            ]
+        },
+        size=5,
+        min_score=0.62
+    )
+
+    return response.body
+
+@router.get('/travel/test/hybrid')
+def travel_test_hybrid(keyword: str):
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    result = client.embeddings.create(
+        model='text-embedding-3-small',
+        input=keyword,
+        encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+        dimensions=768
+    )
+
+    keyword_embedding = result.data[0].embedding
+
+    response = es.search(
+        index=ES_INDEX,
+        query={
+            'bool' : {
+                'must' : [
+                    {'match' : {'place_title' : keyword}}
+                ],
+                'filter' : [
+                    {'term' : {'place_private' : 0}}
+                ]
+            }
+        },
+        knn={
+            'field': 'embedding',
+            'query_vector': keyword_embedding,
+            'k': 5,
+            'num_candidates': 100,
+            'filter' : [{
+                'term' : {'place_private' : 0}
+            }]
+        },
+        size=5
+    )
+
+    return response.body
+
+@router.get('/travel/test/hybrid/boost')
+def travel_test_hybrid_boost(
+    keyword: str,
+    bm25_boost: float = 1.0,
+    knn_boost: float = 1.0
+):
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    result = client.embeddings.create(
+        model='text-embedding-3-small',
+        input=keyword,
+        encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+        dimensions=768
+    )
+
+    keyword_embedding = result.data[0].embedding
+
+    response = es.search(
+        index=ES_INDEX,
+        query={
+            'bool' : {
+                'must' : [
+                    {'match' : {
+                        'place_title' : {
+                            'query' : keyword,
+                            'boost' : bm25_boost
+                        }}
+                    }
+                ],
+                'filter' : [
+                    {'term' : {'place_private' : 0}}
+                ]
+            }
+        },
+        knn={
+            'field': 'embedding',
+            'query_vector': keyword_embedding,
+            'k': 5,
+            'num_candidates': 100,
+            'boost' : knn_boost,
+            'filter' : [{
+                'term' : {'place_private' : 0}
+            }]
+        },
+        size=5
+    )
+
+    return response.body
+
+@router.get('/travel/test/hybrid/rrf')
+def travel_test_hybrid_rrf(
+    keyword: str,
+    top_k: int = 5,
+    candidate_size: int = 50,
+    rank_constant: int = 60
+):
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    result = client.embeddings.create(
+        model='text-embedding-3-small',
+        input=keyword,
+        encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+        dimensions=768
+    )
+
+    keyword_embedding = result.data[0].embedding
+
+    response_bm25 = es.search(
+        index=ES_INDEX,
+        query={
+            'bool' : {
+                'must' : [
+                    {'match' : {'place_title' : {'query' : keyword}}}
+                ],
+                'filter' : [
+                    {'term' : {'place_private' : 0}}
+                ]
+            }
+        },
+        size=candidate_size
+    )
+
+    response_knn = es.search(
+        index=ES_INDEX,
+        knn={
+            'field': 'embedding',
+            'query_vector': keyword_embedding,
+            'k': candidate_size,
+            'num_candidates': max(candidate_size * 2, 100),
+            'filter' : [{
+                'term' : {'place_private' : 0}
+            }]            
+        },
+        size=candidate_size
+    )
+
+    result_bm25 = []
+    result_knn = []
+
+    place_datas = {}
+
+    # for idx, place_codes in enumerate(response_bm25) :
+    #     place_code = place_codes['hits']['hits'][idx]['_source']['place_code']
+    for item in response_bm25['hits']['hits'] :
+        code = item['_source']['place_code']
+
+        place_datas[code] = item['_source']
+
+        result_bm25.append(code)
+
+    for item in response_knn['hits']['hits'] :
+        code = item['_source']['place_code']
+
+        place_datas[code] = item['_source']
+
+        result_knn.append(code)
+
+    rrf_score = {}
+
+    for rank, place_code in enumerate(result_bm25, start=1):
+        if rrf_score.get(place_code) :
+            rrf_score[place_code] += 1 / (rank_constant + rank)
+        else :
+            rrf_score[place_code] = 1 / (rank_constant + rank)
+
+    for rank, place_code in enumerate(result_knn, start=1):
+        if rrf_score.get(place_code) :
+            rrf_score[place_code] += 1 / (rank_constant + rank)
+        else :
+            rrf_score[place_code] = 1 / (rank_constant + rank)
+
+    result = sorted(
+        rrf_score.items(),
+        key=lambda x: x[1],
+        reverse=True
+    )
+
+    final_result = []
+
+    for rank, (place_code, score) in enumerate(result[:top_k], start=1):
+        if place_code in place_datas :
+
+            data = place_datas[place_code].copy()
+
+            data['rank'] = rank
+            data['rrf_score'] = score
+
+            final_result.append(data)
+
+    # return {
+    #     'bm25' : response_bm25.body,
+    #     'knn' : response_knn.body
+    # }
+    # return {
+    #     'bm25_count': len(result_bm25),
+    #     'knn_count': len(result_knn),
+    #     'bm25': result_bm25,
+    #     'knn': result_knn
+    # }
+    # return {
+    #     'bm25_count': len(result_bm25),
+    #     'knn_count': len(result_knn),
+    #     'rrf_count': len(rrf_score),
+    #     'rrf': rrf_score,
+    #     'result' : result[:top_k]
+    # }
+
+    return {
+        'bm25_count': len(result_bm25),
+        'knn_count': len(result_knn),
+        'rrf_count': len(rrf_score),
+        'result': final_result
+    }
+
+@router.get('/travel/test/hybrid/rrf/combined')
+def travel_test_hybrid_rrf_combined(
+    keyword: str = Query(..., min_length=1, max_length=200),
+    region: str | None = None,
+    content_type: int | None = None,
+    page: int = Query(default=1, ge=1),
+    # top_k: int = Query(default=5, ge=1, le=100),
+    candidate_size: int = Query(default=50, ge=1, le=200),
+    rank_constant: int = Query(default=60, ge=1, le=1000)
+):
+
+    # def travel_hybrid_search(
+    #     keyword: str,
+    #     region: str | None = None,
+    #     content_type: int | None = None,
+    #     page: int = 1,
+    #     candidate_size: int = 50,
+    #     rank_constant: int = 60
+    # ):
+
+    result = travel_hybrid_search(
+        keyword,
+        region,
+        content_type,
+        page,
+        candidate_size,
+        rank_constant
+    )
+
+    # page_size = 15
+
+    # content_types = {
+    #     12:'관광지', 
+    #     14:'문화시설', 
+    #     15:'축제공연행사', 
+    #     28:'레포츠', 
+    #     32:'숙박', 
+    #     38:'쇼핑', 
+    #     39:'음식점'
+    # }
+
+    # keyword = keyword.strip()
+
+    # if keyword == "":
+    #     raise HTTPException(
+    #         status_code=400,
+    #         detail="검색어를 입력해주세요."
+    #     )
+
+    # filters = [
+    #     {'term' : {'place_private' : 0}}
+    # ]
+
+    # if region is not None :
+    #     region = region.strip()
+
+    #     if region == "" or region == "전체" :
+    #         region = None
+    #     else :
+    #         filters.append({
+    #             'term' : {'place_region' : region}
+    #         })
+
+    # if content_type is None or content_type == 0 :
+    #     content_type = None
+    # elif content_type is not None and content_type in content_types :
+    #     filters.append({
+    #         'term' : {'place_content_type_id' : content_type}
+    #     })
+    # else :
+    #     raise HTTPException(
+    #         status_code=400,
+    #         detail="관광 유형을 정확히 입력해주세요."
+    #     )
+
+    # client = OpenAI(api_key=OPENAI_API_KEY)
+
+    # result = client.embeddings.create(
+    #     model='text-embedding-3-small',
+    #     input=keyword,
+    #     encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+    #     dimensions=768
+    # )
+
+    # keyword_embedding = result.data[0].embedding
+
+    # response_bm25 = es.search(
+    #     index=ES_INDEX,
+    #     query={
+    #         'bool' : {
+    #             'must' : [
+    #                 {'match' : {'place_title' : {'query' : keyword}}}
+    #             ],
+    #             'filter' : filters
+    #         }
+    #     },
+    #     size=candidate_size
+    # )
+
+    # response_knn = es.search(
+    #     index=ES_INDEX,
+    #     knn={
+    #         'field': 'embedding',
+    #         'query_vector': keyword_embedding,
+    #         'k': candidate_size,
+    #         'num_candidates': max(candidate_size * 2, 100),
+    #         'filter' : filters        
+    #     },
+    #     size=candidate_size
+    # )
+
+    # result_bm25 = []
+    # result_knn = []
+
+    # place_datas = {}
+
+    # # for idx, place_codes in enumerate(response_bm25) :
+    # #     place_code = place_codes['hits']['hits'][idx]['_source']['place_code']
+    # for item in response_bm25['hits']['hits'] :
+    #     code = item['_source']['place_code']
+
+    #     place_datas[code] = item['_source']
+
+    #     result_bm25.append(code)
+
+    # for item in response_knn['hits']['hits'] :
+    #     code = item['_source']['place_code']
+
+    #     place_datas[code] = item['_source']
+
+    #     result_knn.append(code)
+
+    # rrf_score = {}
+
+    # for rank, place_code in enumerate(result_bm25, start=1):
+    #     if rrf_score.get(place_code) :
+    #         rrf_score[place_code] += 1 / (rank_constant + rank)
+    #     else :
+    #         rrf_score[place_code] = 1 / (rank_constant + rank)
+
+    # for rank, place_code in enumerate(result_knn, start=1):
+    #     if rrf_score.get(place_code) :
+    #         rrf_score[place_code] += 1 / (rank_constant + rank)
+    #     else :
+    #         rrf_score[place_code] = 1 / (rank_constant + rank)
+
+    # result = sorted(
+    #     rrf_score.items(),
+    #     key=lambda x: x[1],
+    #     reverse=True
+    # )
+
+    # # page = 2
+    # # page_size = 10
+    # total_count = len(rrf_score)
+
+    # # 전체 페이지 수 계산
+
+    # total_pages = total_count // page_size
+
+    # if (total_count % page_size) != 0 :
+    #     total_pages += 1
+
+    # # 슬라이싱 시작 위치 계산
+    # start_idx = page_size * (page - 1)
+
+    # # 슬라이싱 종료 위치 계산
+    # end_idx = start_idx + page_size
+
+    # final_result = []
+
+    # for rank, (place_code, score) in enumerate(result[start_idx:end_idx], start=start_idx + 1):
+    #     if place_code in place_datas :
+
+    #         data = place_datas[place_code].copy()
+
+    #         data['rank'] = rank
+    #         data['rrf_score'] = score
+
+    #         final_result.append(data)
+
+
+    # return {
+    #     'keyword': keyword,
+    #     'filters': filters,
+    #     'bm25_count': len(result_bm25),
+    #     'knn_count': len(result_knn),
+    #     'rrf_count': len(rrf_score),
+    #     'result': final_result,
+    #     'page' : page,
+    #     'page_size' : page_size,
+    #     'total_count' : total_count,
+    #     'total_pages' : total_pages
+    # }
+
+    return result
+
+def travel_hybrid_search(
+    keyword: str,
+    region: str | None = None,
+    content_type: int | None = None,
+    page: int = 1,
+    candidate_size: int = 50,
+    rank_constant: int = 60
+):
+    # 1. page_size = 15
+    page_size = 15
+
+    # 2. content_types 딕셔너리
+    content_types = {
+        12:'관광지', 
+        14:'문화시설', 
+        15:'축제공연행사', 
+        28:'레포츠', 
+        32:'숙박', 
+        38:'쇼핑', 
+        39:'음식점'
+    }
+
+    # 3. 검색어 정제 및 검증
+    keyword = keyword.strip()
+
+    if keyword == "":
+        raise HTTPException(
+            status_code=400,
+            detail="검색어를 입력해주세요."
+        )
+
+    filters = [
+        {'term' : {'place_private' : 0}}
+    ]
+
+    # 4. 지역 및 관광 유형 필터
+    if region is not None :
+        region = region.strip()
+
+        if region == "" or region == "전체" :
+            region = None
+        else :
+            filters.append({
+                'term' : {'place_region' : region}
+            })
+
+    if content_type is None or content_type == 0 :
+        content_type = None
+    elif content_type is not None and content_type in content_types :
+        filters.append({
+            'term' : {'place_content_type_id' : content_type}
+        })
+    else :
+        raise HTTPException(
+            status_code=400,
+            detail="관광 유형을 정확히 입력해주세요."
+        )
+
+    # 5. OpenAI 임베딩 생성
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    result = client.embeddings.create(
+        model='text-embedding-3-small',
+        input=keyword,
+        encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+        dimensions=768
+    )
+
+    keyword_embedding = result.data[0].embedding
+
+    # 6. BM25 검색
+    response_bm25 = es.search(
+        index=ES_INDEX,
+        query={
+            'bool' : {
+                'must' : [
+                    {'match' : {'place_title' : {'query' : keyword}}}
+                ],
+                'filter' : filters
+            }
+        },
+        size=candidate_size
+    )
+
+    # 7. KNN 검색
+    response_knn = es.search(
+        index=ES_INDEX,
+        knn={
+            'field': 'embedding',
+            'query_vector': keyword_embedding,
+            'k': candidate_size,
+            'num_candidates': max(candidate_size * 2, 100),
+            'filter' : filters        
+        },
+        size=candidate_size
+    )
+
+    result_bm25 = []
+    result_knn = []
+
+    place_datas = {}
+
+    # 8. 검색 결과 통합
+    # for idx, place_codes in enumerate(response_bm25) :
+    #     place_code = place_codes['hits']['hits'][idx]['_source']['place_code']
+    for item in response_bm25['hits']['hits'] :
+        code = item['_source']['place_code']
+
+        place_datas[code] = item['_source']
+
+        result_bm25.append(code)
+
+    for item in response_knn['hits']['hits'] :
+        code = item['_source']['place_code']
+
+        place_datas[code] = item['_source']
+
+        result_knn.append(code)
+
+    rrf_score = {}
+
+    # 9. RRF 계산 및 정렬
+    for rank, place_code in enumerate(result_bm25, start=1):
+        if rrf_score.get(place_code) :
+            rrf_score[place_code] += 1 / (rank_constant + rank)
+        else :
+            rrf_score[place_code] = 1 / (rank_constant + rank)
+
+    for rank, place_code in enumerate(result_knn, start=1):
+        if rrf_score.get(place_code) :
+            rrf_score[place_code] += 1 / (rank_constant + rank)
+        else :
+            rrf_score[place_code] = 1 / (rank_constant + rank)
+
+    result = sorted(
+        rrf_score.items(),
+        key=lambda x: x[1],
+        reverse=True
+    )
+
+    # 10. 페이지네이션 계산
+    # page = 2
+    # page_size = 10
+    total_count = len(rrf_score)
+
+    # 전체 페이지 수 계산
+
+    total_pages = total_count // page_size
+
+    if (total_count % page_size) != 0 :
+        total_pages += 1
+
+    # 슬라이싱 시작 위치 계산
+    start_idx = page_size * (page - 1)
+
+    # 슬라이싱 종료 위치 계산
+    end_idx = start_idx + page_size
+
+    # 11. final_result 생성
+    final_result = []
+
+    for rank, (place_code, score) in enumerate(result[start_idx:end_idx], start=start_idx + 1):
+        if place_code in place_datas :
+
+            data = place_datas[place_code].copy()
+
+            data['rank'] = rank
+            data['rrf_score'] = score
+
+            final_result.append(data)
+
+
+    # 12. return 딕셔너리
+    return {
+        'keyword': keyword,
+        'filters': filters,
+        'bm25_count': len(result_bm25),
+        'knn_count': len(result_knn),
+        'rrf_count': len(rrf_score),
+        'result': final_result,
+        'page' : page,
+        'page_size' : page_size,
+        'total_count' : total_count,
+        'total_pages' : total_pages
+    }
 
 if __name__ == '__main__' :
     # combine_datas()
@@ -730,24 +1425,88 @@ if __name__ == '__main__' :
     # print('문서 ID:', actions[0]['_id'])
     # print('수정 대상 필드:', actions[0]['doc'].keys())
     # print('벡터 차원:', len(actions[0]['doc']['embedding']))
-    # actions = travel_embedding_update()
 
-    # succ, errors = helpers.bulk(
-    #     es,
-    #     actions,
-    #     stats_only=False,
-    #     raise_on_error=False,
-    #     refresh=True
-    # )
+    # datas = travel_embedding_datas()
 
-    # print('성공 건수:', succ)
-    # print('오류 목록:', errors)
-    datas = travel_embedding_datas()
+    # print('자료형:', type(datas))
+    # print('전체 데이터 수:', len(datas))
+    # print('첫 번째 데이터:', datas[0])
+    # print('마지막 데이터:', datas[-1])
+    # datas = travel_embedding_datas()[:300]
+    # datas = travel_embedding_datas()
 
-    print('자료형:', type(datas))
-    print('전체 데이터 수:', len(datas))
-    print('첫 번째 데이터:', datas[0])
-    print('마지막 데이터:', datas[-1])
+    # total_count = len(datas)
+
+    # batch_size = 100
+    # batch_count = 0
+
+    # total_succ = 0
+    # total_errors = []
+    # for idx_start in range(0, len(datas), batch_size) :
+    #     try :
+    #         # data = datas[idx_start:idx_start+batch_size]
+    #         data = [ item.copy() for item in datas[idx_start:idx_start+batch_size] ]
+    #         batch_count += 1
+
+    #         print('현재 배치 번호 : ', batch_count)
+    #         print('현재 배치의 데이터 수 : ', len(data))
+
+    #         print('현재 배치의 처음 place_code : ', data[0]['place_code'])
+    #         print('현재 배치의 마지막 place_code : ', data[-1]['place_code'])
+
+    #         embedding_datas = travel_embedding_with_openai(data)
+
+    #         print('임베딩 생성 완료 데이터 수:', len(embedding_datas))
+    #         print('첫 번째 벡터 차원:', len(embedding_datas[0]['embedding']))
+    #         print('마지막 벡터 차원:', len(embedding_datas[-1]['embedding']))
+
+    #         actions = travel_embedding_update(embedding_datas)
+
+    #         succ, errors = helpers.bulk(
+    #             es,
+    #             actions,
+    #             stats_only=False,
+    #             raise_on_error=False,
+    #             # refresh=True
+    #         )
+
+    #         total_succ += succ
+    #         total_errors.extend(errors)
+
+            
+    #         total_processed = total_succ + len(total_errors)
+
+    #         progress = (total_processed / total_count) * 100
+    #         print(f'진행률 : {progress:.2f}%')
+
+    #         print('현재 배치 성공 건수:', succ)
+    #         print('현재 배치 실패 건수:', len(errors))
+
+    #         print('누적 성공 건수:', total_succ)
+    #         print('누적 실패 건수:', len(total_errors))
+
+    #         if len(errors) > 0:
+    #             print('오류 목록:', errors)
+    #             break
+
+    #     except Exception as e:
+    #         print('오류 : ', e)
+    #         print('오류 발생 한 배치 번호 : ', batch_count)
+    #         break
+
+    # es.indices.refresh(index=ES_INDEX)
+    
+    # print('전체 배치 횟수 : ', batch_count)
+
+    # if total_count > 0:
+    #     print(f'최종 성공률 : {(total_succ/total_count)*100:.2f}%')
+    # else:
+    #     print('처리할 데이터가 없습니다.')
+
+    # print('전체 처리 대상:', total_count)
+    # print('최종 성공 건수:', total_succ)
+    # print('최종 실패 건수:', len(total_errors))
+    # print('최종 오류 목록:', total_errors)
     pass
 
 
