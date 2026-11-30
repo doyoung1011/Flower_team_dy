@@ -8,3 +8,11 @@
 .ticket-followup>summary:focus-visible { outline:2px solid var(--primary); outline-offset:4px; border-radius:6px; }
 .ticket-followup-compose { margin-top:12px; padding:20px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
 .ticket-followup-compose .field { margin-bottom:12px; }
+.mypage-verification__methods { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.mypage-verification__methods input { position:absolute; width:1px; height:1px; opacity:0; }
+.mypage-verification__methods label { display:flex; align-items:center; justify-content:center; padding:12px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer; text-align:center; }
+.mypage-verification__methods input:checked + label { border-color:#317b63; background:#eff8f3; color:#216349; font-weight:700; }
+.mypage-verification__methods input:focus-visible + label { outline:2px solid #317b63; outline-offset:3px; }
+.mypage-verification__email { display:none; }
+.mypage-verification:has(#mypage-verify-email:checked) .mypage-verification__phone { display:none; }
+.mypage-verification:has(#mypage-verify-email:checked) .mypage-verification__email { display:grid; }

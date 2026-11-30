@@ -29,11 +29,17 @@
 <a class="" href="/mypage/comments">내 댓글·답글</a>
 <a class="" href="/mypage/drafts">임시저장 글</a>
 </nav>
-<div class="filter-bar account-query-bar account-query-bar--filtered"><div class="field"><label for="my-posts-query">게시글 제목</label><input class="input" type="search" id="my-posts-query" name="query" placeholder="검색어를 입력해 주세요"></div><div class="field"><label for="my-posts-board-type">게시판 유형</label><select class="select" id="my-posts-board-type" name="board_type"><option value="">전체</option><option value="free">자유게시판</option><option value="review">여행 후기</option><option value="plan">여행계획 공유</option></select></div><div class="field"><label for="my-posts-visibility">공개 상태</label><select class="select" id="my-posts-visibility" name="visibility"><option value="">전체</option><option value="public">공개</option><option value="private">비공개</option></select></div><div class="field"><label for="my-posts-sort">정렬</label><select class="select" id="my-posts-sort" name="my-posts-sort"><option>최신순</option><option>오래된 순</option><option>조회수순</option></select></div><button type="button" class="button button--primary" data-action="search">검색</button><button type="button" class="button" data-action="reset-filter">검색 조건 초기화</button></div>
+<form class="filter-bar account-query-bar account-query-bar--filtered" method="get" action="/mypage/posts">
+<div class="field"><label for="my-posts-query">게시글 제목</label><input class="input" type="search" id="my-posts-query" name="keyword" value="{{ keyword }}" placeholder="검색어를 입력해 주세요"></div>
+<div class="field"><label for="my-posts-board-type">게시판 유형</label><select class="select" id="my-posts-board-type" name="board_type"><option value="">전체</option><option value="FREE" {% if board_type == 'FREE' %}selected{% endif %}>자유게시판</option><option value="REVIEW" {% if board_type == 'REVIEW' %}selected{% endif %}>여행 후기</option><option value="PLAN" {% if board_type == 'PLAN' %}selected{% endif %}>여행계획 공유</option></select></div>
+<div class="field"><label for="my-posts-visibility">공개 상태</label><select class="select" id="my-posts-visibility" name="visibility"><option value="">전체</option><option value="0" {% if visibility == '0' %}selected{% endif %}>공개</option><option value="1" {% if visibility == '1' %}selected{% endif %}>비공개</option></select></div>
+<div class="field"><label for="my-posts-sort">정렬</label><select class="select" id="my-posts-sort" name="sort"><option value="newest" {% if sort == 'newest' %}selected{% endif %}>최신순</option><option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>오래된 순</option><option value="views" {% if sort == 'views' %}selected{% endif %}>조회수순</option></select></div>
+<button type="submit" class="button button--primary">검색</button><a class="button" href="/mypage/posts">검색 조건 초기화</a>
+</form>
 
 <div class="table-scroll">
 <table>
-<caption class="visually-hidden">제목 · 유형 · 공개 상태 · 관리 목록 예시</caption>
+<caption class="visually-hidden">내가 쓴 게시글 목록</caption>
 <thead>
 <tr>
 <th scope="col">제목</th>
@@ -43,56 +49,33 @@
 </tr>
 </thead>
 <tbody>
+{% for post in posts %}
 <tr>
-<td>
-<a class="table-link" href="/board/free/detail">제주 해변 버스 여행 팁</a>
-</td>
-<td>자유게시판</td>
-<td>
-<span class="status ">공개</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/board/free/edit">게시글 수정</a>
-<button type="button" class="button button--small" data-action="toggle-visibility">공개/비공개 변경</button>
-</div>
-</td>
+<td>{% if post.board_type == 'FREE' %}<a class="table-link" href="/board/free/detail/{{ post.board_code }}">{{ post.board_title }}</a>{% else %}{{ post.board_title }}{% endif %}</td>
+<td>{% if post.board_type == 'FREE' %}자유게시판{% elif post.board_type == 'REVIEW' %}여행 후기{% elif post.board_type == 'PLAN' %}여행계획 공유{% else %}{{ post.board_type }}{% endif %}</td>
+<td><span class="status">{{ '비공개' if post.board_private == 1 else '공개' }}</span></td>
+<td><div class="form-actions">
+{% if post.board_type == 'FREE' %}<a class="button button--small" href="/board/free/edit?board_code={{ post.board_code }}">게시글 수정</a>{% endif %}
+<form method="post" action="/mypage/posts/{{ post.board_code }}/visibility" data-visibility-form>
+<button type="submit" class="button button--small">공개/비공개 변경</button>
+</form>
+</div></td>
 </tr>
-<tr>
-<td>
-<a class="table-link" href="/board/reviews/detail">강릉에서 보낸 여유로운 2박 3일</a>
-</td>
-<td>후기</td>
-<td>
-<span class="status ">비공개</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/board/reviews/edit">게시글 수정</a>
-<button type="button" class="button button--small" data-action="toggle-visibility">공개/비공개 변경</button>
-</div>
-</td>
-</tr>
-<tr>
-<td>
-<a class="table-link" href="/board/plans/detail">강릉 바다와 커피, 2박 3일</a>
-</td>
-<td>계획 공유</td>
-<td>
-<span class="status ">공개</span>
-</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/board/plans/edit">게시글 수정</a>
-<button type="button" class="button button--small" data-action="toggle-visibility">공개/비공개 변경</button>
-</div>
-</td>
-</tr>
+{% else %}
+<tr><td colspan="4">조건에 맞는 게시글이 없습니다.</td></tr>
+{% endfor %}
 </tbody>
 </table>
 </div>
+{% if total_page > 1 %}
+<nav class="pagination" aria-label="게시글 페이지">
+{% for n in range(1, total_page + 1) %}
+<a class="button button--small {% if n == page %}button--primary{% endif %}" href="/mypage/posts?keyword={{ keyword|urlencode }}&amp;board_type={{ board_type }}&amp;visibility={{ visibility }}&amp;sort={{ sort }}&amp;page={{ n }}" {% if n == page %}aria-current="page"{% endif %}>{{ n }}</a>
+{% endfor %}
+</nav>
+{% endif %}
 </div>
-<!-- 마이페이지 · 게시글 관리 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+<!-- 마이페이지 · 게시글 관리 화면 종료 -->
 {% endblock %}
 
 {% block js %}

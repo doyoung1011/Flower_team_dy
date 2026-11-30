@@ -1,4 +1,3 @@
-"""auth 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
 from pathlib import Path
 from fastapi import APIRouter, Request, Depends, Form, HTTPException
 from fastapi.responses import RedirectResponse
@@ -7,8 +6,8 @@ from typing import Annotated
 
 from passlib.context import CryptContext
 from sqlmodel import create_engine, Session, select, text
-# from database import get_session
 from datetime import datetime
+# from database import get_session
 
 from email.message import EmailMessage
 from config import GMAIL_ID, GMAIL_PW, OCTOMO_API_KEY

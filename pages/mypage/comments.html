@@ -9,29 +9,156 @@
 {% block content %}
 <!-- 내 댓글·답글 관리 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div class="container service-page">
-<p class="breadcrumb">
-<a class="" href="/">홈</a> <span>/</span> 내 댓글·답글 관리</p>
-<div class="page-title">
-<div>
-<h1>내 댓글·답글 관리</h1>
-</div>
-</div>
-<nav class="page-tabs" aria-label="화면 분류">
-<a class="" href="/mypage">대시보드</a>
-<a class="" href="/mypage/plans">계획 관리</a>
-<a class="" href="/mypage/bookmarks">북마크</a>
-<a class="is-active" href="/mypage/posts">게시글 관리</a>
-<a class="" href="/mypage/history">추천 이력</a>
-<a class="" href="/mypage/tickets">내 문의</a>
-</nav>
-<nav class="page-tabs" aria-label="화면 분류">
-<a class="" href="/mypage/posts">내가 쓴 게시글</a>
-<a class="is-active" href="/mypage/comments">내 댓글·답글</a>
-<a class="" href="/mypage/drafts">임시저장 글</a>
-</nav>
-<div class="filter-bar account-query-bar account-query-bar--filtered"><div class="field"><label for="my-comments-query">댓글·답글 내용</label><input class="input" type="search" id="my-comments-query" name="query" placeholder="검색어를 입력해 주세요"></div><div class="field"><label for="my-comments-comment-type">작성 유형</label><select class="select" id="my-comments-comment-type" name="comment_type"><option value="">전체</option><option value="comment">댓글</option><option value="reply">답글</option></select></div><div class="field"><label for="my-comments-sort">정렬</label><select class="select" id="my-comments-sort" name="my-comments-sort"><option>최신순</option><option>오래된 순</option></select></div><button type="button" class="button button--primary" data-action="search">검색</button><button type="button" class="button" data-action="reset-filter">검색 조건 초기화</button></div>
+    <p class="breadcrumb">
+        <a class="" href="/">홈</a> <span>/</span> 내 댓글·답글 관리
+    </p>
+    <div class="page-title">
+        <div>
+            <h1>내 댓글·답글 관리</h1>
+        </div>
+    </div>
+    <nav class="page-tabs" aria-label="화면 분류">
+        <a class="" href="/mypage">대시보드</a>
+        <a class="" href="/mypage/plans">계획 관리</a>
+        <a class="" href="/mypage/bookmarks">북마크</a>
+        <a class="is-active" href="/mypage/posts">게시글 관리</a>
+        <a class="" href="/mypage/history">추천 이력</a>
+        <a class="" href="/mypage/tickets">내 문의</a>
+    </nav>
+    <nav class="page-tabs" aria-label="화면 분류">
+        <a class="" href="/mypage/posts">내가 쓴 게시글</a>
+        <a class="is-active" href="/mypage/comments">내 댓글·답글</a>
+        <a class="" href="/mypage/drafts">임시저장 글</a>
+    </nav>
+    <form class="filter-bar account-query-bar account-query-bar--filtered" method="get" action="/mypage/comments">
 
-<section class="content-card my-comment-entry"><div class="row"><span class="status status--neutral">내 답글</span><a class="text-link" href="/board/free/detail">제주 해변 버스 여행 팁</a></div><p class="my-comment-excerpt">정류장 안내를 먼저 확인하는 게 좋았어요. 실제 시간표는 다시 확인해 주세요.</p><div class="form-actions"><a class="button button--primary" href="/board/free/detail#my-comment">원문에서 수정하기</a></div></section>
+        <div class="field">
+            <label for="my-comments-query">댓글·답글 내용</label>
+
+            <input class="input" type="search" id="my-comments-query" name="keyword" value="{{ keyword }}"
+                placeholder="검색어를 입력해 주세요">
+        </div>
+
+        <div class="field">
+            <label for="my-comments-board-type">게시판 유형</label>
+            <select class="select" id="my-comments-board-type" name="board_type">
+                <option value="">전체</option>
+                <option value="FREE" {% if board_type == 'FREE' %}selected{% endif %}>자유게시판</option>
+                <option value="REVIEW" {% if board_type == 'REVIEW' %}selected{% endif %}>여행 후기</option>
+                <option value="PLAN" {% if board_type == 'PLAN' %}selected{% endif %}>여행계획 공유</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="my-comments-comment-type">작성 유형</label>
+
+            <select class="select" id="my-comments-comment-type" name="comment_type">
+
+                <option value="">전체</option>
+
+                <option value="comment" {% if comment_type=='comment' %}selected{% endif %}>
+                    댓글
+                </option>
+
+                <option value="reply" {% if comment_type=='reply' %}selected{% endif %}>
+                    답글
+                </option>
+
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="my-comments-sort">정렬</label>
+
+            <select class="select" id="my-comments-sort" name="sort">
+
+                <option value="newest" {% if sort=='newest' %}selected{% endif %}>
+                    최신순
+                </option>
+
+                <option value="oldest" {% if sort=='oldest' %}selected{% endif %}>
+                    오래된 순
+                </option>
+
+            </select>
+        </div>
+
+        <button type="submit" class="button button--primary">
+            검색
+        </button>
+
+        <a class="button" href="/mypage/comments">
+            검색 조건 초기화
+        </a>
+
+    </form>
+
+    {% for comment in comments %}
+
+    <section class="content-card my-comment-entry">
+
+        <div class="row">
+
+            {% if comment.board_parent_comment_code is none %}
+
+            <span class="status status--neutral">
+                내 댓글
+            </span>
+
+            {% else %}
+
+            <span class="status status--neutral">
+                내 답글
+            </span>
+
+            {% endif %}
+
+            <a class="text-link" href="{% if comment.board_type == 'FREE' %}/board/free/detail/{{ comment.board_code }}{% elif comment.board_type == 'REVIEW' %}/board/reviews/detail?board_code={{ comment.board_code }}{% elif comment.board_type == 'PLAN' %}/board/plans/detail?board_code={{ comment.board_code }}{% else %}#{% endif %}">
+                {{ comment.board_title }}
+            </a>
+
+        </div>
+
+        <p class="my-comment-excerpt">
+            {{ comment.board_comment_content }}
+        </p>
+
+        <div class="form-actions">
+
+            <a class="button button--primary" href="{% if comment.board_type == 'FREE' %}/board/free/detail/{{ comment.board_code }}{% elif comment.board_type == 'REVIEW' %}/board/reviews/detail?board_code={{ comment.board_code }}{% elif comment.board_type == 'PLAN' %}/board/plans/detail?board_code={{ comment.board_code }}{% else %}#{% endif %}">
+                원문 보기
+            </a>
+
+        </div>
+
+    </section>
+
+    {% else %}
+
+    <section class="content-card my-comment-entry">
+        <p>작성한 댓글이나 답글이 없습니다.</p>
+    </section>
+
+    {% endfor %}
+    {% if total_page > 1 %}
+
+    <nav class="pagination" aria-label="댓글 페이지">
+
+        {% for n in range(1, total_page + 1) %}
+
+        <a class="button button--small {% if n == page %}button--primary{% endif %}"
+            href="/mypage/comments?keyword={{ keyword|urlencode }}&amp;board_type={{ board_type }}&amp;comment_type={{ comment_type }}&amp;sort={{ sort }}&amp;page={{ n }}"
+            {% if n==page %}aria-current="page" {% endif %}>
+
+            {{ n }}
+
+        </a>
+
+        {% endfor %}
+
+    </nav>
+
+    {% endif %}
 </div>
 <!-- 내 댓글·답글 관리 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
