@@ -16,3 +16,12 @@
 .mypage-verification__email { display:none; }
 .mypage-verification:has(#mypage-verify-email:checked) .mypage-verification__phone { display:none; }
 .mypage-verification:has(#mypage-verify-email:checked) .mypage-verification__email { display:grid; }
+
+/* 회원정보 수정 화면의 통합 인증 영역 간격 */
+#edit-verification[hidden] { display:none; }
+#edit-verification { margin:24px 0 20px; padding:20px; border:1px solid var(--border); border-radius:10px; }
+#edit-verification .field { margin-bottom:18px; }
+#edit-verification .field > .button { margin-top:12px; }
+#edit-verification .field-help { margin:8px 0 12px; }
+#edit-verification .input-with-action { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+#edit-verification .input-with-action .input { flex:1 1 180px; min-width:0; }

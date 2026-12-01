@@ -1,2 +1,145 @@
 // 회원정보 수정 화면 이벤트 연결 예정
 // 실제 처리·DOM 조작·데이터 요청은 구현하지 않았습니다.
+const editform = document.querySelector('#profile-edit-form')
+
+if (editForm) {
+    const emailInput = document.querySelector('#profile-email')
+    const phoneInput = document.querySelector('#profile-phone')
+    const passwordInput = document.querySelector('#profile-password')
+    const passwordConfirmInput = document.querySelector('#profile-password-confirm')
+    const verificationArea = document.querySelector('#edit-verification')
+    const verificationFeedback = document.querySelector('#mypage-verification-feedback')
+    const editFeedback = document.querySelector('#profile-edit-feedback')
+    const codeInput = document.querySelector('#mypage-verification-code')
+    const oldPhoneInput = document.querySelector('#mypage-phone')
+    const oldEmailInput = document.querySelector('#mypage-email')
+    const saveButton = document.querySelector('[data-action="save-profile"]')
+
+    const originalEmail = emailInput.defaultValue.trim().toLowerCase()
+    const originalPhone = phoneInput.defaultValue.replace(/-/g, '')
+    let verified = false
+    let busy = false
+
+    function selectedMethod() {
+        return document.querySelector('input[name="verification_method"]:checked').value
+    }
+
+    function sensitiveChanged() {
+        return emailInput.value.trim().toLowerCase() !== originalEmail
+            || phoneInput.value.replace(/-/g, '') !== originalPhone
+            || passwordInput.value !== ''
+    }
+
+    function resetVerification() {
+        verified = false
+        codeInput.value = ''
+        verificationFeedback.textContent = ''
+    }
+
+    // 변경 사항이 달라지면 이전 인증 완료 표시를 재확인하도록 초기화
+    [emailInput, phoneInput, passwordInput].forEach((input) => {
+        input.addEventListener('input', resetVerification)
+    })
+    document.querySelectorAll('input[name="verification_method"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+            codeInput.value = ''
+            verificationFeedback.textContent = ''
+        })
+    })
+
+    async function postForm(url, values) {
+        const formData = new FormData()
+        for (const key in values) {
+            formData.append(key, values[key])
+        }
+        const response = await fetch(url, { method: 'POST', body: formData })
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.message || '요청 처리에 실패했습니다.')
+        return data
+    }
+    document.querySelector('[data-action="send-phone-code"]').addEventListener('click', async () => {
+        resetVerification()
+        try {
+            const data = await postForm('/mypage/phone/send', { user_phone: oldPhoneInput.value })
+            verificationFeedback.textContent = data.message
+            if (data.success) codeInput.value = data.code
+        } catch (error) {
+            verificationFeedback.textContent = error.message
+        }
+    })
+
+    document.querySelector('[data-action="send-email-code"]').addEventListener('click', async () => {
+        resetVerification()
+
+        try {
+            const data = await postForm('/mypage/email/send', { user_email: oldEmailInput.value })
+            verificationFeedback.textContent = data.message
+        } catch (error) {
+            verificationFeedback.textContent = error.message
+        }
+    })
+
+    document.querySelector('[data-action="verify-mypage-code"]').addEventListener('click', async () => {
+        const method = selectedMethod()
+        const url = method === 'phone' ? '/mypage/phone/verify' : '/mypage/email/verify'
+        const values = method === 'phone'
+            ? { user_phone: oldPhoneInput.value, verification_code: codeInput.value }
+            : { user_email: oldEmailInput.value, verification_code: codeInput.value }
+
+        try {
+            const data = await postForm(url, values)
+            verified = data.success === true
+            verificationFeedback.textContent = data.message
+            if (verified) editFeedback.textContent = '인증되었습니다. 회원정보 저장 버튼을 다시 눌러주세요.'
+        } catch (error) {
+            verified = false
+            verificationFeedback.textContent = error.message
+        }
+    })
+
+    editForm.addEventListener('submit', async (event) => {
+        event.preventDefault()
+
+        if (busy) return
+        editFeedback.textContent = ''
+
+        if (passwordInput.value !== passwordConfirmInput.value) {
+            editFeedback.textContent = '새 비밀번호가 일치하지 않습니다.'
+            return
+        }
+
+        if (sensitiveChanged() && !verified) {
+            verificationArea.hidden = false
+            editFeedback.textContent = '중요 정보 변경은 본인 인증 후 저장할 수 있습니다.'
+            return
+        }
+
+        busy = true
+        saveButton.disabled = true
+
+        try {
+            const response = await fetch('/mypage/edit', {
+                method: 'POST',
+                body: new FormData(editForm)
+            })
+            const data = await response.json()
+
+            if (data.success === true) {
+                window.location.href = data.redirect || '/mypage'
+            } else {
+                editFeedback.textContent = data.message || '회원정보를 저장하지 못했습니다.'
+                
+                if (data.verification_required === true) {
+                    verified = false
+                    verificationArea.hidden = false
+                }
+            }
+        } catch (error) {
+            editFeedback.textContent = '저장 요청에 실패했습니다. 라우터의 JSON 응답 처리를 확인해주세요.'
+        } finally {
+            busy = false
+            saveButton.disabled = false
+        }
+    })
+}
+
