@@ -697,6 +697,21 @@ def board_cut(
                 'board_code': board_code
             }
         )
+        # 이미지 삭제
+        
+        img_cut=text(
+            '''
+            DELETE from board_files
+            where board_code=:board_code
+            '''
+            
+        )
+        session.exec(
+            img_cut,
+            params={
+                'board_code':board_code
+            }
+        )
 
         # 게시글 삭제
         sql_cut = text('''
