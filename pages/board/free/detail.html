@@ -42,10 +42,47 @@
 
     </div>
 
-    <!-- 게시글 내용 -->
+    <!-- 게시글 내용 들어가는 곳입니다. -->
+
     <div class="article-prose">
       <p>{{ board.board_content }}</p>
     </div>
+ 
+
+    <!-- 첨부파일 확인 -->
+<div class="board-file-area">
+
+    <!-- <h3>첨부파일 확인</h3> -->
+
+    {% if board_file %}
+
+        {% for file in board_file %}
+
+            <div class="board-file-item">
+
+                <!-- <p>파일 경로: {{ file.board_file }}</p> -->
+
+                <img
+                    src="{{ file.board_file }}"
+                    alt="첨부 이미지"
+                    style="max-width: 300px;"
+                >
+
+                <a href="{{ file.board_file }}" download>
+                    파일 다운로드 ⬇️
+                </a>
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <!-- <p>첨부파일이 없습니다.</p> -->
+
+    {% endif %}
+
+</div>
 
     <!-- 추천 및 비추천 -->
 <div class="post-actionbar">
