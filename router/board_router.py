@@ -4,6 +4,7 @@ from typing import Optional
 from fastapi import APIRouter, Request
 from fastapi.templating import Jinja2Templates
 from fastapi import Depends,UploadFile,File
+from fastapi.responses import JSONResponse
 from sqlmodel import Session
 from config import DATABASE_URL
 from sqlalchemy import text
@@ -279,81 +280,38 @@ def board_free_write(
     print("정상 작동인건지?")
     
     # 자유 게시판 임시 저장 글이 있는 지 확인
-    # draft_chk=text(
-    #     '''
-    #     select
-    #         board_draft_code,
-    #         board_draft_title,
-    #     from board_drafts
-    #     where
-    #          user_code=:user_code
-    #          and board_type=:board_type 
-    #     LIMIT 1
-    #     '''
-    #     )
-    # result=session.exec(
-    #     draft_chk,
-    #     params={
-    #        'user_code':user_code,
-    #         'board_type':'FREE'
-    #     }
-    # ).mappings().fetchall()
-    
-    # if result:
-    #     pass
-        
-        
-    
-    # draft_chk=text(
-    #     '''
-    #     select *
-    #     from board_drafts
-    #     where user_code=:user_code
-    #     and board_code=:board_code
-    #     and board_type='FREE'
-    #     '''
-    #     )
-    # result=session.exec(
-    #     draft_chk,
-    #     params={
-    #        'user_code':user_code,
-    #        'board_code':board_draft_code
-    #     }
-    # ).mappings().first()
-    
-    # if result:
-    #     draft_sql=text(
-    #         '''
-    #         select
-    #             board_draft_code,
-    #             board_draft_title,
-    #             board_draft_content,
-    #             board_draft_private,
-    #             board_draft_created_at,
-    #             board_type
-    #         from 
-    #             board_drafts
-    #         where board_code=:board_code
-    #         and user_code=:user_code 
-                
-    #         '''
-    #         )
-    #     draft_sql_result=session.exec(
-    #         draft_sql,
-    #         params={
-    #             'user_code':user_code
-    #         }
-    #     )
-        
-    
+    draft_chk=text(
+        '''
+        select
+             board_draft_code,
+             board_draft_title,
+             board_draft_content,
+             board_draft_private
+        from board_drafts
+        WHERE board_draft_code = :board_draft_code
+                AND user_code = :user_code
+                AND board_type = 'FREE'
+        order by board_draft_created_at 
+             
+        LIMIT 5
+        '''
+        )
+    result=session.exec(
+        draft_chk,
+        params={
+           'user_code':user_code,
+            'board_draft_code':board_draft_code
+        }
+    ).mappings().fetchall()
+
     return templates.TemplateResponse(request=request, 
             name="pages/board/free/write.html",
             context={
                'user_id': request.session.get('user_id'),
+               'result':result
                
             }
-                    )
-    
+                    )   
     
 # ==========================================
 # 댓글 및 대댓글 등록
@@ -505,22 +463,80 @@ def board_free(
         status_code=303
     )
 
-#############################
-##  게시글 임시 저장  
-##  작성 취소를 눌렀을때 alert 띄어서 임시 저장되었스빈다 
-##  그리고 임시저장된걸 또 불러도 와야한다는 거임
-##
-##
-##
-#############################
+# ==========================================
+# 게시글 임시 저장
+# ==========================================
+
+@router.post('/draft')
+async def board_draft(
+    request:Request,
+    session: Session = Depends(get_session)  
+):
+    print("문 열라 했다 민지련아")
+    # 로그인 여부 확인하기
+    
+    user_code=request.session.get('user_code')
+    
+    if not user_code:
+        return {
+        'result': 'fail',
+        'message': '로그인이 필요합니다.'
+    }
+    
+    # 데이터 가져오기
+    
+    data= await request.json()
+    
+    board_title=data.get('board_title','')
+    board_content=data.get('board_content','')
+    board_private=data.get('board_private',0)
+    
+    # 임시 저장 sql문 작성하기
+    
+    draft_sql=text(
+        '''
+         INSERT INTO board_drafts (
+            user_code,
+            board_draft_title,
+            board_draft_content,
+            board_draft_private,
+            board_draft_created_at,
+            board_type
+        )
+        VALUES (
+            :user_code,
+            :board_draft_title,
+            :board_draft_content,
+            :board_draft_private,
+             NOW(),
+            'FREE'
+        )
+    ''')
+   
+        
+    session.exec(
+        draft_sql,
+        params={
+        'user_code': user_code,
+        'board_draft_title': board_title,
+        'board_draft_content': board_content,
+        'board_draft_private': board_private   
+        }
+    )
+    session.commit()
+    
+    return {
+            'result': 'success',
+            'message': '임시 저장되었습니다.'
+        }
+    
+    
+# ==========================================
+#  구분 선 입니다............
+# ==========================================
+    
 
 
-# @router.post("/draft")
-# def free_draft(
-#     request:Request,
-    
-# ):
-    
 
     
 #게시글 삭제: 내가 쓴 게시글에 한하여 삭제한다.    
@@ -570,8 +586,7 @@ def board_cut(
         # 북마크 삭제
         bookmark_cut = text('''
             DELETE FROM board_bookmarks
-            WHERE user_code = :user_code
-            AND board_code = :board_code
+            WHERE  board_code = :board_code
         ''')
 
         cut_result = session.exec(
@@ -965,10 +980,16 @@ def free_report(
     session.commit()
 
     # 신고 완료 후 게시글 상세 페이지로 이동
-    return RedirectResponse(
-        url=f'/board/free/detail/{board_code}',
-        status_code=303
-    )
+    return HTMLResponse(
+                content=f'''
+                <script>
+                    alert('신고처리완료.');
+                location.href='/board/free/detail/{board_code}'    
+                </script>
+                '''     
+            # url=f'/board/free/detail/{board_code}',
+            # status_code=303  
+            )
 
 
 # ==========================================

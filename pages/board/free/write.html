@@ -72,10 +72,18 @@
 
       <!-- 버튼 -->
       <div class="form-actions action-group-balanced">
-
-        <a class="button" href="/board/free">
+        
+        <!-- 여기를 누르면 임시 -->
+        <!-- <a class="button" href="/board/free">
           작성 취소
-        </a>
+        </a> -->
+        <button
+          type="button"
+          class="button"
+          data-action="save-draft"
+        >
+          작성 취소 십련아
+        </button>
 
         <button
           type="submit"
@@ -91,8 +99,51 @@
   </section>
 </div>
 
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    console.log('문 열어 민지 십련아');
+
+    const postTitle = document.querySelector('#post-title')
+    const postContent = document.querySelector('#post-content')
+    const visibility = document.querySelector('#visibility') // 공개 여부
+
+    const saveDraft=document.querySelector('[data-action="save-draft"]')
+
+    saveDraft.addEventListener('click', async function(){
+        console.log('saveDraft 띵동 계십니까 십련아');
+        const data={
+            'board_title':postTitle.value,
+            'board_content':postContent.value,
+            'board_private':visibility.value
+        }
+        await fetch('/draft',
+            {
+                method:'POST',
+                headers:{
+                    'Content-type' : 'application/json'
+                },
+                body:JSON.stringify(data)
+            }
+        ).then(function(response){
+            return response.json()
+        }).then(function(result){
+            if(result['result']=='success')
+            {
+                alert('임시 저장에 성공했습니다!')
+            }
+            location.href='/board/free'
+        })
+    })
+
+
+
+
+})
+</script>
+
 {% endblock %}
 
 {% block js %}
-<script src="/js/board/free/write.js" defer></script>
+<!-- <script src="/js/board/free/write.js" defer></script> -->
 {% endblock %}
