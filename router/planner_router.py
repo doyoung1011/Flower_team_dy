@@ -20,6 +20,11 @@ import typing as Literal
 
 import requests
 
+from datetime import date, datetime
+import random
+
+from config import APIHUB_AUTH_KEY, SERVICE_KEY
+
 # 최종 파일 2
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -58,8 +63,8 @@ async def planner_require_analy(request: Request):
                 "**당부사항:자연어 같은 용어는 사용하지 않아야 돼. 일반 사용자도 이해할 수 있을 법한 어휘로."
                 "되물을 때의 질문 형식은 아래와 같아."
                 "또, 답변 형태에서 '''json()'''은 제거하고 내용물이 되는 json으로 구성해서 답해주면 좋겠어."
-                "분석된 조건은 \"분석결과\" 추가 질문은 \"질문\"이라는 key값으로 고정해."
-                "여행기간의 형식은 \"박\", \"일\"을 key값으로 가지는 json 형태로."
+                '분석된 조건은 "분석결과" 추가 질문은 "질문"이라는 key값으로 고정해.'
+                '여행기간의 형식은 "박", "일"을 key값으로 가지는 json 형태로.'
                 "여행날짜는 시작일, 종료일을 key값으로 가지는 하나의 json이 아니라 여행시작일, 여행종료일이라는 별도의 key값으로 분리해야해."
                 "예산은 금액, 단위를 key값으로 가지는 하나의 json으로."
                 """
@@ -85,6 +90,7 @@ async def planner_require_analy(request: Request):
 
     return result
 
+
 @router.post("/planner/additional_data")
 async def planner_require_analy(request: Request):
     print("/planner/additional_data 실행 성공")
@@ -97,12 +103,12 @@ async def planner_require_analy(request: Request):
                 "system",
                 "너는 여행 추천 사이트의 15년차 직원이야."
                 "조건을 개떡같이 말해도 찰떡같이 알아듣는 재주를 가지고 있지."
-                "이미 너에게 질문하기 전임자가 먼저 한 번 질문을 받고 산출해낸 \"result\"를 바탕으로 사용자의 여행 계획의 틀을 잡아주고"
+                '이미 너에게 질문하기 전임자가 먼저 한 번 질문을 받고 산출해낸 "result"를 바탕으로 사용자의 여행 계획의 틀을 잡아주고'
                 "다른 Agent에게 분석한 내용을 전달까지 하는 것이 해야할 일이야."
                 "그러기 위해 추가로 필요한 정보들이나 전달받은 것들 중 모호해서 확실히 해야 할 정보들을 되물은 것에 대해 답변 받은 것이 additional_query야."
                 "이미 한 번 문답을 주고받았음에도 미입력된 정보들은 임의로 채워넣어도 좋아. 일정 검증 agent가 있기도 하고"
                 "어차피 사용자가 일정 생성을 같은 조건으로 재시도하기도 하고 나온 3가지 일정 중 마음에 드는 걸 선택하기 때문에"
-                "json 형태로 답변해주면 좋을 것 같아."
+                "json 형태로 답변해주면 좋을 것 같아.",
             ),
             ("human", "{data}"),
         ]
@@ -119,6 +125,76 @@ async def planner_require_analy(request: Request):
     print(result)
 
     return result
+
+
+def planner_weather():
+    mapx = 127.1
+    mapy = 36.4
+    # rand_mapx = random.uniform(123.310165, 132.774963)
+    # rand_mapy = random.uniform(31.651814, 43.393490)
+    today = int(date.today().strftime('%Y%m%d'))
+    recent_hour = str(datetime.now().strftime('%H%M'))
+    # print(recent_hour[2:])
+    if int(recent_hour[2:]) < 40:
+        recent_hour = f"{int(recent_hour[:2])-1:02}"
+    else :
+        recent_hour = f"{int(recent_hour[:2]):02}"
+    # print(recent_hour)
+    recent_time = int(recent_hour+'00')
+    print(recent_time)
+    # rand_twelve = random.randint(0, 12)
+    # rand_time = f"{rand_twelve:02}"+'00'
+    # print(today)
+    # print(rand_time)
+    
+    axis_params = {
+        "lon": mapx,
+        "lat": mapy,
+        "help": 0,
+        "authKey": APIHUB_AUTH_KEY,
+        "disp": 3,
+    }
+    axis_url = "https://apihub.kma.go.kr/api/typ01/cgi-bin/url/nph-dfs_xy_lonlat"
+
+    axis_response = requests.get(axis_url, params=axis_params)
+    axis_data = axis_response.json()
+    # print(axis_data)
+    
+    # print(axis_data['data'][0])
+    # print(axis_data['data'][0]['LON'])
+    # print(axis_data['data'][0]['LAT'])
+    # print(axis_data['data'][0]['X'])
+    # print(axis_data['data'][0]['Y'])
+    
+    nx = axis_data['data'][0]['X']
+    ny = axis_data['data'][0]['Y']
+    
+    weather_params = {
+        'ServiceKey': SERVICE_KEY,
+        'dataType':'JSON',
+        'base_date': today,
+        'base_time': recent_time,
+        'nx':nx,
+        'ny':ny
+    }
+    weather_url = "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst"
+    
+    weather_response = requests.get(weather_url, params=weather_params)
+    weather_data = weather_response.json()
+    print(weather_data)
+    print(weather_data['response']['body']['items']['item'])
+    result_data = {
+        'temperature': weather_data['response']['body']['items']['item'][3]['obsrValue'], # 기온, T1H
+        'humidity': weather_data['response']['body']['items']['item'][1]['obsrValue'], # 습도, REH
+        'precipitation': weather_data['response']['body']['items']['item'][2]['obsrValue'], # 강수량, RN1
+        'wind_speed': weather_data['response']['body']['items']['item'][7]['obsrValue'], # 풍속, WSD
+        'wind_direction': weather_data['response']['body']['items']['item'][5]['obsrValue'], # 풍향, VEC
+        'precipitation_type': weather_data['response']['body']['items']['item'][0]['obsrValue'], # 강수 형태, PTY
+    }
+    
+    print(result_data)
+    
+planner_weather()
 
 
 @router.get("/planner/result")
