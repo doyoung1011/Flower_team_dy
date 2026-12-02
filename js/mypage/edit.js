@@ -36,10 +36,19 @@ if (editForm) {
         verificationFeedback.textContent = ''
     }
 
-    // 변경 사항이 달라지면 이전 인증 완료 표시를 재확인하도록 초기화
+    // 중요 정보 변경 시 기존 인증 상태 초기화
     [emailInput, phoneInput, passwordInput].forEach((input) => {
-        input.addEventListener('input', resetVerification)
+        input.addEventListener('input', () => {
+            resetVerification()
+
+            // 변경한 정보를 원래대로 되돌리면 인증 UI 숨기기
+            if (!sensitiveChanged()) {
+                verificationArea.hidden = true
+                editFeedback.textContent = ''
+            }
+        })
     })
+
     document.querySelectorAll('input[name="verification_method"]').forEach((radio) => {
         radio.addEventListener('change', () => {
             codeInput.value = ''
@@ -49,20 +58,30 @@ if (editForm) {
 
     async function postForm(url, values) {
         const formData = new FormData()
+        
         for (const key in values) {
             formData.append(key, values[key])
         }
+
         const response = await fetch(url, { method: 'POST', body: formData })
         const data = await response.json()
-        if (!response.ok) throw new Error(data.message || '요청 처리에 실패했습니다.')
+
+        if (!response.ok) {
+            throw new Error(data.message || '요청 처리에 실패했습니다.')
+        }
+        
         return data
     }
+
     document.querySelector('[data-action="send-phone-code"]').addEventListener('click', async () => {
         resetVerification()
+
         try {
             const data = await postForm('/mypage/phone/send', { user_phone: oldPhoneInput.value })
             verificationFeedback.textContent = data.message
-            if (data.success) codeInput.value = data.code
+            if (data.success) {
+                codeInput.value = data.code
+            }
         } catch (error) {
             verificationFeedback.textContent = error.message
         }
@@ -90,7 +109,9 @@ if (editForm) {
             const data = await postForm(url, values)
             verified = data.success === true
             verificationFeedback.textContent = data.message
-            if (verified) editFeedback.textContent = '인증되었습니다. 회원정보 저장 버튼을 다시 눌러주세요.'
+            if (verified) {
+                editFeedback.textContent = '인증되었습니다. 회원정보 저장 버튼을 다시 눌러주세요.'
+            }
         } catch (error) {
             verified = false
             verificationFeedback.textContent = error.message
@@ -100,7 +121,9 @@ if (editForm) {
     editForm.addEventListener('submit', async (event) => {
         event.preventDefault()
 
-        if (busy) return
+        if (busy) {
+            return
+        }
         editFeedback.textContent = ''
 
         if (passwordInput.value !== passwordConfirmInput.value) {
