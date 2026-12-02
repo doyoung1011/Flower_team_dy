@@ -27,6 +27,30 @@ endblock %} {% block css %}
 .draft-item:last-child {
     border-bottom: none;
 }
+
+/* 작성 취소 버튼 */
+.cancel-button {
+    padding: 12px 24px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background-color: #fff;
+    color: #555;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.cancel-button:hover {
+    background-color: #f5f5f5;
+    border-color: #bbb;
+    color: #222;
+}
+
+.cancel-button:active {
+    background-color: #eee;
+}
+
     
 </style>
 
@@ -78,6 +102,7 @@ endblock %} {% block css %}
 
             <!-- 게시글 제목 -->
             <div class="draft-title">
+              제목:
                 {{ draft.board_draft_title }}
             </div>
 
@@ -90,7 +115,7 @@ endblock %} {% block css %}
               여기는 테스트용입니다 
               -->
             <div class="draft-content">
-                {{ draft.board_draft_content }}
+              본문:  {{ draft.board_draft_content }}
             </div>
 
         </div>
@@ -190,11 +215,17 @@ endblock %} {% block css %}
       <!-- 버튼 -->
       <div class="form-actions action-group-balanced">
         <button type="button" class="button" data-action="save-draft">
-          작성 취소
+          임시 저장
         </button>
 
         <button type="submit" class="button button--primary">
           게시글 등록
+        </button>
+
+        <button type="button" 
+        class="cancel-button"
+        onclick="location.href='/board/free'">
+          작성 취소
         </button>
       </div>
     </form>

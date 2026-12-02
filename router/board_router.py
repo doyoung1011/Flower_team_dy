@@ -61,6 +61,7 @@ def board_free_list(
             :keyword = ''
             OR board_title LIKE :search_keyword
         )
+        AND board_private=0
         ORDER BY board_created_at desc
         LIMIT :page_start, :page_size
         '''
@@ -87,6 +88,7 @@ def board_free_list(
             :keyword = ''
             OR board_title LIKE :search_keyword
         )
+        AND board_private=0
     ''')
 
     board_fere_count = session.exec(
@@ -306,8 +308,8 @@ def board_free_write(
     
     # 만약에 임시 저장 글을 클릭했다면?
     
-    if board_draft_code:
-        pass
+    # if board_draft_code:
+    #     pass
          
     
     # 자유 게시판 임시 저장 글이 있는 지 확인하고 최대 5개를 보여줌
@@ -548,7 +550,7 @@ def board_free(
                 shutil.copyfileobj(file.file, buffer)
 
             # DB에 저장할 파일 경로
-            place_image = f'/assets/uploads/{FILENAME_SAFE}'
+            board_image = f'/assets/uploads/{FILENAME_SAFE}'
 
             # 첨부파일 테이블 INSERT
             sql_file = text('''
@@ -568,7 +570,7 @@ def board_free(
                 sql_file,
                 params=
                 {
-                    'board_file': place_image,
+                    'board_file': board_image,
                     'board_code': board_code
                 }
             )
@@ -928,10 +930,7 @@ def board_cut(
         session.rollback()
         print('게시글 삭제 오류:', e)
 
-    return RedirectResponse(
-        url='/board/free',
-        status_code=303
-    )
+    
 
 
 
@@ -940,20 +939,22 @@ def board_cut(
 # ==========================================
 # 해당 게시글에 대한 수정하기(수정 때 첨부파일 넣기)
 # ==========================================
-# @router.get("/board/free/edit/{board_code}")
+# @router.get("/board/free/edit/{board_code}"
+# 
+# 게시글 수정에서 임시저정한거 보여주는 곳입니다.
+# 
+# )
 @router.get("/board/free/edit")
 def board_free_edit(
     request: Request,
     board_code:int,
     session: Session = Depends(get_session)
+    
     ):
     
-    
     print(board_code)
-    
     print('접속했니?')
-    
-    
+     
     user_code=request.session.get('user_code')
     
 
@@ -964,7 +965,9 @@ def board_free_edit(
     
     result = session.exec(sql,params={
         'board_code' : board_code
-    }).mappings().fetchone()    
+    }).mappings().fetchone()
+    
+       
     
     #만약에 아니면 튕겨내기
     if user_code != result['user_code']:
@@ -972,40 +975,34 @@ def board_free_edit(
         return RedirectResponse(
             url='/board/free'
         )
-    
-    
+        
     return templates.TemplateResponse(
-        request=request, 
+        request=request,
         name="pages/board/free/edit.html",
         context={
-            'result':result
-        })
+            'result': result
+        }
+    )
+    
+        
 
+
+
+# 내가 쓴 글에 대해서 수정하기(여기에 파일 첨부라기 보다는
+# 그러면 경로를 하나 다시 지정해주면 되지 않을까 라는 생각으로 다가 ㄱㄱ
 # 
-# @router.post("/board/free/edit/done")
-# async def board_free_edit(
-    
-#     request: Request
-# ):
-    
-#     data = await request.json()
-#     print(data)
-    
-#     return {
-#         'result' : 'success'
-#     }
-
-
-# 내가 쓴 글에 대해서 수정하기(여기에 파일 첨부 추가)
+# 
+# 
+# 파일 수정하기
+# 추가)
 @router.post("/board/free/edit")
 def board_free_ADD(
     request: Request,
     board_code:int= Form(),
     board_title:str = Form(),
     board_content:str = Form(),
-    board_file: list[UploadFile] = File(default=[]),
+    # board_file: list[UploadFile] = File(default=[]),
     board_private:int=Form(),
-    # board_file_code: list[UploadFile] = File(default=[]),
     session: Session = Depends(get_session)
 
     ):
@@ -1025,101 +1022,125 @@ def board_free_ADD(
         }
         
     # 수정할 게시글 조회하기
-    # 
-    
-    sql_chk=text(
-        '''
-        select 
-            board_code,
-            board_content,
-            board_title
-        from 
-            board_posts
-        where 
-            board_code=:board_code    
-         
-        '''
-        )
-    board=session.exec(
-        sql_chk,
+    try:
+        sql_chk=text(
+            '''
+            select 
+                board_code,
+                board_content,
+                board_title
+            from 
+                board_posts
+            where 
+                board_code=:board_code
+                
+            
+            '''
+            )
+        board=session.exec(
+            sql_chk,
+            params={
+                'board_code':board_code          
+            }
+        ).mappings().fetchone()
+        
+        # 게시글 수정하는 sql
+        
+        sql_update=text('''
+                        
+        update board_posts
+        set 
+            board_content=:board_content,
+            board_title=:board_title,
+            board_private=:board_private
+            where board_code=:board_code
+            AND user_code=:user_code
+                                
+        ''')
+        
+        session.exec(
+        sql_update,
         params={
-            'board_code':board_code
+        'board_content':board_content,
+        'board_title':board_title,
+        'board_private': board_private,
+        'board_code':board_code,
+        'user_code':user_code,
             
+        }  
+        )
+        
+        # 여기에다가 파일 수정 함수 추가
+        
+        '''
+        if문 같은 걸로 파일 첨부 이력이 있는 지
+        없는 지만 생각해서 체크하면 될 거같은데
+        그 경로에 있는지를 체크해야하나
+        오늘 날씨 맑음
+        
+        
+        
+        '''
+       
+        
+        # BASE_DIR = Path(__file__).resolve().parent.parent
+
+        # UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
+        # UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        
+        # # 첨부 파일 반복 처리 시작
+        
+        # for file in board_file:
             
-        }
-    ).mappings().fetchone()
-    
-    # 게시글 수정하기
-    
-    sql_update=text('''
-       update board_posts
-       set 
-          board_content=:board_content,
-          board_title=:board_title,
-          board_private=:board_private
-        where board_code=:board_code
-        AND user_code=:user_code
-                              
-    ''')
-    # 파일 첨부 수정하기
-    
-    # 이미지 저장 경로를 설정한다
-    # BASE_DIR = Path(__file__).resolve().parent.parent
+        #     file_sql=text('''
+        #             select * 
+        #             from board_files
+        #             where board_code=:board_code              
+        #         ''')
+        #     file_chk=session.exec(
+        #             file_sql,
+        #             params={
+        #                 'board_code':board_code
+        #             }
+        #         ).first()
+        #     # 원본 파일명 추출
+        #     FILENAME_ORIG = Path(file.filename).name
 
-    # UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
-    # UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    
-    # # 첨부 파일 반복 처리
-    
-    # for file in board_file:
-    #     if file.file:
-            
-    #         # 원본 파일명 추출
-    #         FILENAME_ORIG = Path(file.filename).name
+        #     # 중복 방지 UUID
+        #     FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
 
-    #         # 중복 방지 UUID
-    #         FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
+        #     # 실제 저장 경로
+        #     TARGET_PATH = UPLOAD_DIR / FILENAME_SAFE
 
-    #         # 실제 저장 경로
-    #         TARGET_PATH = UPLOAD_DIR / FILENAME_SAFE
+        #     # 서버에 파일 저장
+        #     with TARGET_PATH.open('wb') as buffer:
+        #         shutil.copyfileobj(file.file, buffer)
 
-    #         # 서버에 파일 저장
-    #         with TARGET_PATH.open('wb') as buffer:
-    #             shutil.copyfileobj(file.file, buffer)
-
-    #         # DB에 저장할 파일 경로
-    #         place_image = f'/assets/uploads/{FILENAME_SAFE}'
-
-    #         # 첨부파일 테이블 INSERT
-    #         sql_file = text('''
-    #             update board_files
-    #             set board_file 
-                 
-    #         ''')
-
-    #         session.exec(
-    #             sql_file,
-    #             params=
-    #             {
-    #                 'board_file': place_image,
-    #                 'board_code': board_code
-    #             }
-    #         )
-            
-    
-    session.exec(
-      sql_update,
-      params={
-       'board_content':board_content,
-       'board_title':board_title,
-       'board_private': board_private,
-       'board_code':board_code,
-       'user_code':user_code     
-      }  
-    )
-    # 변경사항 확정
-    session.commit()
-    
+        #     # DB에 저장할 파일 경로
+        #     edit_image = f'/assets/uploads/{FILENAME_SAFE}'
+        
+        #     # 파일이 있나 없나 밨는데 있으면
+        #     if file_chk is not None:
+        #         file_update=text('''
+        #             update board_files
+        #             set board_file=:board_file
+        #             where board_code=:board_code
+                                    
+        #         ''')
+        #         file_update_result=session.exec(
+        #             file_update,params={
+        #                 'board_code':board_code,
+        #                 'edit_image':edit_image
+        #             }
+        #         )
+                
+        # 모든 작업완료하고 데이터 베이스에 저장하기
+        session.commit()
+        
+    except Exception as e:
+        print("*"*100)
+        print("에러가 발생했습니다",e)
+        print("*"*100)
     return RedirectResponse(
         url=f'/board/free/detail/{board_code}',
         status_code=303
