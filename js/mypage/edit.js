@@ -17,6 +17,10 @@ if (editForm) {
 
     const originalEmail = emailInput.defaultValue.trim().toLowerCase()
     const originalPhone = phoneInput.defaultValue.replace(/-/g, '')
+
+    // 기존 휴대폰번호의 하이픈 제거
+    phoneInput.value = originalPhone
+
     let verified = false
     let busy = false
 
@@ -39,6 +43,12 @@ if (editForm) {
     // 중요 정보 변경 시 기존 인증 상태 초기화
     [emailInput, phoneInput, passwordInput].forEach((input) => {
         input.addEventListener('input', () => {
+
+            // 휴대폰번호 입력 시 숫자 이외의 문자 제거
+            if (input === phoneInput) {
+                phoneInput.value = phoneInput.value.replace(/[^0-9]/g, '')
+            }
+
             resetVerification()
 
             // 변경한 정보를 원래대로 되돌리면 인증 UI 숨기기
@@ -141,10 +151,25 @@ if (editForm) {
         saveButton.disabled = true
 
         try {
+            const formData = new FormData(editForm)
+
+            // 휴대폰번호 검증 및 DB 저장 형식 변환
+            const phone = phoneInput.value.replace(/[^0-9]/g, '')
+
+            if (phone) {
+                const formattedPhone =
+                    phone.slice(0, 3) + '-' +
+                    phone.slice(3, 7) + '-' +
+                    phone.slice(7, 11)
+
+                formData.set('profile_phone', formattedPhone)
+            }
+
             const response = await fetch('/mypage/edit', {
                 method: 'POST',
-                body: new FormData(editForm)
+                body: formData
             })
+
             const data = await response.json()
 
             if (data.success === true) {

@@ -38,17 +38,20 @@ function resetVerification() {
     verified = false
     codeInput.value = ''
     phoneCode.textContent = ''
-    phoneDisplay = hidden = true
+    phoneDisplay.hidden = true
     resultArea.hidden = true
     foundId.textContent = ''
     verificationFeedback.textContent = ''
     resultFeedback.textContent = ''
 }
 
-phoneInput.addEventListener('input', clearVerification)
-emailInput.addEventListener('input', clearVerification)
+phoneInput.addEventListener('input', () => {
+    phoneInput.value = phoneInput.value.replace(/[^0-9]/g, '')
+    resetVerification()
+})
+emailInput.addEventListener('input', resetVerification)
 document.querySelectorAll('input[name="verification_method"]').forEach((radio) => {
-    radio.addEventListener('change', clearVerification)
+    radio.addEventListener('change', resetVerification)
 })
 
 document.querySelector('[data-action="send-phone-code"]').
@@ -80,7 +83,11 @@ document.querySelector('[data-action="send-email-code"]').addEventListener('clic
     resetVerification()
 
     try {
-        const data = await postForm('/mypage/email/send', { user_email: oldEmailInput.value })
+        const data = await postForm('/auth/recovery/email/send', {
+            user_email: emailInput.value,
+            purpose: 'find_id'
+        })
+
         verificationFeedback.textContent = data.message
     } catch (error) {
         verificationFeedback.textContent = error.message
@@ -119,8 +126,10 @@ document.querySelector(
         if (verified) {
             const result = await postForm('/auth/find-id', {})
 
+            console.log(result)
+
             if (result.success) {
-                foundId.textContent = result.user_id
+                foundId.textContent = result.user_ids.join('\n')
                 resultArea.hidden = false
             } else {
                 resultFeedback.textContent = result.message

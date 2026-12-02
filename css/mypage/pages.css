@@ -27,19 +27,3 @@
 .signup-verification:has(#verify-by-email:checked) .signup-verification__panel--email { display:block; }
 .signup-verification__code { margin-top:16px; }
 @media(max-width:600px) { .signup-verification__methods { gap:8px; } .signup-verification__methods label { padding:10px 6px; font-size:.9rem; } .signup-verification__code .input-with-action { flex-wrap:wrap; } .signup-verification__code .input-with-action .input { min-width:0; flex:1 1 100%; } }
-
-
-/* 계정 찾기 및 비밀번호 재설정 */
-.auth-page.recovery-page { max-width:560px; }
-.recovery-page [hidden] { display:none !important; }
-.recovery-page .recovery-verification { margin-top:20px; }
-.recovery-page .recovery-email-panel, .recovery-page .recovery-email-code { display:none; }
-.recovery-page .recovery-verification:has(#recovery-by-email:checked) .recovery-phone-panel { display:none; }
-.recovery-page .recovery-verification:has(#recovery-by-email:checked) .recovery-email-panel, .recovery-page .recovery-verification:has(#recovery-by-email:checked) .recovery-email-code { display:block; }
-.recovery-page .recovery-email-code, .recovery-page [data-action="verify-recovery-code"] { margin-top:14px; }
-.recovery-page .verification-code { margin-top:14px; overflow-wrap:anywhere; }
-.recovery-page .recovery-result { margin-top:20px; padding:18px; border:1px solid var(--border); border-radius:10px; background:#fafcfb; }
-.recovery-page .recovery-result h2 { margin-top:0; }
-.recovery-page #recovery-found-id { display:block; font-size:1.25rem; overflow-wrap:anywhere; }
-.recovery-page .form-actions { flex-wrap:wrap; gap:10px; }
-@media(max-width:600px) { .recovery-page .signup-verification__panel, .recovery-page .recovery-result { padding:12px; } }

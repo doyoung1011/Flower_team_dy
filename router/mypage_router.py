@@ -11,6 +11,7 @@ from router.auth_router import crypt, pw
 import smtplib
 import random
 import requests
+import re
 
 engine = create_engine(DATABASE_URL, echo=True)
 
@@ -131,13 +132,13 @@ def mypage_phone_send(
     user_phone: str = Form(),
     session: Session = Depends(get_session)
 ):
-    phone = user_phone.replace('-', '')
-
-    if not phone.isdigit() or len(phone) != 11 or not phone.startswith('010'):
+    if not re.fullmatch(r'010-[0-9]{4}-[0-9]{4}', user_phone):
         return {
             'success': False,
             'message': '휴대폰 번호를 확인해주세요.'
         }
+
+    phone = user_phone.replace('-', '')
 
     # 기존 회원 휴대폰번호 조회
     user_code = request.session.get('user_code')
@@ -153,7 +154,7 @@ def mypage_phone_send(
         {'user_code': user_code}
     ).mappings().first()
 
-    if user is None or phone != user['user_phone'].replace('-', ''):
+    if user is None or phone != (user['user_phone'] or '').replace('-', ''):
         return {
             'success': False,
             'message': '기존 휴대폰번호와 일치하지 않습니다.'
@@ -242,7 +243,7 @@ def mypage_email_send(
         {'user_code': user_code}
     ).mappings().first()
 
-    if user is None or user_email != user['user_email'].strip().lower():
+    if user is None or not user['user_email'] or user_email != user['user_email'].strip().lower():
         return {
             'success': False,
             'message': '기존 이메일과 일치하지 않습니다.'
@@ -387,6 +388,21 @@ def mypage_edit_save(
             status_code=303
         )
 
+    # 이메일 형식 검사
+    if profile_email and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', profile_email):
+        return {
+            'success': False,
+            'message': '이메일 주소를 확인해주세요.'
+        }
+
+    # 휴대폰 번호 형식 검사
+    if profile_phone and profile_phone != user['user_phone']:
+        if not re.fullmatch(r'010-[0-9]{4}-[0-9]{4}', profile_phone):
+            return {
+                'success': False,
+                'message': '휴대폰 번호를 확인해주세요.'
+            }
+
     # 비밀번호 확인
     if profile_password != profile_password_confirm:
         return {
@@ -396,12 +412,12 @@ def mypage_edit_save(
 
     email_changed = (
         profile_email.strip().lower()
-        != user['user_email'].strip().lower()
+        != (user['user_email'] or '').strip().lower()
     )
 
     phone_changed = (
         profile_phone.replace('-', '')
-        != user['user_phone'].replace('-', '')
+        != (user['user_phone'] or '').replace('-', '')
     )
 
     password_changed = profile_password != ''

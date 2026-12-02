@@ -40,7 +40,7 @@ function resetVerification() {
     verified = false
     codeInput.value = ''
     phoneCode.textContent = ''
-    phoneDisplay = hidden = true
+    phoneDisplay.hidden = true
     resultArea.hidden = true
     passwordInput.value = ''
     passwordConfirmInput.value = ''
@@ -49,10 +49,13 @@ function resetVerification() {
 }
 
 userIdInput.addEventListener('input', resetVerification)
-phoneInput.addEventListener('input', clearVerification)
-emailInput.addEventListener('input', clearVerification)
+phoneInput.addEventListener('input', () => {
+    phoneInput.value = phoneInput.value.replace(/[^0-9]/g, '')
+    resetVerification()
+})
+emailInput.addEventListener('input', resetVerification)
 document.querySelectorAll('input[name="verification_method"]').forEach((radio) => {
-    radio.addEventListener('change', clearVerification)
+    radio.addEventListener('change', resetVerification)
 })
 
 document.querySelector('[data-action="send-phone-code"]').
@@ -85,8 +88,11 @@ document.querySelector('[data-action="send-email-code"]').addEventListener('clic
     resetVerification()
 
     try {
-        const data = await postForm('/mypage/email/send', { user_email: oldEmailInput.value })
-        verificationFeedback.textContent = data.message
+        const data = await postForm('/auth/recovery/email/send', {
+            user_email: emailInput.value,
+            purpose: 'reset_password',
+            user_id: userIdInput.value.trim()
+        })
     } catch (error) {
         verificationFeedback.textContent = error.message
     }
