@@ -2,6 +2,7 @@
 from pathlib import Path
 from typing import Optional
 from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends, Form, UploadFile, File
 from fastapi.templating import Jinja2Templates
 from fastapi import Depends,UploadFile,File
 from fastapi.responses import JSONResponse
@@ -13,6 +14,9 @@ from fastapi.responses import RedirectResponse,HTMLResponse
 
 from sqlmodel import create_engine, Session
 from fastapi import APIRouter, Request, Depends, Form
+
+import shutil
+import uuid
 
 engine = create_engine(DATABASE_URL, echo=True)
 def get_session():
@@ -109,12 +113,12 @@ def board_free_list(
 
 
 # 대댓글은 추후에 하고 상세 게시글 조회까지만 할 수있도록 코딩진행
-
+# 여기에다가 파일까지 있나 없나 보여주기
+# 2026-12-01 날씨 맑음...
 @router.get("/board/free/detail/{board_code}")
 def board_free_detail(
     request: Request,
     board_code:int,
-    # bookmark_code:int,
     session: Session = Depends(get_session)
     ):
     print("잘 접속되었는지?")
@@ -149,6 +153,24 @@ def board_free_detail(
     ).mappings().first()
     
     print(board)
+    
+    # 파일 조회하는 부분
+    file_sql=text(
+        '''
+        select *
+        from board_files
+        where board_code=:board_code
+        '''
+        )
+    
+    board_file=session.exec(
+        file_sql,
+        params={
+            
+            'board_code':board_code
+        }
+    ).mappings().fetchall()
+    
     
     # 북마크 이력 조회
     
@@ -257,7 +279,8 @@ def board_free_detail(
         context={
             'board':board,
             'reple_list':reple_list,
-            'bookmark': bool(result)
+            'bookmark': bool(result),
+            'board_file':board_file
             }, 
         name="pages/board/free/detail.html"
         )
@@ -288,8 +311,8 @@ def board_free_write(
              board_draft_content,
              board_draft_private
         from board_drafts
-        WHERE board_draft_code = :board_draft_code
-                AND user_code = :user_code
+        WHERE 
+                user_code = :user_code
                 AND board_type = 'FREE'
         order by board_draft_created_at 
              
@@ -311,7 +334,8 @@ def board_free_write(
                'result':result
                
             }
-                    )   
+                    )
+       
     
 # ==========================================
 # 댓글 및 대댓글 등록
@@ -391,77 +415,137 @@ def board_free_add(
 # 게시글 등록하기(첨부 파일은 나중에
 # 임시 저장기능 시작해보기
 # 2026-11-30 월요일 날씨 맑음
-# 
+# 2026-12-30 화요일 날씨 맑음
+# 파일 첨부 개발 시작 
 # 
 # )
 # ==========================================    
+
+
 @router.post('/board/free/write')
 def board_free(
-    request:Request,
-    board_title:str=Form(),
-    board_content:str=Form(),
-    board_private:int=Form(),
-    # board_draft_code: Optional[int] = Form(None), #임시 저장글이 있으면 저장
+    request: Request,
+    board_title: str = Form(),
+    board_content: str = Form(),
+    board_private: int = Form(),
+    board_file: list[UploadFile] = File(default=[]),
     session: Session = Depends(get_session)
-
 ):
-    # 세션에서 유저 코드를 가져옴
-    
-    user_code=request.session.get('user_code')
-    
+    # 세션에서 유저 코드 가져오기
+    user_code = request.session.get('user_code')
+
     print("게시글 등록 페이지 들어왔니?")
-    sql_no=text('''
-           select max(board_code)
-           from board_posts               
-                ''')
-    
-    result=session.execute(sql_no).scalar()
-    
-    #방어 코드
+
+    # 게시글 코드 생성
+    sql_no = text('''
+        SELECT MAX(board_code)
+        FROM board_posts
+    ''')
+
+    result = session.execute(sql_no).scalar()
+
+    # 방어 코드
     if result is None:
-         board_code=1
+        board_code = 1
     else:
-        board_code=result+1
-        
+        board_code = result + 1
+
+    # 게시글 먼저 등록
     sql_insert = text('''
-    INSERT INTO board_posts
-            (
-                board_code,
-                user_code,
-                board_title,
-                board_type,
-                board_content,
-                board_created_at,
-                board_private
-            )
-            VALUES
-            (
-                :board_code,
-                :user_code,
-                :board_title,
-                :board_type,
-                :board_content,
-                NOW(),
-                :board_private
-            )
-        ''')
+        INSERT INTO board_posts
+        (
+            board_code,
+            user_code,
+            board_title,
+            board_type,
+            board_content,
+            board_created_at,
+            board_private
+        )
+        VALUES
+        (
+            :board_code,
+            :user_code,
+            :board_title,
+            :board_type,
+            :board_content,
+            NOW(),
+            :board_private
+        )
+    ''')
+
     session.execute(
-        sql_insert,{
-         'board_code':board_code,
-         'user_code':user_code,
-         'board_type': 'FREE',
-         'board_title':board_title,
-         'board_content':board_content,
-         'board_private':board_private,   
+        sql_insert,
+        {
+            'board_code': board_code,
+            'user_code': user_code,
+            'board_type': 'FREE',
+            'board_title': board_title,
+            'board_content': board_content,
+            'board_private': board_private,
         }
     )
-    
+
+    # 이미지 저장 경로 설정
+    BASE_DIR = Path(__file__).resolve().parent.parent
+
+    UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+    # 첨부파일 반복 처리
+    for file in board_file:
+
+        if file.filename:
+
+            # 원본 파일명 추출
+            FILENAME_ORIG = Path(file.filename).name
+
+            # 중복 방지 UUID
+            FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
+
+            # 실제 저장 경로
+            TARGET_PATH = UPLOAD_DIR / FILENAME_SAFE
+
+            # 서버에 파일 저장
+            with TARGET_PATH.open('wb') as buffer:
+                shutil.copyfileobj(file.file, buffer)
+
+            # DB에 저장할 파일 경로
+            place_image = f'/assets/uploads/{FILENAME_SAFE}'
+
+            # 첨부파일 테이블 INSERT
+            sql_file = text('''
+                INSERT INTO board_files
+                (
+                    board_file,
+                    board_code
+                )
+                VALUES
+                (
+                    :board_file,
+                    :board_code
+                )
+            ''')
+
+            session.exec(
+                sql_file,
+                params=
+                {
+                    'board_file': place_image,
+                    'board_code': board_code
+                }
+            )
+
+    # 모든 작업 완료 후 커밋
     session.commit()
-    
+
     return RedirectResponse(
         url='/board/free',
         status_code=303
     )
+
+    
+
 
 # ==========================================
 # 게시글 임시 저장
@@ -501,7 +585,8 @@ async def board_draft(
             board_draft_content,
             board_draft_private,
             board_draft_created_at,
-            board_type
+            board_type,
+            board_draft_status
         )
         VALUES (
             :user_code,
@@ -510,6 +595,7 @@ async def board_draft(
             :board_draft_private,
              NOW(),
             'FREE'
+            ,'NEW'
         )
     ''')
    
@@ -609,6 +695,21 @@ def board_cut(
             reaction_cut,
             params={
                 'board_code': board_code
+            }
+        )
+        # 이미지 삭제
+        
+        img_cut=text(
+            '''
+            DELETE from board_files
+            where board_code=:board_code
+            '''
+            
+        )
+        session.exec(
+            img_cut,
+            params={
+                'board_code':board_code
             }
         )
 

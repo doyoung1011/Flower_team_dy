@@ -1,11 +1,12 @@
 """planner 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
 
 from pathlib import Path
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Query
 from fastapi.templating import Jinja2Templates
 
 from langchain_core.output_parsers import StrOutputParser
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_openai import ChatOpenAI
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
@@ -16,12 +17,16 @@ from sklearn.model_selection import StratifiedKFold
 
 import pandas as pd
 
-import typing as Literal
+from typing import Literal, Optional
 
 import requests
 
 from datetime import date, datetime
-import random
+
+from pydantic import BaseModel
+from langchain_core.output_parsers import PydanticOutputParser, StrOutputParser
+
+from langgraph.graph import StateGraph, START, END
 
 from config import APIHUB_AUTH_KEY, SERVICE_KEY
 
@@ -31,6 +36,144 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
+# 해야될 일
+
+# (보류)ML 파트
+# 기존 planner_result()에서 ML 코드를 별도 Python 파일로 분리
+# 데이터 전처리 부분을 함수로 분리
+# RandomForest 학습 및 평가 부분을 함수로 분리
+# 학습이 끝난 모델을 Joblib으로 저장
+# 저장한 모델을 다시 불러와 예측하는 함수 작성
+# 임의의 입력값으로 모델 예측 테스트
+
+# 1. LangGraph 기본 구조 구축
+# def langgraph_test(param: State):
+#     print(param)
+    
+#     graph = StateGraph(State)
+    
+#     graph.add_node("query_node", planner_query)
+#     graph.add_node("explain_node", planner_explain)
+    
+#     # 1-3. Edge 연결
+    
+#     graph.add_edge(START, "query_node")
+
+#     # 1-4. 조건부 Edge 구현
+    
+#     graph.add_conditional_edges(
+#             "query_node",
+#             "validator",
+#             {
+#                 # OK면 explain_node로
+#                 'OK': 'explain_node',
+#                 # NO면 query_node로
+#                 'NO': 'query_node'
+#             }
+#         )
+    
+#     graph.add_edge('explain_node', END)
+    
+#     test_graph = graph.compile()
+#     result = test_graph.invoke({
+#         "question": param.question,
+#         "condition_check": param.condition_check,
+        
+#     })
+    
+#     # 1-5. 그래프 Compile 및 실행 테스트
+    
+# # 1-1. Graph State 정의
+# class State(BaseModel):
+#     # 테스트용
+#     question: str
+#     condition_check: str
+#     additional_check: False
+#     # user_code: int
+#     # content_type_id: int
+#     # region_code: int
+    
+#     # recommend_type: Optional[str] = None
+#     # recommend_type_reason: Optional[str] = None
+    
+#     # recommends: Optional[list[dict]] = []
+    
+#     # explain: Optional[str] = "LLM 응답 없음"
+#     result: str = "LLM 응답 없음"
+
+# # 1-2. Node 함수 작성
+
+# def planner_query(state: State):
+#     print('planner_query 실행 성공')
+#     prompt = ChatPromptTemplate.from_messages(
+#         [
+#             (
+#                 "system",
+#                 """
+#                 LangGraph를 테스트하는 중이야.
+#                 질문 중에 **다음 단계로**라는 텍스트가 존재한다면
+#                 state의 condition_check에 'OK'를, 그렇지 않다면 'NO'를 넣어줘.
+#                 또, state의 additional_check가 False인 경우는 조건 노드를
+#                 거치지 않은 상태, True인 경우는 조건 노드를 거친 상태이므로
+#                 **다음 단계로**라는 텍스트가 존재하지 않는 경우에도
+#                 True인 경우엔 마찬가지로 state의 condition_check에 'OK'를 넣어주면 돼.
+#                 """
+#             ),
+#             ("human", "***사용자 질문 : {question}")
+#         ]
+#     )
+    
+#     model = ChatOpenAI(
+#         model="gpt-5.5",
+#         temperature=0,
+#     )
+    
+#     chain = prompt | model
+    
+#     result = chain.invoke({"question": state.question})
+    
+#     return {
+#         "condition_check": result.condition_check
+#     }
+
+# def planner_validation(state: State):
+#     condition_check = state.condition_check
+#     return condition_check
+
+# def planner_explain(state: State):
+#     prompt = ChatPromptTemplate.from_messages(
+#         [
+#             (
+#                 "system",
+#                 """
+#                 LangGraph를 테스트하는 중이야.
+#                 결과값을 출력하는 단계의 테스트이기 때문에
+#                 result에 임의의 값을 넣어주면 돼.
+#                 """
+#             ),
+#             ("human", "***사용자 질문 : {question}")
+#         ]
+#     )
+    
+#     model = ChatOpenAI(
+#         model="gpt-5.5",
+#         temperature=0,
+#     )
+    
+#     chain = prompt | model
+    
+#     result = chain.invoke({"question": state.question})
+    
+#     return {
+#         "result": result
+#     }
+
+# 2. Query Agent 연결
+# 3. (보류)ML Agent 연결
+# 4. Weather Agent 연결
+# 5. 검색조건 Agent 및 관광지 검색
+# 6. CBF, CF 및 추천 결과 통합
+# 7. Planner, Reviewer 및 최종 통합 
 
 @router.get("/planner")
 def planner_input(request: Request):
@@ -136,15 +279,16 @@ def planner_weather():
     recent_hour = str(datetime.now().strftime('%H%M'))
     # print(recent_hour[2:])
     if int(recent_hour[2:]) < 40:
-        recent_hour = f"{int(recent_hour[:2])-1:02}"
+        # recent_hour = f"{int(recent_hour[:2])-1:02}"
+        recent_hour = str(int(recent_hour[:2])-1).zfill(2)
     else :
-        recent_hour = f"{int(recent_hour[:2]):02}"
+        recent_hour = str(int(recent_hour[:2])).zfill(2)
     # print(recent_hour)
-    recent_time = int(recent_hour+'00')
+    recent_time = recent_hour+'00'
     print(recent_time)
     # rand_twelve = random.randint(0, 12)
     # rand_time = f"{rand_twelve:02}"+'00'
-    # print(today)
+    print(today)
     # print(rand_time)
     
     axis_params = {
@@ -194,7 +338,7 @@ def planner_weather():
     
     print(result_data)
     
-planner_weather()
+# planner_weather()
 
 
 @router.get("/planner/result")
@@ -205,34 +349,62 @@ def planner_result(request: Request):
         "./assets/data/TN_TRAVELLER_MASTER.csv", sep=","
     )
     df_visit_area_info = pd.read_csv("./assets/data/TN_VISIT_AREA_INFO.csv", sep=",")
-    # df_test_travel = pd.read_csv('./assets/data/VL_TRAVEL.csv', sep=',')
-    # df_test_traveller_master = pd.read_csv('./assets/data/VL_TRAVELLER_MASTER.csv', sep=',')
-    # df_test_area_info = pd.read_csv('./assets/data/VL_VISIT_AREA_INFO.csv', sep=',')
+    df_test_travel = pd.read_csv('./assets/data/VL_TRAVEL.csv', sep=',')
+    df_test_traveller_master = pd.read_csv('./assets/data/VL_TRAVELLER_MASTER.csv', sep=',')
+    df_test_area_info = pd.read_csv('./assets/data/VL_VISIT_AREA_INFO.csv', sep=',')
 
     # print(df_visit_area_info.head(2))
     # print('-'* 30)
 
     # # shape : 데이터프레임의 크기 (행의 개수, 열의 개수)
-    # print('df_visit_area_info.shape: ', df_visit_area_info.shape)
+    print('df_visit_area_info.shape: ', df_visit_area_info.shape)
 
-    # print('전체 데이터 수:', df_visit_area_info.shape[0])
+    print('전체 데이터 수:', df_visit_area_info.shape[0])
     # print('-'* 30)
 
     # # info : 요약 정보
     # # 출력 결과 : 데이터 개수, 컬럼 이름들, 타입, 결측치(null) 유무 메모리 사용량 등
-    # df_visit_area_info.info()
+    df_visit_area_info.info()
     # print('-'* 30)
 
     # 2.제 전처리해.
+    
+    # VL 여행객 ID 확인
+    print("MASTER 고유 ID:", df_test_traveller_master["TRAVELER_ID"].nunique())
+    print("TRAVEL 고유 ID:", df_test_travel["TRAVELER_ID"].nunique())
 
+    print("MASTER ID 자료형:", df_test_traveller_master["TRAVELER_ID"].dtype)
+    print("TRAVEL ID 자료형:", df_test_travel["TRAVELER_ID"].dtype)
+
+    # 각 파일에만 존재하는 ID 확인
+    master_ids = set(df_test_traveller_master["TRAVELER_ID"].dropna())
+    travel_ids = set(df_test_travel["TRAVELER_ID"].dropna())
+
+    print("MASTER에만 있는 ID:", len(master_ids - travel_ids))
+    print("TRAVEL에만 있는 ID:", len(travel_ids - master_ids))
+    print("양쪽에 공통으로 있는 ID:", len(master_ids & travel_ids))
+    
     # 2-1. 데이터 join - 여행객 master, 여행, 방문지 정보 3가지 csv 활용
     # 2-1-1. 여행객 master, 여행 join = 첫 번째 조인
     first_join = pd.merge(
         df_train_traveller_master, df_train_travel, on="TRAVELER_ID", how="inner"
     )
+    
+    first_vl_join = pd.merge(
+        df_test_traveller_master, df_test_travel, on="TRAVELER_ID", how="inner"
+    )
 
     # 2-1-2. 첫 번째 조인 결과물과 방문지 정보 join
     second_join = pd.merge(first_join, df_visit_area_info, on="TRAVEL_ID", how="inner")
+    second_vl_join = pd.merge(first_vl_join, df_test_area_info, on="TRAVEL_ID", how="inner")
+    
+    print("TN_TRAVELLER_MASTER + TN_TRAVEL:", first_join.shape)
+    print("최종 JOIN:", second_join.shape)
+    print("고유 여행객 수:", second_join["TRAVELER_ID"].nunique())
+    
+    print("VL_TRAVELLER_MASTER + VL_TRAVEL:", first_vl_join.shape)
+    print("최종 JOIN:", second_vl_join.shape)
+    print("고유 여행객 수:", second_vl_join["TRAVELER_ID"].nunique())
 
     # 2-2. 사용할 column들
     """
@@ -270,6 +442,28 @@ def planner_result(request: Request):
             "RCMDTN_INTENTION",
         ]
     ].copy()
+    
+    df_vl_selected = second_vl_join[
+        [
+            "AGE_GRP",
+            "GENDER",
+            "TRAVEL_STYL_1",
+            "TRAVEL_STYL_2",
+            "TRAVEL_STYL_3",
+            "TRAVEL_STYL_4",
+            "TRAVEL_STYL_5",
+            "TRAVEL_STYL_6",
+            "TRAVEL_STYL_7",
+            "TRAVEL_STYL_8",
+            "TRAVEL_PURPOSE",
+            "TRAVEL_COMPANIONS_NUM",
+            "VISIT_AREA_ID",
+            "VISIT_AREA_TYPE_CD",
+            "DGSTFN",
+            "REVISIT_INTENTION",
+            "RCMDTN_INTENTION",
+        ]
+    ].copy()
 
     # 2-3. 문자열로 돼있는 성별 컬럼 변환
     # map 활용.
@@ -277,12 +471,21 @@ def planner_result(request: Request):
     # '여': 0
 
     df_selected["GENDER"] = df_selected["GENDER"].map({"남": 1, "여": 0})
+    df_vl_selected["GENDER"] = df_vl_selected["GENDER"].map({"남": 1, "여": 0})
 
     # 2-4. TRAVEL_PURPOSE를 TRAVEL_PURPOSE_1, ... TRAVEL_PURPOSE_21로 분리
     # TRAVEL_PURPOSE 분리
     purpose_split = (
         # TRAVEL_PURPOSE 컬럼의
         df_selected["TRAVEL_PURPOSE"]
+        # 제일 마지막의 ;을 제거
+        .str.rstrip(";")
+        # 그 뒤 ;을 기준으로 split. split한 것을 여러 컬럼으로 구성
+        .str.split(";", expand=True)
+    )
+    purpose_vl_split = (
+        # TRAVEL_PURPOSE 컬럼의
+        df_vl_selected["TRAVEL_PURPOSE"]
         # 제일 마지막의 ;을 제거
         .str.rstrip(";")
         # 그 뒤 ;을 기준으로 split. split한 것을 여러 컬럼으로 구성
@@ -295,17 +498,28 @@ def planner_result(request: Request):
         f"TRAVEL_PURPOSE_{i+1}"
         for i in range(purpose_split.shape[1])
     ]
+    
+    purpose_vl_split.columns = [
+        # for comprehension. 'TRAVEL_PURPOSE_{i+1}'의 이름으로 생성.
+        f"TRAVEL_PURPOSE_{i+1}"
+        for i in range(purpose_vl_split.shape[1])
+    ]
 
     # 기존 데이터에 추가
     df_selected[purpose_split.columns] = purpose_split
+    df_vl_selected[purpose_vl_split.columns] = purpose_vl_split
 
     # 3. 학습.
     # 3-1. 정답 데이터 생성.
     # df_selected['gaechoo'] = ((df_selected['DGSTFN'] >= 4 )
     #                                 &(df_selected['REVISIT_INTENTION'] >= 4)
     #                                 &(df_selected['RCMDTN_INTENTION'] >= 4)).astype(int)
+    df_selected = df_selected.dropna(subset=["DGSTFN"]).copy()
     df_selected["gaechoo"] = (df_selected["DGSTFN"] >= 4).astype(int)
     y = df_selected["gaechoo"]
+    
+    df_vl_selected = df_vl_selected.dropna(subset=["DGSTFN"]).copy()
+    df_vl_selected["gaechoo"] = (df_vl_selected["DGSTFN"] >= 4).astype(int)
 
     # 3-2. 문제 데이터 만들기
     # TRAVEL_PURPOSE는 ;로 여러 값이 들어가있어
@@ -335,7 +549,7 @@ def planner_result(request: Request):
 
     # 3-4. 학습
     # 어떻게 할지 선언
-    model = RandomForestClassifier(n_estimators=100, random_state=42)
+    model = RandomForestClassifier(n_estimators=100, random_state=42, class_weight="balanced")
     # n_estimators=100 : decision tree 100개를 사용해라
     # 나무가 많아지면 안정적인데 시간이 늘어난다 (안정적이다와 품질이 좋아지는 건 별개다)
 
@@ -380,7 +594,7 @@ def planner_result(request: Request):
     params = {"n_estimators": [50, 100], "max_depth": [5, 10, None]}
 
     grid = GridSearchCV(
-        RandomForestClassifier(random_state=42), params, cv=3, scoring="f1"
+        RandomForestClassifier(random_state=42, class_weight="balanced"), params, cv=3, scoring="f1"
     )
 
     # GridSearchCV
@@ -419,6 +633,34 @@ def planner_result(request: Request):
 
     print("skf 방식의 교차 검증 결과 : ", scores)
     print("skf 방식의 교차 검증 결과의 평균 : ", scores.mean())
+    
+    from sklearn.metrics import (
+    confusion_matrix,
+    classification_report,
+    accuracy_score,
+    precision_score,
+    recall_score
+)
+
+    print("실제 정답 분포:")
+    print(y_test.value_counts())
+
+    print("예측 결과 분포:")
+    print(pd.Series(pred).value_counts())
+
+    print("Confusion Matrix:")
+    print(confusion_matrix(y_test, pred))
+
+    print("Classification Report:")
+    print(classification_report(y_test, pred))
+    
+    print("F1 Macro:", f1_score(y_test, pred, average="macro"))
+    print("F1 Weighted:", f1_score(y_test, pred, average="weighted"))
+
+    print("Accuracy:", accuracy_score(y_test, pred))
+    print("Precision:", precision_score(y_test, pred))
+    print("Recall:", recall_score(y_test, pred))
+    
     return templates.TemplateResponse(request=request, name="pages/planner/result.html")
 
 
