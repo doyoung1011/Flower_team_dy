@@ -77,7 +77,7 @@ window.onload = () => {
             event.target.value = `${year}-${month}-${date}`;
         }
         if (end_date.value < start_date.value){
-            alert("도착일자가 출발일자 이전일 순 없습니다. ㅈ만한 새끼야");
+            alert("도착일자가 출발일자 이전일 순 없습니다.");
             end_date.value = start_date.value;
         }
 
