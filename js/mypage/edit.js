@@ -1,6 +1,6 @@
 // 회원정보 수정 화면 이벤트 연결 예정
 // 실제 처리·DOM 조작·데이터 요청은 구현하지 않았습니다.
-const editform = document.querySelector('#profile-edit-form')
+const editForm = document.querySelector('#profile-edit-form')
 
 if (editForm) {
     const emailInput = document.querySelector('#profile-email')

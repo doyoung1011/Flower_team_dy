@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 from config import DATABASE_URL
 from config import GMAIL_ID, GMAIL_PW, OCTOMO_API_KEY
 from email.message import EmailMessage
-from router.auth_router import crypt
+from router.auth_router import crypt, pw
 import smtplib
 import random
 import requests
@@ -62,7 +62,15 @@ def mypage_profile(
 
 @router.get("/mypage/verify")
 def mypage_verify(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/verify.html")
+
+    # 이전 인증 상태 초기화
+    request.session.pop('mypage_password_verified', None)
+    request.session.pop('mypage_verified', None)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/mypage/verify.html"
+    )
 
 # 휴대폰 인증
 @router.post('/mypage/phone/send')
@@ -282,10 +290,11 @@ def mypage_edit_save(
 
     if sensitive_changed:
         if not request.session.get('mypage_verified'):
-            return RedirectResponse(
-                url='/mypage/verify',
-                status_code=303
-            )
+            return {
+                'success': False,
+                'verification_required': True,
+                'message': '본인 인증이 필요합니다.'
+            }
 
     # 회원정보 수정
     sql = text('''
@@ -328,16 +337,20 @@ def mypage_edit_save(
     # DB 저장
     session.commit()
 
+    # 인증 상태 초기화
+    # request.session.pop('mypage_verified', None)
+
     # 로그인 세션 정보 갱신
     request.session['user_nickname'] = nickname
     request.session['user_email'] = profile_email
     request.session['user_phone'] = profile_phone
 
-    # 마이페이지 이동
-    return RedirectResponse(
-        url='/mypage',
-        status_code=303
-    )
+    # 회원정보 수정 완료
+    return {
+        'success': True,
+        'message': '회원정보가 수정되었습니다.',
+        'redirect': '/mypage'
+    }
     
 
 @router.get("/mypage/contact")
