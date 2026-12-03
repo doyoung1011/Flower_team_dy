@@ -43,6 +43,16 @@
     </div>
 
     <!-- 게시글 내용 들어가는 곳입니다. -->
+     
+    <!-- 이미지 넣는 곳을 따로 파서 넣으면 될듯? -->
+     <!-- <img
+      class="detail-photo"
+      src="/assets/uploads/0189866634814c138a9fc92448a9ee91_광안리 해변의 뜨거운 오후.png"
+      alt="바다 분위기 예시 사진"
+      width="1200"
+      height="600"
+    /> -->
+    <div class="article-prose">
 
     <div class="article-prose">
       <p>{{ board.board_content }}</p>
@@ -68,9 +78,13 @@
                     style="max-width: 300px;"
                 >
 
-                <a href="{{ file.board_file }}" download>
-                    파일 다운로드 ⬇️
-                </a>
+                <!-- <a href="{{ file.board_file }}" download>
+                    
+                </a> -->
+
+                <button type="button" onclick="location.href='/download?file_name={{ file.board_file.split('/')[-1] }}'">
+                    파일 다운받기 
+                </button>
 
             </div>
 
