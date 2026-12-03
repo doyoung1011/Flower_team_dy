@@ -17,13 +17,13 @@ from sklearn.model_selection import StratifiedKFold
 
 import pandas as pd
 
-from typing import Literal, Optional
+from typing import Literal, Optional, Any
 
 import requests
 
 from datetime import date, datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from langchain_core.output_parsers import PydanticOutputParser, StrOutputParser
 
 from langgraph.graph import StateGraph, START, END
@@ -48,12 +48,14 @@ templates = Jinja2Templates(directory=str(BASE_DIR))
 
 # 1. LangGraph 기본 구조 구축
 @router.post('/planner/langgraph_test')
-def langgraph_test(param: State):
+async def langgraph_test(param: State):
+    print('langgraph_test 실행 성공')
     print(param)
     
     graph = StateGraph(State)
     
-    graph.add_node("query_node", planner_query)
+    # graph.add_node("query_node", planner_query)
+    graph.add_node("query_node", planner_require_analy)
     graph.add_node("validator", planner_validation)
     graph.add_node("explain_node", planner_explain)
     
@@ -76,18 +78,18 @@ def langgraph_test(param: State):
             planner_validation,
             {
                 # OK면 explain_node로
-                'OK': 'explain_node',
+                'OK': END,
                 # NO면 query_node로
                 'NO': 'query_node'
             }
         )
     
-    graph.add_edge('explain_node', END)
+    # graph.add_edge('explain_node', END)
     
     # 1-5. 그래프 Compile 및 실행 테스트
     
     test_graph = graph.compile()
-    result = test_graph.invoke({
+    result = await test_graph.ainvoke({
         "question": param.question,
         "condition_check": param.condition_check,
         "additional_check": param.additional_check    
@@ -96,9 +98,35 @@ def langgraph_test(param: State):
     return result
     
 # 1-1. Graph State 정의
+class Question(BaseModel):
+    origin: str
+    destination: Optional[str] = None
+    start_date: str
+    end_date: Optional[str] = None
+    people: Optional[str] = None
+    budget: Optional[str] = None
+    interests: Optional[str] = None
+    departure_place: Optional[str] = None
+    arrival_place: Optional[str] = None
+    departure_time: Optional[str] = None
+    arrival_time: Optional[str] = None
+    desired_departure: Optional[str] = None
+    desired_arrival: Optional[str] = None
+    transfer_buffer: Optional[str] = None
+    transfer_budget: Optional[str] = None
+    hotel_name: Optional[str] = None
+    hotel_preference: Optional[str] = None
+    check_in: Optional[str] = None
+    check_out: Optional[str] = None
+    rooms: Optional[str] = None
+    guests: Optional[str] = None
+    hotel_budget: Optional[str] = None
+    natural_query: Optional[str] = None
+    
+
 class State(BaseModel):
     # 테스트용
-    question: str
+    question: dict[str, Any]
     condition_check: Optional[str] = None
     additional_check: Optional[bool] = False
     # user_code: int
@@ -111,15 +139,41 @@ class State(BaseModel):
     # recommends: Optional[list[dict]] = []
     
     # explain: Optional[str] = "LLM 응답 없음"
-    result: str = "LLM 응답 없음"
-    
+    result: dict[str, str] = Field(default_factory=dict)
+
 class QueryResult(BaseModel):
     condition_check : Literal['OK', 'NO']
     additional_check : Literal[True, False]
 
+# class TestResult(BaseModel):
+#     result: dict[str, Any] = {
+#         # "condition_check": str,
+#         "분석결과":{
+#             "출발지":str,
+#             "목적지":str,
+#             "여행시작일":str,
+#             "여행종료일":str,
+#             "여행기간":{
+#                 "박":int,
+#                 "일":int
+#             },
+#             "여행인원":int,
+#             "예산":{
+#                 "금액":int,
+#                 "단위":str
+#             },
+#             "예산기준":str,
+#             "이동수단":str,
+#             "숙소":str,
+#             "관심사":list[str],
+#             "전달사항":str,
+#             "질문":list[str]
+#         }
+#     }
+
 # 1-2. Node 함수 작성
 
-def planner_query(state: State):
+async def planner_query(state: State):
     print('planner_query 실행 성공')
     prompt = ChatPromptTemplate.from_messages(
         [
@@ -212,17 +266,22 @@ def planner_input(request: Request):
 
 
 @router.post("/planner/require/analy")
-async def planner_require_analy(request: Request):
+async def planner_require_analy(state: State):
     print("planner_require_analy 실행 성공")
 
-    data = await request.json()
+    # data = await request.json()
+    # print("data:", data)
+    # print("type(data):", type(data))
 
-    # print("js에서 가져온 입력 data:",data)
+    # print("js에서 가져온 입력 data:", state.question)
+    # print("js에서 가져온 입력 type(data):", type(state.question))
     # print("출발지:",data['start_area'])
     # print("도착지:",data['end_area'])
     # print("여행 시작일:",data['start_date'])
     # print("여행 종료일:",data['end_date'])
     # print("여행 인원:",data['people'])
+    
+    # output_parser = PydanticOutputParser(pydantic_object=TestResult)
 
     prompt = ChatPromptTemplate.from_messages(
         [
@@ -230,17 +289,24 @@ async def planner_require_analy(request: Request):
                 "system",
                 "너는 여행 추천 사이트의 15년차 직원이야."
                 "조건을 개떡같이 말해도 찰떡같이 알아듣는 재주를 가지고 있지."
-                "주어진 입력 조건을 분석해서 목적지, 여행 기간, 여행 취향, 예산, 여행 날짜(시작일, 종료일), 여행 인원을 산출해내."
+                "주어진 입력 조건 중 **출발지, 도착지, 여행 시작일, 여행 도착일, 여행 인원**은 필수값이야."
+                "하지만, **natural-query에 값이 있다면 그걸 바탕으로 판단**해."
                 "또, 대기업, 중견기업 등의 협력사 혹은 기업 내의 팀과 다른 팀처럼"
                 "다른 Agent에게 분석한 내용을 전달까지 하는 것이 해야할 일이야."
                 "그러기 위해 추가로 필요한 정보들이나 전달받은 것들 중 모호해서 확실히 해야 할 정보들을 되물을 수 있어."
+                "다만, \"알아서\"와 같이 너에게 판단을 위임하는 뉘앙스가 풍겨진다면 추가적인 질문을 하지 않아도 돼."
+                "추가적인 질문이 필요없다. 다음 단계로 넘어가 될 것 같다. 판단되면 condition_check에 'OK'를 줘. 아니라면 'NO'를 주고."
+                '이미 condition_check에 값이 들어가있는 상황이라면 위와 같이 변경하면 돼.'
                 "**당부사항:자연어 같은 용어는 사용하지 않아야 돼. 일반 사용자도 이해할 수 있을 법한 어휘로."
                 "되물을 때의 질문 형식은 아래와 같아."
                 "또, 답변 형태에서 '''json()'''은 제거하고 내용물이 되는 json으로 구성해서 답해주면 좋겠어."
                 '분석된 조건은 "분석결과" 추가 질문은 "질문"이라는 key값으로 고정해.'
+                '도착지는 "목적지"라는 key값으로 고정해.'
                 '여행기간의 형식은 "박", "일"을 key값으로 가지는 json 형태로.'
                 "여행날짜는 시작일, 종료일을 key값으로 가지는 하나의 json이 아니라 여행시작일, 여행종료일이라는 별도의 key값으로 분리해야해."
                 "예산은 금액, 단위를 key값으로 가지는 하나의 json으로."
+                '여행인원은 "여행인원"이란 key값으로 고정.'
+                
                 """
                     질문 Agent · 조건 미확인 상태 예시
                         여행 시작일은 언제인가요?
@@ -256,17 +322,20 @@ async def planner_require_analy(request: Request):
         model="gpt-5.5",
         temperature=0,
     )
+    # import json
+    chain = prompt | model
+    # result = chain.invoke({"data": json.dumps(state.question, ensure_ascii=False)})
+    result = chain.invoke({"data": state.question})
 
-    chain = prompt | model | StrOutputParser()
-    result = chain.invoke({"data": data})
-
-    print(result)
+    print('결과 : ',result)
+    print('-'*30)
+    print('state.result : ', state.result)
 
     return result
 
 
 @router.post("/planner/additional_data")
-async def planner_require_analy(request: Request):
+async def planner_additional_data(request: Request):
     print("/planner/additional_data 실행 성공")
 
     data = await request.json()
