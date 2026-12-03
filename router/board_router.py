@@ -454,7 +454,7 @@ def board_free_add(
 # 2026-11-30 월요일 날씨 맑음
 # 2026-12-30 화요일 날씨 맑음
 # 파일 첨부 개발 시작 
-# 
+# 파일 첨부 수정()
 # )
 # ==========================================    
 
@@ -524,14 +524,14 @@ def board_free(
             'board_private': board_private,
         }
     )
-
+    
     # 이미지 저장 경로 설정
     BASE_DIR = Path(__file__).resolve().parent.parent
 
     UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 첨부파일 반복 처리
+    # 첨부 파일 반복 처리함
     for file in board_file:
 
         if file.filename:
@@ -810,6 +810,7 @@ async def board_draft(
 
     
 #게시글 삭제: 내가 쓴 게시글에 한하여 삭제한다.    
+# 순차적으로 밑에서 부터 지우는 구조
 
 @router.post('/free/{board_code}/delete')
 def board_cut(
@@ -950,8 +951,9 @@ def board_cut(
 # ==========================================
 # @router.get("/board/free/edit/{board_code}"
 # 
-# 게시글 수정에서 임시저정한거 보여주는 곳입니다.
-# 
+# 게시글 수정에서 기존 첨부파일이 있나 없나 보여주기 ㄱㄱ
+# 그러면 수정 떄 파일을 select를 하는거임 그래서 보여주기만 하는거임
+# 2026-12-02 오늘날씨도 맑음...
 # )
 @router.get("/board/free/edit")
 def board_free_edit(
@@ -966,7 +968,7 @@ def board_free_edit(
      
     user_code=request.session.get('user_code')
     
-
+      
     sql = text('''
         select * from board_posts    
         where board_code = :board_code       
@@ -976,27 +978,42 @@ def board_free_edit(
         'board_code' : board_code
     }).mappings().fetchone()
     
-       
-    
-    #만약에 아니면 튕겨내기
-    if user_code != result['user_code']:
+      #만약에 아니면 튕겨내기
+    if not user_code:
     # if not user_code :
         return RedirectResponse(
             url='/board/free'
         )
+    
+    # 여기서 파일 여부 검사
+    
+    sql_file=text(
+        '''
+        select * 
+        from board_files
+        where 
+        board_code=:board_code 
+        '''
+        )
+    board_file=session.exec(
+        sql_file,
+        params={
+  
+            'board_code':board_code
+        }
+        ).mappings().fetchall()
         
     return templates.TemplateResponse(
         request=request,
         name="pages/board/free/edit.html",
         context={
-            'result': result
+            'result': result,
+            'board_file':board_file
         }
     )
+#파일이 있나 없나 일단 조회를 때리기, 그리고 나서 수정할 때 어케 할지를 생각하는거임
+ 
     
-        
-
-
-
 # 내가 쓴 글에 대해서 수정하기(여기에 파일 첨부라기 보다는
 # 그러면 경로를 하나 다시 지정해주면 되지 않을까 라는 생각으로 다가 ㄱㄱ
 # 
@@ -1010,7 +1027,7 @@ def board_free_ADD(
     board_code:int= Form(),
     board_title:str = Form(),
     board_content:str = Form(),
-    # board_file: list[UploadFile] = File(default=[]),
+    board_file: list[UploadFile] = File(default=[]),
     board_private:int=Form(),
     session: Session = Depends(get_session)
 
@@ -1083,11 +1100,7 @@ def board_free_ADD(
         
         '''
         if문 같은 걸로 파일 첨부 이력이 있는 지
-        없는 지만 생각해서 체크하면 될 거같은데
-        그 경로에 있는지를 체크해야하나
-        오늘 날씨 맑음
-        
-        
+        없는 지만 생각해서 체크하면 될 거같은데 모르겠다..
         
         '''
        
@@ -1756,6 +1769,10 @@ def free_board_bookmark(
 
         
 
+'''
+review이런거 모여있는 곳입니다
+
+'''
     
     
     
@@ -1784,7 +1801,8 @@ def board_reviews_list(
 
     # 데이터베이스에서 게시물 목록을 조회함
     # 여행 후기 게시판만 조회함(키워드 검색도 가능)
-
+    # 여기도 and 조건에다가 공개글인 것만 보이게 
+    # 안그러면 hidden map이 나올거임
     sql_board_plan = text(
         '''
         SELECT *
@@ -1797,6 +1815,7 @@ def board_reviews_list(
             :keyword = ''
             OR board_title LIKE :search_keyword
         )
+        and board_private=0
         ORDER BY board_created_at desc
         LIMIT :page_start, :page_size
         '''
@@ -1823,6 +1842,7 @@ def board_reviews_list(
             :keyword = ''
             OR board_title LIKE :search_keyword
         )
+         and board_private=0
     ''')
 
     board_fere_count = session.exec(
@@ -2075,8 +2095,11 @@ def board_review_comment(
         status_code=303
     )   
 
-# 여행 후기 작성화면 라우팅 작업하기
-
+# 여행 후기 작성화면입니다 
+# html에서 있는 주석이 그대로 출력되는 문제 해결해야되고
+# 저 머냐, 후기 완료된 곳에서 후기 작성 사실 CRUD임
+# 형식은 크게 다르지 않을테니까, 그대로 코딩 진행하기
+# 하... 오늘 날씨 맑음
 @router.get('/board/reviews')
 def board_reviews_write(
     request:Request,
