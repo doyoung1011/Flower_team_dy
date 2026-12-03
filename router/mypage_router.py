@@ -55,10 +55,68 @@ def mypage_profile(
         LIMIT 3
     '''), {'user_code': user_code}).mappings().all()
 
+    # 최근 작성한 문의 3개 조회
+    recent_tickets = session.execute(text('''
+        SELECT
+            support_code,
+            support_title,
+            support_created_at,
+            support_status
+        FROM support_tickets
+        WHERE user_code = :user_code
+        ORDER BY support_created_at DESC, support_code DESC
+        LIMIT 3
+    '''), {'user_code': user_code}).mappings().all()
+
+    # 로그인한 회원의 연락처 가져오기
+    email = request.session.get('user_email')
+    phone = request.session.get('user_phone')
+
+    # 연락처 미등록 시 기본값
+    id_result = 'NULL이다 십새끼야'
+    phone_result = 'NULL이다 십새끼야'
+
+    # 이메일 마스킹
+    if email:
+        email_id = email.split('@')[0]
+        email_domain = email.split('@')[1]
+
+        id_masking = ''
+
+        if len(email_id) > 3:
+            for i in range(len(email_id[3:])):
+                id_masking += '*'
+
+            id_result = f'{email_id[:3]}{id_masking}@{email_domain}'
+
+        else:
+            for i in range(len(email_id)):
+                id_masking += '*'
+
+            id_result = f'{id_masking}@{email_domain}'
+
+    # 휴대폰 번호 마스킹
+    if phone:
+        phone_1 = phone.split('-')[0]
+        phone_2 = phone.split('-')[1]
+        phone_3 = phone.split('-')[2]
+
+        phone_masking = ''
+
+        for i in range(len(phone_2)):
+            phone_masking += '*'
+
+        phone_result = f'{phone_1}-{phone_masking}-{phone_3}'
+
     return templates.TemplateResponse(
         request=request,
         name='pages/mypage/profile.html',
-        context={'recent_posts': recent_posts}
+        context={
+            'recent_posts': recent_posts,
+            'recent_tickets': recent_tickets,
+            'id_result': id_result,
+            'phone_result': phone_result
+        }
     )
 
 # 인증 어쩌고 저쩌고
@@ -388,6 +446,14 @@ def mypage_edit_save(
             status_code=303
         )
 
+    nickname = nickname.strip()
+
+    if not nickname:
+        return {
+            'success': False,
+            'message': '닉네임을 입력해주세요.'
+        }
+
     # 이메일 형식 검사
     if profile_email and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', profile_email):
         return {
@@ -570,9 +636,12 @@ def mypage_posts(
         'visibility': visibility
     }
 
-    total_count = session.execute(
-        text('SELECT COUNT(*) ' + where_sql), params
-    ).scalar_one()
+    result = session.execute(
+        text('SELECT COUNT(*) AS total_count ' + where_sql),
+        params
+    ).mappings().fetchone()
+
+    total_count = result['total_count']
 
     total_page = (total_count + page_size - 1) // page_size
 
@@ -648,7 +717,7 @@ def mypage_comments(
 
     # 허용된 게시글 유형만 사용
     if board_type not in ('', 'FREE', 'REVIEW', 'PLAN'):
-        comment_type = ''
+        board_type = ''
 
     # 허용된 유형만 사용
     if comment_type not in ('', 'comment', 'reply'):
@@ -687,24 +756,28 @@ def mypage_comments(
             :keyword = ''
             OR bc.board_comment_content LIKE :search_keyword
         )
+        AND (:board_type = '' OR bp.board_type = :board_type)
         {type_condition}
     '''
 
     params = {
         'user_code': user_code,
         'keyword': keyword,
-        'search_keyword': '%' + keyword + '%'
+        'search_keyword': '%' + keyword + '%',
+        'board_type': board_type
     }
 
     # 전체 댓글 수
     sql_count = text(
-        'SELECT COUNT(*) ' + where_sql
+        'SELECT COUNT(*) AS total_count ' + where_sql
     )
 
-    total_count = session.execute(
+    result = session.execute(
         sql_count,
         params
-    ).scalar_one()
+    ).mappings().fetchone()
+
+    total_count = result['total_count']
 
     total_page = (
         total_count + page_size - 1
@@ -747,6 +820,7 @@ def mypage_comments(
         context={
             'comments': comments,
             'keyword': keyword,
+            'board_type': board_type,
             'comment_type': comment_type,
             'sort': sort,
             'page': page,
@@ -754,25 +828,421 @@ def mypage_comments(
         }
     )
 
+# 내 임시저장 글 조회
 @router.get("/mypage/drafts")
-def mypage_drafts(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/drafts.html")
+def mypage_drafts(
+    request: Request,
+    keyword: str = '',
+    board_type: str = '',
+    draft_type: str = '',
+    sort: str = 'newest',
+    page: int = 1,
+    session: Session = Depends(get_session)
+):
+    # 로그인한 회원의 고유번호
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return RedirectResponse(
+            url='/error/login-required',
+            status_code=303
+        )
+
+    # 검색어 앞뒤 공백 제거
+    keyword = keyword.strip()
+
+    # 허용된 게시판 유형 검사
+    if board_type not in ('', 'FREE', 'REVIEW', 'PLAN'):
+        board_type = ''
+
+    # 허용된 초안 유형 검사
+    if draft_type not in ('', 'NEW'):
+        draft_type = ''
+
+    # 정렬 방식
+    if sort == 'oldest':
+        order_by = 'ASC'
+    else:
+        sort = 'newest'
+        order_by = 'DESC'
+
+    # 페이지 설정
+    if page < 1:
+        page = 1
+
+    page_size = 10
+
+    # 공통 검색 조건
+    where_sql = '''
+        FROM board_drafts
+        WHERE user_code = :user_code
+        AND (:keyword = '' OR board_draft_title LIKE :search_keyword)
+        AND (:board_type = '' OR board_type = :board_type)
+        AND (:draft_type = '' OR board_draft_status = :draft_type)
+    '''
+
+    params = {
+        'user_code': user_code,
+        'keyword': keyword,
+        'search_keyword': '%' + keyword + '%',
+        'board_type': board_type,
+        'draft_type': draft_type
+    }
+
+    # 전체 임시저장 글 개수 조회
+    result = session.execute(
+        text('SELECT COUNT(*) AS total_count ' + where_sql),
+        params
+    ).mappings().fetchone()
+
+    total_count = result['total_count']
+
+    # 전체 페이지 수 계산
+    total_page = (
+        total_count + page_size - 1
+    ) // page_size
+
+    if total_page > 0:
+        page = min(page, total_page)
+
+    # 페이지네이션 매개변수 추가
+    params['page_start'] = (page - 1) * page_size
+    params['page_size'] = page_size
+
+    # 임시저장 글 목록 조회
+    sql = text(f'''
+        SELECT
+            board_draft_code,
+            board_draft_title,
+            board_draft_private,
+            board_draft_created_at,
+            board_type,
+            board_draft_status
+
+        {where_sql}
+
+        ORDER BY
+            board_draft_created_at {order_by},
+            board_draft_code {order_by}
+
+        LIMIT :page_start, :page_size
+    ''')
+
+    drafts = session.execute(
+        sql,
+        params
+    ).mappings().all()
+
+    return templates.TemplateResponse(
+        request=request,
+        name='pages/mypage/drafts.html',
+        context={
+            'drafts': drafts,
+            'keyword': keyword,
+            'board_type': board_type,
+            'draft_type': draft_type,
+            'sort': sort,
+            'page': page,
+            'total_page': total_page,
+            'total_count': total_count
+        }
+    )
+
+# 내 임시저장 글 삭제
+@router.post('/mypage/drafts/delete')
+def mypage_draft_delete(
+    request: Request,
+    board_draft_code: int = Form(),
+    session: Session = Depends(get_session)
+):
+    # 로그인한 회원의 고유번호
+    user_code = request.session.get('user_code')
+
+    try:
+        # 본인의 임시저장 글 삭제
+        sql = text('''
+            DELETE FROM board_drafts
+            WHERE board_draft_code = :board_draft_code
+            AND user_code = :user_code
+        ''')
+
+        result = session.execute(
+            sql,
+            {
+                'board_draft_code': board_draft_code,
+                'user_code': user_code
+            }
+        )
+
+        # 삭제된 초안 개수 확인
+        count = result.rowcount
+
+        if count != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '삭제할 수 없는 임시저장 글입니다.'
+            }
+
+        # DB 저장
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('임시저장 글 삭제 오류:', e)
+
+        return {
+            'success': False,
+            'message': '임시저장 글 삭제에 실패했습니다.'
+        }
+
+    return {
+        'success': True,
+        'message': '임시저장 글이 삭제되었습니다.'
+    }
 
 @router.get("/mypage/history")
 def mypage_history(request: Request):
     return templates.TemplateResponse(request=request, name="pages/mypage/history.html")
 
+
 @router.get("/mypage/tickets")
-def mypage_tickets(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/tickets.html")
+def mypage_tickets(
+    request: Request,
+    query: str = '',
+    answer_status: str = '',
+    sort: str = 'newest',
+    session: Session = Depends(get_session)
+):
+    # 로그인한 회원의 고유번호
+    user_code = request.session.get('user_code')
+
+    # 검색어 앞뒤 공백 제거
+    query = query.strip()
+
+    # 문의 상태 구분
+    if answer_status == 'pending':
+        support_status = 'PENDING'
+    elif answer_status == 'answered':
+        support_status = 'ANSWERED'
+    else:
+        support_status = ''
+
+    # 정렬 방식
+    if sort == 'oldest':
+        support_sort = 'ASC'
+    else:
+        support_sort = 'DESC'
+
+    # 내 문의 조회
+    sql = text(f'''
+        SELECT
+            support_code,
+            support_title,
+            support_created_at,
+            support_status
+        FROM support_tickets
+        WHERE user_code = :user_code
+        AND support_title LIKE :query
+        AND (
+            :support_status = ''
+            OR support_status = :support_status
+        )
+        ORDER BY support_created_at {support_sort}
+    ''')
+
+    tickets = session.execute(
+        sql,
+        {
+            'user_code': user_code,
+            'query': '%' + query + '%',
+            'support_status': support_status
+        }
+    ).mappings().all()
+
+    return templates.TemplateResponse(
+        request=request,
+        name='pages/mypage/tickets.html',
+        context={
+            'tickets': tickets,
+            'query': query,
+            'answer_status': answer_status,
+            'sort': sort
+        }
+    )
 
 @router.get("/mypage/tickets/detail")
-def mypage_ticket_detail(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/ticket_detail.html")
-
 @router.get("/mypage/tickets/answered")
-def mypage_ticket_answered(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/ticket_answered.html")
+def mypage_ticket_detail(
+    request: Request,
+    support_code: int,
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    # 내 문의 상세 조회
+    sql = text('''
+        SELECT *
+        FROM support_tickets
+        WHERE support_code = :support_code
+        AND user_code = :user_code
+    ''')
+
+    ticket = session.execute(
+        sql,
+        {
+            'support_code': support_code,
+            'user_code': user_code
+        }
+    ).mappings().first()
+
+    # 문의가 존재하지 않는 경우
+    if ticket is None:
+        return RedirectResponse(
+            url='/mypage/tickets',
+            status_code=303
+        )
+
+    # 답변 상태에 따른 화면 구분
+    if ticket['support_status'] == 'ANSWERED':
+        page_name = 'pages/mypage/ticket_answered.html'
+    else:
+        page_name = 'pages/mypage/ticket_detail.html'
+
+    return templates.TemplateResponse(
+        request=request,
+        name=page_name,
+        context={
+            'ticket': ticket
+        }
+    )
+
+# 내 문의 수정
+@router.post('/mypage/tickets/edit')
+def mypage_ticket_edit(
+    request: Request,
+    support_code: int = Form(),
+    support_content: str = Form(),
+    session: Session = Depends(get_session)
+):
+    # 로그인한 회원의 고유번호
+    user_code = request.session.get('user_code')
+
+    # 문의 내용 앞뒤 공백 제거
+    support_content = support_content.strip()
+
+    # 문의 내용 공백 검사
+    if not support_content:
+        return {
+            'success': False,
+            'message': '문의 내용을 입력해주세요.'
+        }
+
+    try:
+        # 내 문의 수정
+        sql = text('''
+            UPDATE support_tickets
+            SET support_content = :support_content
+            WHERE support_code = :support_code
+            AND user_code = :user_code
+            AND support_status = 'PENDING'
+        ''')
+
+        result = session.execute(
+            sql,
+            {
+                'support_content': support_content,
+                'support_code': support_code,
+                'user_code': user_code
+            }
+        )
+
+        # 수정된 문의 수 확인
+        count = result.rowcount
+
+        if count != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '수정할 수 없는 문의입니다.'
+            }
+
+        # DB 저장
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('문의 수정 오류:', e)
+
+        return {
+            'success': False,
+            'message': '문의 수정에 실패했습니다.'
+        }
+
+    return {
+        'success': True,
+        'message': '문의가 수정되었습니다.'
+    }
+
+# 내 문의 삭제
+@router.post('/mypage/tickets/delete')
+def mypage_ticket_delete(
+    request: Request,
+    support_code: int = Form(),
+    session: Session = Depends(get_session)
+):
+    # 로그인한 회원의 고유번호
+    user_code = request.session.get('user_code')
+
+    try:
+        # 내 문의 삭제
+        sql = text('''
+            DELETE FROM support_tickets
+            WHERE support_code = :support_code
+            AND user_code = :user_code
+        ''')
+
+        result = session.execute(
+            sql,
+            {
+                'support_code': support_code,
+                'user_code': user_code
+            }
+        )
+
+        # 삭제된 문의 수 확인
+        count = result.rowcount
+
+        if count != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '삭제할 수 없는 문의입니다.'
+            }
+
+        # DB 저장
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('문의 삭제 오류:', e)
+
+        return {
+            'success': False,
+            'message': '문의 삭제에 실패했습니다.'
+        }
+
+    return {
+        'success': True,
+        'message': '문의가 삭제되었습니다.',
+        'redirect': '/mypage/tickets'
+    }
 
 @router.get("/mypage/plans/jeju")
 def mypage_plan_jeju(request: Request):
