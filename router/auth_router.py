@@ -746,9 +746,10 @@ def recovery_phone_verify(
     request: Request,
     user_phone: str = Form(),
     verification_code: str = Form(),
-    purpose: str = Form()
+    purpose: str = Form(),
+    user_id: str = Form('')
 ):
-    if purpose != 'find_id':
+    if purpose not in ('find_id', 'reset_password'):
         return {
             'success': False,
             'message': '잘못된 인증 요청입니다.'
@@ -773,6 +774,11 @@ def recovery_phone_verify(
         None
     )
 
+    saved_user_id = request.session.get(
+        'recovery_user_id',
+        None
+    )
+
     # 인증 대상 확인
     if (
         saved_phone is None
@@ -785,6 +791,14 @@ def recovery_phone_verify(
             'success': False,
             'message': '인증 정보를 확인해주세요.'
         }
+
+    # 비밀번호 재설정 대상 계정 확인
+    if purpose == 'reset_password':
+        if not saved_user_id or saved_user_id != user_id.strip():
+            return {
+                'success': False,
+                'message': '인증을 요청한 아이디와 일치하지 않습니다.'
+            }
 
     # OCTOMO API 호출
     try:
@@ -818,6 +832,8 @@ def recovery_phone_verify(
 
         request.session['recovery_verified_method'] = 'phone'
         request.session['recovery_verified_target'] = saved_phone
+        if purpose == 'reset_password':
+            request.session['recovery_verified_user_id'] = saved_user_id
 
         request.session.pop('recovery_phone_code', None)
 
@@ -839,9 +855,11 @@ recovery_email_codes = {}
 def recovery_email_send(
     request: Request,
     user_email: str = Form(),
-    purpose: str = Form()
+    purpose: str = Form(),
+    user_id: str = Form(''),
+    session: Session = Depends(get_session)
 ):
-    if purpose != 'find_id':
+    if purpose not in ('find_id', 'reset_password'):
         return {
             'success': False,
             'message': '잘못된 인증 요청입니다.'
@@ -850,6 +868,12 @@ def recovery_email_send(
     # 기존 인증 상태 초기화
     request.session.pop('recovery_verified_method', None)
     request.session.pop('recovery_verified_target', None)
+    request.session.pop('recovery_verified_user_id', None)
+    request.session.pop('recovery_user_id', None)
+    request.session.pop('recovery_phone_code', None)
+    request.session.pop('recovery_phone_target', None)
+    request.session.pop('recovery_email_target', None)
+    request.session.pop('recovery_purpose', None)
 
     # 이메일 주소 비교 형식 통일
     user_email = user_email.strip().lower()
@@ -861,6 +885,36 @@ def recovery_email_send(
             'message': '이메일 주소를 확인해주세요.'
         }
 
+    # 비밀번호 재설정 시 회원 정보 확인
+    if purpose == 'reset_password':
+
+        if not user_id.strip():
+            return {
+                'success': False,
+                'message': '아이디를 입력해주세요.'
+            }
+
+        sql = text('''
+            SELECT user_id
+            FROM users
+            WHERE user_id = :user_id
+            AND LOWER(user_email) = :email
+        ''')
+
+        result = session.exec(
+            sql,
+            params={
+                'user_id': user_id.strip(),
+                'email': user_email
+            }
+        ).first()
+
+        if result is None:
+            return {
+                'success': False,
+                'message': '아이디와 이메일 주소가 일치하지 않습니다.'
+            }
+
     # 인증번호 6자리 생성
     temp = []
 
@@ -869,15 +923,20 @@ def recovery_email_send(
 
     email_code = ''.join(temp)
 
-    # 이메일 메시지 생성
+    # 인증번호 생성
+    if purpose == 'find_id':
+        recovery_name = '아이디 찾기'
+    else:
+        recovery_name = '비밀번호 재설정'
+
     msg = EmailMessage()
 
-    msg['Subject'] = '[FLOWER] 아이디 찾기 인증번호'
+    msg['Subject'] = f'[FLOWER] {recovery_name} 인증번호'
     msg['From'] = GMAIL_ID
     msg['To'] = user_email
 
     msg.set_content(f'''
-    FLOWER 아이디 찾기 인증번호입니다.
+    FLOWER {recovery_name} 인증번호입니다.
 
     인증번호 : {email_code}
     ''')
@@ -907,8 +966,14 @@ def recovery_email_send(
             'message': '이메일 발송에 실패했습니다.'
         }
 
+    # 인증 목적에 따른 저장 키 구분
+    if purpose == 'reset_password':
+        key = (purpose, user_email, user_id.strip())
+    else:
+        key = user_email
+
     # 인증번호 서버에 임시 저장
-    recovery_email_codes[user_email] = {
+    recovery_email_codes[key] = {
         'code': email_code,
         'created_at': datetime.now(),
         'attempts': 0
@@ -917,6 +982,7 @@ def recovery_email_send(
     # 인증 대상 저장
     request.session['recovery_email_target'] = user_email
     request.session['recovery_purpose'] = purpose
+    request.session['recovery_user_id'] = user_id.strip()
 
     return {
         'success': True,
@@ -929,9 +995,10 @@ def recovery_email_verify(
     request: Request,
     user_email: str = Form(),
     verification_code: str = Form(),
-    purpose: str = Form()
+    purpose: str = Form(),
+    user_id: str = Form('')
 ):
-    if purpose != 'find_id':
+    if purpose not in ('find_id', 'reset_password'):
         return {
             'success': False,
             'message': '잘못된 인증 요청입니다.'
@@ -950,6 +1017,11 @@ def recovery_email_verify(
         None
     )
 
+    saved_user_id = request.session.get(
+        'recovery_user_id',
+        None
+    )
+
     # 인증 대상 확인
     if saved_email != user_email or saved_purpose != purpose:
         return {
@@ -957,8 +1029,22 @@ def recovery_email_verify(
             'message': '인증 정보를 확인해주세요.'
         }
 
+    # 비밀번호 재설정 대상 계정 확인
+    if purpose == 'reset_password':
+
+        if not saved_user_id or saved_user_id != user_id.strip():
+            return {
+                'success': False,
+                'message': '인증을 요청한 아이디와 일치하지 않습니다.'
+            }
+
+        key = (purpose, user_email, saved_user_id)
+
+    else:
+        key = user_email
+
     # 서버에 저장된 인증번호 가져오기
-    saved = recovery_email_codes.get(user_email)
+    saved = recovery_email_codes.get(key)
 
     if saved is None:
         return {
@@ -972,7 +1058,7 @@ def recovery_email_verify(
     ).total_seconds()
 
     if elapsed >= 300:
-        recovery_email_codes.pop(user_email, None)
+        recovery_email_codes.pop(key, None)
 
         return {
             'success': False,
@@ -981,7 +1067,7 @@ def recovery_email_verify(
 
     # 인증 실패 횟수 확인
     if saved['attempts'] >= 5:
-        recovery_email_codes.pop(user_email, None)
+        recovery_email_codes.pop(key, None)
 
         return {
             'success': False,
@@ -1001,8 +1087,11 @@ def recovery_email_verify(
     request.session['recovery_verified_method'] = 'email'
     request.session['recovery_verified_target'] = user_email
 
+    if purpose == 'reset_password':
+        request.session['recovery_verified_user_id'] = saved_user_id
+
     # 사용한 인증번호 제거
-    recovery_email_codes.pop(user_email, None)
+    recovery_email_codes.pop(key, None)
 
     return {
         'success': True,
@@ -1087,3 +1176,115 @@ def find_id(
 @router.get("/auth/reset-password")
 def auth_reset_password(request: Request):
     return templates.TemplateResponse(request=request, name="pages/auth/reset_password.html")
+
+# 비밀번호 재설정 처리
+@router.post('/auth/reset-password')
+def reset_password(
+    request: Request,
+    new_password: str = Form(),
+    new_password_confirm: str = Form(),
+    session: Session = Depends(get_session)
+):
+    # 인증 정보 가져오기
+    purpose = request.session.get('recovery_purpose')
+    method = request.session.get('recovery_verified_method')
+    target = request.session.get('recovery_verified_target')
+    user_id = request.session.get('recovery_verified_user_id')
+
+    # 본인 인증 여부 확인
+    if (
+        purpose != 'reset_password'
+        or method not in ('phone', 'email')
+        or not target
+        or not user_id
+    ):
+        return {
+            'success': False,
+            'message': '본인 인증을 완료해주세요.'
+        }
+
+    # 비밀번호 공백 검사
+    if not new_password.strip():
+        return {
+            'success': False,
+            'message': '새 비밀번호를 입력해주세요.'
+        }
+
+    # 비밀번호 일치 여부 검사
+    if new_password != new_password_confirm:
+        return {
+            'success': False,
+            'message': '비밀번호가 일치하지 않습니다.'
+        }
+
+    # 비밀번호 변경
+    try:
+        # 기존 비밀번호 해싱 함수 재사용
+        hashed = crypt(new_password)
+
+        # 휴대폰 인증으로 비밀번호 변경
+        if method == 'phone':
+            sql = text('''
+                UPDATE users
+                SET user_pw = :user_pw
+                WHERE user_id = :user_id
+                AND REPLACE(user_phone, '-', '') = :target
+            ''')
+
+        # 이메일 인증으로 비밀번호 변경
+        elif method == 'email':
+            sql = text('''
+                UPDATE users
+                SET user_pw = :user_pw
+                WHERE user_id = :user_id
+                AND LOWER(user_email) = :target
+            ''')
+
+        result = session.exec(
+            sql,
+            params={
+                'user_pw': hashed,
+                'user_id': user_id,
+                'target': target
+            }
+        )
+
+        # 수정된 회원 수 확인
+        count = result.rowcount
+
+        if count != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '회원 정보를 확인할 수 없습니다.'
+            }
+
+        # DB에 최종 저장
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('비밀번호 재설정 오류:', e)
+
+        return {
+            'success': False,
+            'message': '비밀번호 변경에 실패했습니다.'
+        }
+
+    # 사용한 인증 정보 제거
+    request.session.pop('recovery_purpose', None)
+    request.session.pop('recovery_verified_method', None)
+    request.session.pop('recovery_verified_target', None)
+    request.session.pop('recovery_verified_user_id', None)
+    request.session.pop('recovery_user_id', None)
+    request.session.pop('recovery_phone_target', None)
+    request.session.pop('recovery_phone_code', None)
+    request.session.pop('recovery_email_target', None)
+
+    return {
+        'success': True,
+        'message': '비밀번호가 변경되었습니다.',
+        'redirect': '/auth/login'
+    }

@@ -34,9 +34,9 @@
                 <dt>닉네임</dt>
                 <dd>{{ request.session.get('user_nickname') }}</dd>
                 <dt>이메일</dt>
-                <dd>{{ request.session.get('user_email') }}</dd>
+                <dd>{{ id_result }}</dd>
                 <dt>휴대폰번호</dt>
-                <dd>{{ request.session.get('user_phone') }}</dd>
+                <dd>{{ phone_result }}</dd>
             </dl><a class="button button--primary" href="/mypage/verify">회원정보 수정</a>
         </section>
         <section class="content-card dashboard-preview">
@@ -113,18 +113,27 @@
             <div class="dashboard-section-heading">
                 <h2>내 문의</h2><a class="text-link" href="/mypage/tickets">전체 보기</a>
             </div>
-            <ul class="dashboard-records">
-                <li>
-                    <div><a href="/mypage/tickets/detail">일정이 보이지 않아요</a>
-                        <p>2026.11.18</p>
-                    </div><span class="status status--pending">답변 대기</span>
-                </li>
-                <li>
-                    <div><a href="/mypage/tickets/answered">북마크를 찾을 수 없어요</a>
-                        <p>2026.11.16</p>
-                    </div><span class="status status--answered">답변 완료</span>
-                </li>
-            </ul>
+                <ul class="dashboard-records">
+                    {% for ticket in recent_tickets %}
+                    <li>
+                        <div>
+                            <a href="/mypage/tickets/detail?support_code={{ ticket.support_code }}">
+                                {{ ticket.support_title }}
+                            </a>
+                            <p>{{ ticket.support_created_at }}</p>
+                        </div>
+
+                        {% if ticket.support_status == 'PENDING' %}
+                        <span class="status status--pending">답변 대기</span>
+
+                        {% elif ticket.support_status == 'ANSWERED' %}
+                        <span class="status status--answered">답변 완료</span>
+                        {% endif %}
+                    </li>
+                    {% else %}
+                    <li>아직 작성한 문의가 없습니다.</li>
+                    {% endfor %}
+                </ul>
         </section>
     </div>
 </div>

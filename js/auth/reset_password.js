@@ -93,6 +93,7 @@ document.querySelector('[data-action="send-email-code"]').addEventListener('clic
             purpose: 'reset_password',
             user_id: userIdInput.value.trim()
         })
+        verificationFeedback.textContent = data.message
     } catch (error) {
         verificationFeedback.textContent = error.message
     }
