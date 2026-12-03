@@ -1,11 +1,12 @@
 """board 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
 from pathlib import Path
 from typing import Optional
+
 from fastapi import APIRouter, Request
 from fastapi import APIRouter, Request, Depends, Form, UploadFile, File
 from fastapi.templating import Jinja2Templates
 from fastapi import Depends,UploadFile,File
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse,FileResponse
 from sqlmodel import Session
 from config import DATABASE_URL
 from sqlalchemy import text
@@ -13,7 +14,7 @@ from datetime import datetime
 from fastapi.responses import RedirectResponse,HTMLResponse
 
 from sqlmodel import create_engine, Session
-from fastapi import APIRouter, Request, Depends, Form
+from fastapi import APIRouter, Request, Depends, Form, HTTPException
 
 import shutil
 import uuid
@@ -525,13 +526,24 @@ def board_free(
         }
     )
     
+    '''
+    이미지 첨부할 떄 사용할 것입니다
+    '''
+    
+    
     # 이미지 저장 경로 설정
     BASE_DIR = Path(__file__).resolve().parent.parent
 
     UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 첨부 파일 반복 처리함
+    # 이미지 저장 경로 설정
+    BASE_DIR = Path(__file__).resolve().parent.parent
+
+    UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+    # 첨부파일 반복 처리
     for file in board_file:
 
         if file.filename:
@@ -586,6 +598,34 @@ def board_free(
                     </script>
                     '''           
     )
+
+# 첨부 파일 다운로드 하는 함수입니다.
+@router.get('/download')
+def download(file_name:str):
+
+   
+    # file_path.exists() = [파일경로].exists()
+    # 여기에다가 파일 업로드 떄 쓴 경로 입력하기
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    
+    file_path = BASE_DIR / 'assets' / 'uploads' / file_name
+ 
+    
+    # 아래처럼 사용하면 파일 유무에 따라 True,False로 반환
+    if not file_path.exists() :
+        # raise와 import HTTPException을 활용해 err코드 출력
+        raise HTTPException(
+            status_code=404,
+            detail='파일을 찾을 수 없습니다'
+        )
+
+    return FileResponse(
+        path=file_path, 
+        filename=file_name, 
+        # filename='a.txt', # 이것과 같이 초기 파일명을 지정할 수 있음
+        media_type='application/octet-stream')
+    
+    
 
     
 
@@ -1771,6 +1811,9 @@ def free_board_bookmark(
 
 '''
 review이런거 모여있는 곳입니다
+2026-12-03 작업시작하기
+보드 타입으로 구분해서 작성하기
+
 
 '''
     
@@ -1778,7 +1821,8 @@ review이런거 모여있는 곳입니다
     
     
 #####################################################    
-## 여행 후기 게시판 리스트 라우팅  
+## 여행 후기 게시판 리스트 라우팅 여기는 목록만 보여주면 되긴함  
+## 키워드 검색도 하면되긴함
 #####################################################    
 @router.get("/board/reviews")
 def board_reviews_list(
@@ -1802,18 +1846,19 @@ def board_reviews_list(
     # 데이터베이스에서 게시물 목록을 조회함
     # 여행 후기 게시판만 조회함(키워드 검색도 가능)
     # 여기도 and 조건에다가 공개글인 것만 보이게 
-    # 안그러면 hidden map이 나올거임
+    # 안그러면 hidden map이 나올거임->해결완
+    # 게시글 조회하기
     sql_board_plan = text(
         '''
         SELECT *
         FROM board_posts AS bp
         JOIN users AS u
         ON bp.user_code = u.user_code
-        WHERE (bp.board_type = "PLAN")
+        WHERE (bp.board_type = "REVIEW")
         AND (bp.board_private=0)
         AND (
             :keyword = ''
-            OR board_title LIKE :search_keyword
+            OR board_title LIKE :review_search
         )
         and board_private=0
         ORDER BY board_created_at desc
@@ -1825,7 +1870,7 @@ def board_reviews_list(
         sql_board_plan,
         params={
             'keyword': keyword,
-            'search_keyword': '%' + keyword + '%',
+            'review_search': '%' + keyword + '%',
             'page_start': page_start,
             'page_size': page_size
         }
@@ -1837,7 +1882,7 @@ def board_reviews_list(
     sql_count = text('''
         SELECT COUNT(board_code) AS board_free_count
         FROM board_posts
-        WHERE board_type = "PLAN"
+        WHERE board_type = "REVIEW"
         AND (
             :keyword = ''
             OR board_title LIKE :search_keyword
@@ -1867,7 +1912,8 @@ def board_reviews_list(
         }
     )
 
-# 여행 후기 상세
+# 여행 후기 상세를 보여주는곳 
+# 아직 북마크 기능은 없긴함
 
 @router.get("/board/reviews/detail/{board_code}")
 def board_reviews_detail(
@@ -1880,7 +1926,8 @@ def board_reviews_detail(
     
     user_code=request.session.get('user_code')
     
-    # 게시글까지 조회하는 코드    
+    # 게시글까지 조회하는 코드
+    # 여기서는 where 조건이 조금 바뀌면 됨  
     sql=text('''
             SELECT 
             b.board_code,
@@ -1894,15 +1941,17 @@ def board_reviews_detail(
             b.board_type,
             b.board_view_count,
             b.board_updated_at,
-            b.board_created_at 
+            b.board_created_at ,
+            b.board_rating
            
             FROM board_posts b
             JOIN users u ON b.user_code = u.user_code
             where b.board_code=:board_code
-            and b.board_type="FREE"         
+            and b.board_type="REVIEW"         
              ''')
-    board=session.execute(
-        sql,{
+    board=session.exec(
+        sql,
+        params={
             'board_code':board_code
         }
     ).mappings().first()
@@ -2100,50 +2149,50 @@ def board_review_comment(
 # 저 머냐, 후기 완료된 곳에서 후기 작성 사실 CRUD임
 # 형식은 크게 다르지 않을테니까, 그대로 코딩 진행하기
 # 하... 오늘 날씨 맑음
-@router.get('/board/reviews')
-def board_reviews_write(
-    request:Request,
-    board_draft_code:Optional[int]=None,
-    session: Session = Depends(get_session)
-):
-    print("여행 후기 작성화면 잘 들어왔니??")
+# @router.get('/board/reviews')
+# def board_reviews_write(
+#     request:Request,
+#     board_draft_code:Optional[int]=None,
+#     session: Session = Depends(get_session)
+# ):
+#     print("여행 후기 작성화면 잘 들어왔니??")
     
-    user_code=request.session.get('user_code')
+#     user_code=request.session.get('user_code')
     
-    # 여행 후기 게시판에 임시작성 글이 있었는 지 체크함
+#     # 여행 후기 게시판에 임시작성 글이 있었는 지 체크함
     
-    draft_chk=text(
-        '''
-        select
-             board_draft_code,
-             board_draft_title,
-             board_draft_content,
-             board_draft_private
-        from board_drafts
-        WHERE 
-                user_code = :user_code
-                AND board_type = 'REVIEW'
-        order by board_draft_created_at 
+#     draft_chk=text(
+#         '''
+#         select
+#              board_draft_code,
+#              board_draft_title,
+#              board_draft_content,
+#              board_draft_private
+#         from board_drafts
+#         WHERE 
+#                 user_code = :user_code
+#                 AND board_type = 'REVIEW'
+#         order by board_draft_created_at 
              
-        LIMIT 5
-        '''
-        )
-    result=session.exec(
-        draft_chk,
-        params={
-           'user_code':user_code,
-            'board_draft_code':board_draft_code
-        }
-    ).mappings().fetchall()
+#         LIMIT 5
+#         '''
+#         )
+#     result=session.exec(
+#         draft_chk,
+#         params={
+#            'user_code':user_code,
+#             'board_draft_code':board_draft_code
+#         }
+#     ).mappings().fetchall()
 
-    return templates.TemplateResponse(request=request, 
-            name="pages/board/free/write.html",
-            context={
-               'user_id': request.session.get('user_id'),
-               'result':result
+#     return templates.TemplateResponse(request=request, 
+#             name="pages/board/free/write.html",
+#             context={
+#                'user_id': request.session.get('user_id'),
+#                'result':result
                
-            }
-         )
+#             }
+#          )
 
 
 

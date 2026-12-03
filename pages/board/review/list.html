@@ -29,8 +29,10 @@ endblock %} {% block css %}
         name="review_search"
         type="search"
         placeholder="검색어를 입력해 주세요"
+        value="{{ keyword }}"
       />
     </div>
+    <!-- 여기도 정렬 다시 하기 -->
     <div class="field">
       <label for="review-sort">정렬</label>
       <select class="select" id="review-sort" name="review_sort">
@@ -40,9 +42,11 @@ endblock %} {% block css %}
         <option>조회순</option>
       </select>
     </div>
+    <!-- 검색 버튼이 아직 깡통이니 버튼도 작동시키기 -->
     <button type="button" class="button button--primary" data-action="search">
       검색
     </button>
+    <!-- /board/reviews 주소로 보내서, 초기화시키기 -->
     <button
       type="button"
       class="button"
