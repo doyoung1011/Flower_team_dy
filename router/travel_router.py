@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request, Query, HTTPException
 from fastapi.templating import Jinja2Templates
 
-from config import DATABASE_URL, ELASTIC_ENDPOINT, ES_INDEX, OPENAI_API_KEY
+from config import DATABASE_URL, ELASTIC_ENDPOINT, ES_INDEX, OPENAI_API_KEY, TOUR_API_KEY
 
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -16,6 +16,8 @@ import json
 from elasticsearch import Elasticsearch, ApiError, TransportError
 es = Elasticsearch(ELASTIC_ENDPOINT)
 from elasticsearch import helpers
+
+import requests
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter(tags=['여행지 테스트'])
@@ -1281,12 +1283,11 @@ def travel_hybrid_search(
         'total_pages' : total_pages
     }
 
-@router.get('/travel/api/list')
-def travel_api_list(
-    keyword: str | None = Query(default=None, max_length=200),
+def get_travel_list(
+    keyword: str | None = None,
     region: str | None = None,
     content_type: int | None = None,
-    page: int = Query(default=1, ge=1),
+    page: int = 1
 ):
 
     page_size = 15
@@ -1355,6 +1356,8 @@ def travel_api_list(
                 select * 
                 from travel_places
                 {where_sql}
+                and place_title not like '%[가상]%'
+                and place_title not like '휴먼교육센터'
                 order by place_code asc
                 limit :place_page_view, :page_size
             ''')
@@ -1363,6 +1366,8 @@ def travel_api_list(
                 select count(*) as travelPage 
                 from travel_places
                 {where_sql}
+                and place_title not like '%[가상]%'
+                and place_title not like '휴먼교육센터'                
             ''')
             
             travel_pages = session.execute(sql_travel_pages, params).mappings().fetchone()
@@ -1400,6 +1405,494 @@ def travel_api_list(
             status_code=503,
             detail='여행지 검색 서비스에 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
         )
+
+def get_tour_common(content_id: int) :
+
+    BASE_URL = 'https://apis.data.go.kr/B551011/KorService2'
+
+    END_POINT = 'detailCommon2'
+
+    MOBILE_OS = 'ETC'
+    MOBILE_APP = 'FLOWER_TEAM'
+    GET_TYPE = 'json'
+    CONTENT_ID = content_id
+    NUM_OF_ROWS = 1
+    PAGE_NO = 1
+    API_KEY = TOUR_API_KEY
+
+    params = {
+        'MobileOS' : MOBILE_OS,
+        'MobileApp' : MOBILE_APP,
+        '_type' : GET_TYPE,
+        'contentId' : CONTENT_ID,
+        'numOfRows' : NUM_OF_ROWS,
+        'pageNo' : PAGE_NO,
+        'serviceKey' : API_KEY
+    }
+
+    try :
+        with requests.Session() as session:
+            request = session.get(
+                f'{BASE_URL}/{END_POINT}',
+                params=params,
+                timeout=30
+            )
+
+            request.raise_for_status()
+            response = request.json()['response']
+
+            resultCode = response['header']['resultCode']
+
+            if resultCode != '0000' :
+                raise HTTPException(
+                    status_code=503,
+                    detail='TourAPI 조회에 오류가 발생하였습니다. 잠시 후 다시 시도해주세요.'
+                )
+            
+            totalCount = response['body']['totalCount']
+
+            if totalCount == 0 :
+                return ''
+
+            result =  response['body']['items']['item'][0]
+            overview = result.get('overview') or ''
+
+            return overview
+
+    except requests.exceptions.RequestException as e :
+        print('[API요청] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='TourAPI 요청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+        )
+
+def get_tour_intro(
+    content_id: int,
+    content_type_id: int
+):
+
+    BASE_URL = 'https://apis.data.go.kr/B551011/KorService2'
+
+    END_POINT = 'detailIntro2'
+
+    MOBILE_OS = 'ETC'
+    MOBILE_APP = 'FLOWER_TEAM'
+    GET_TYPE = 'json'
+    CONTENT_ID = content_id
+    CONTENT_TYPE_ID = content_type_id
+    NUM_OF_ROWS = 1
+    PAGE_NO = 1
+    API_KEY = TOUR_API_KEY
+
+    params = {
+        'MobileOS' : MOBILE_OS,
+        'MobileApp' : MOBILE_APP,
+        '_type' : GET_TYPE,
+        'contentId' : CONTENT_ID,
+        'contentTypeId' : CONTENT_TYPE_ID,
+        'numOfRows' : NUM_OF_ROWS,
+        'pageNo' : PAGE_NO,
+        'serviceKey' : API_KEY
+    }
+
+    try :
+        with requests.Session() as session:
+            request = session.get(
+                f'{BASE_URL}/{END_POINT}',
+                params=params,
+                timeout=30
+            )
+
+            request.raise_for_status()
+            response = request.json()['response']
+
+            resultCode = response['header']['resultCode']
+
+            if resultCode != '0000' :
+                raise HTTPException(
+                    status_code=503,
+                    detail='TourAPI 조회에 오류가 발생하였습니다. 잠시 후 다시 시도해주세요.'
+                )
+            
+            totalCount = response['body']['totalCount']
+
+            if totalCount == 0 :
+                return {}
+
+            result =  response['body']['items']['item'][0]
+            # overview = {
+            #     "contentid": result['contentid'],
+            #     "contenttypeid": result['contenttypeid'],
+            #     "heritage1": result['heritage1'],
+            #     "heritage2": result['heritage2'],
+            #     "heritage3": result['heritage3'],
+            #     "infocenter": result['infocenter'],
+            #     "opendate": result['opendate'],
+            #     "restdate": result['restdate'],
+            #     "expguide": result['expguide'],
+            #     "expagerange": result['expagerange'],
+            #     "accomcount": result['accomcount'],
+            #     "useseason": result['useseason'],
+            #     "usetime": result['usetime'],
+            #     "parking": result['parking'],
+            #     "chkbabycarriage": result['chkbabycarriage'],
+            #     "chkpet": result['chkpet'],
+            #     "chkcreditcard": result['chkcreditcard']
+            # }
+
+            return result
+
+    except requests.exceptions.RequestException as e :
+        print('[API요청] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='TourAPI 요청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+        )    
+
+def format_tour_intro(
+    content_type_id:int,
+    intro_data: dict
+):
+
+    # 1. 관광지 유형별 매핑 딕셔너리 선언
+    # intro_fields = 위에서 제공한 딕셔너리
+    intro_fields = {
+        # 12. 관광지
+        12: {
+            'infocenter': '문의처',
+            'opendate': '개장일',
+            'restdate': '휴무일',
+            'expguide': '체험 안내',
+            'expagerange': '체험 가능 연령',
+            'accomcount': '수용 인원',
+            'useseason': '이용 시기',
+            'usetime': '이용시간',
+            'parking': '주차시설',
+            'chkbabycarriage': '유모차 대여',
+            'chkpet': '반려동물 동반'
+        },
+
+        # 14. 문화시설
+        14: {
+            'scale': '시설 규모',
+            'usefee': '이용요금',
+            'discountinfo': '할인정보',
+            'spendtime': '관람 소요시간',
+            'parkingfee': '주차요금',
+            'infocenterculture': '문의처',
+            'accomcountculture': '수용 인원',
+            'usetimeculture': '이용시간',
+            'restdateculture': '휴무일',
+            'parkingculture': '주차시설',
+            'chkbabycarriageculture': '유모차 대여',
+            'chkpetculture': '반려동물 동반'
+        },
+
+        # 15. 축제·공연·행사
+        15: {
+            'sponsor1': '주최자',
+            'sponsor1tel': '주최자 연락처',
+            'sponsor2': '주관사',
+            'sponsor2tel': '주관사 연락처',
+            'eventstartdate': '행사 시작일',
+            'eventenddate': '행사 종료일',
+            'playtime': '행사시간',
+            'eventplace': '행사 장소',
+            'eventhomepage': '홈페이지',
+            'agelimit': '관람 가능 연령',
+            'bookingplace': '예매처',
+            'subevent': '부대행사',
+            'program': '행사 프로그램',
+            'usetimefestival': '이용요금',
+            'discountinfofestival': '할인정보',
+            'spendtimefestival': '관람 소요시간'
+        },
+
+        # 28. 레포츠
+        28: {
+            'openperiod': '개장 기간',
+            'reservation': '예약 안내',
+            'infocenterleports': '문의처',
+            'scaleleports': '시설 규모',
+            'accomcountleports': '수용 인원',
+            'restdateleports': '휴무일',
+            'usetimeleports': '이용시간',
+            'usefeeleports': '이용요금',
+            'expagerangeleports': '체험 가능 연령',
+            'parkingleports': '주차시설',
+            'parkingfeeleports': '주차요금',
+            'chkbabycarriageleports': '유모차 대여',
+            'chkpetleports': '반려동물 동반'
+        },
+
+        # 32. 숙박
+        32: {
+            'roomcount': '객실 수',
+            'roomtype': '객실 유형',
+            'refundregulation': '환불 규정',
+            'checkintime': '체크인',
+            'checkouttime': '체크아웃',
+            'chkcooking': '객실 내 취사',
+            'subfacility': '부대시설',
+            'foodplace': '식음료 시설',
+            'reservationurl': '예약 홈페이지',
+            'pickup': '픽업 서비스',
+            'infocenterlodging': '문의처',
+            'parkinglodging': '주차시설',
+            'reservationlodging': '예약 안내',
+            'scalelodging': '시설 규모',
+            'accomcountlodging': '수용 인원',
+            'barbecue': '바비큐 시설'
+        },
+
+        # 38. 쇼핑
+        38: {
+            'saleitem': '판매 품목',
+            'saleitemcost': '판매 가격',
+            'fairday': '장서는 날',
+            'opendateshopping': '개장일',
+            'shopguide': '매장 안내',
+            'culturecenter': '문화센터',
+            'restroom': '화장실',
+            'infocentershopping': '문의처',
+            'scaleshopping': '시설 규모',
+            'restdateshopping': '휴무일',
+            'parkingshopping': '주차시설',
+            'chkbabycarriageshopping': '유모차 대여',
+            'chkpetshopping': '반려동물 동반',
+            'chkcreditcardshopping': '신용카드 사용',
+            'opentime': '영업시간'
+        },
+
+        # 39. 음식점
+        39: {
+            'seat': '좌석 수',
+            'firstmenu': '대표 메뉴',
+            'treatmenu': '취급 메뉴',
+            'smoking': '흡연 여부',
+            'packing': '포장 가능 여부',
+            'infocenterfood': '문의처',
+            'scalefood': '시설 규모',
+            'parkingfood': '주차시설',
+            'opendatefood': '개업일',
+            'opentimefood': '영업시간',
+            'restdatefood': '휴무일',
+            'discountinfofood': '할인정보',
+            'chkcreditcardfood': '신용카드 사용',
+            'reservationfood': '예약 안내'
+        }
+    }
+
+    # 2. content_type_id에 해당하는 매핑 딕셔너리 추출
+    mapping_dict = intro_fields.get(content_type_id, {})
+
+    # 3. 가공된 데이터를 저장할 빈 딕셔너리 선언
+    format_dict = {}
+
+    # 4. 매핑 딕셔너리를 반복문으로 순회
+    for mapping in mapping_dict :
+        # 4-1. 원본 API 데이터에서 영문 key에 해당하는 값 추출
+        format_data = intro_data.get(mapping)
+
+        # 4-2. 값이 None 또는 빈 문자열인지 확인
+        if format_data is None or format_data == '' :
+            continue
+
+        # 4-3. 값이 존재하면 한글 항목명을 key로 사용하여
+        #      가공된 딕셔너리에 추가
+        format_dict[mapping_dict[mapping]] = format_data
+
+    # 5. 가공된 딕셔너리 반환
+    return format_dict
+
+def save_tour_detail(
+    place_code:int,
+    common_data: str,
+    format_data: dict
+) :
+
+    # 1. format_data를 JSON 문자열로 변환
+    trans_data = json.dumps(format_data, ensure_ascii=False)
+
+    # 2. try 블록 및 MariaDB Session 생성
+    try:
+        with Session(engine) as session :
+            # 3. UPDATE SQL문 작성
+            # - place_content 변경
+            # - place_info 변경
+            # - place_detail_synced = 1
+            # - place_code 조건
+            # - place_private = 0 조건
+            # - place_detail_synced = 0 조건
+
+            sql_update = text('''
+                update travel_places
+                set 
+                    place_content = :common_data, 
+                    place_info = :trans_data,
+                    place_detail_synced = 1
+                where place_code = :place_code
+                and place_private = 0
+                and place_detail_synced = 0
+            ''')
+
+            # 4. session.execute() 실행
+            session.execute(sql_update, {
+                'common_data' : common_data,
+                'trans_data' : trans_data,
+                'place_code' : place_code
+            })
+
+            # 5. session.commit() 실행
+            session.commit()
+
+    # 6. SQLAlchemyError 예외 처리
+    # - 오류 출력
+    # - HTTPException 503 발생
+    except SQLAlchemyError as e :
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행 정보 업데이트 중 오류가 발생했습니다. 다시 시도해주세요.'
+        )
+
+def parse_travel_info(place_info:str | None) :
+    # 1. place_info가 None 또는 빈 문자열이면
+    #    빈 딕셔너리 반환
+    if place_info is None or place_info == '' :
+        return {}
+
+    # 2. try 블록 작성
+    try :
+        # 3. json.loads()를 사용하여 데이터 변환
+        trans_data = json.loads(place_info)
+
+        # 4. 변환된 데이터가 딕셔너리인지 확인
+        #    딕셔너리라면 반환
+        if isinstance(trans_data, dict) :
+            return trans_data
+
+    # 5. JSONDecodeError 예외 처리
+    except json.JSONDecodeError as e :
+        pass
+
+    # 6. 일반 문자열인 경우
+    #    '이용 안내'를 key로 하는 딕셔너리 반환
+    return {
+        '이용 안내' : place_info
+    } 
+
+@router.get('/travel/test/detail')
+def test_tour_detail():
+    content_id = 2805408
+    content_type_id = 39
+
+    common_data = get_tour_common(content_id)
+    intro_data = get_tour_intro(content_id, content_type_id)
+    format_data = format_tour_intro(content_type_id, intro_data)
+
+    result = {
+        'place_content' : common_data,
+        'place_info' : format_data
+    }
+
+    return result
+
+def get_travel_detail(
+    place_code: int
+):
+
+    if place_code is None or place_code < 1:
+        return {
+            'result' : 'fail',
+            'msg' : '여행지 정보를 찾을 수 없습니다.'
+        }
+
+    try :
+        with Session(engine) as session :
+            sql_travel = text('''
+                select *
+                from travel_places
+                where place_code = :place_code
+                and place_private = 0
+            ''')
+
+            travel = session.execute(sql_travel, {
+                'place_code' : place_code
+            }).mappings().fetchone()
+
+            if travel is None :
+                return {
+                    'result' : 'fail',
+                    'msg' : '조회된 여행지 정보가 없거나 비공개 상태입니다.'
+                }            
+
+            travel = dict(travel)
+            # 1. TourAPI 상세정보 수집 조건 확인
+            # - place_content_id가 None이 아닌 경우
+            # - place_detail_synced가 0인 경우
+            if travel['place_content_id'] is not None and travel['place_detail_synced'] == 0 :
+
+                print('[TourAPI] 상세정보 최초 수집 : ', travel['place_title'])
+
+                # 2. API 호출에 필요한 변수 선언
+                # - content_id
+                # - content_type_id
+                content_id = travel['place_content_id']
+                content_type_id = travel['place_content_type_id']
+
+                # 3. get_tour_common() 호출
+                common_data = get_tour_common(content_id)
+
+                # 4. get_tour_intro() 호출
+                intro_data = get_tour_intro(content_id, content_type_id)
+
+                # 5. format_tour_intro() 호출
+                format_data = format_tour_intro(content_type_id, intro_data)
+
+                # 6. save_tour_detail() 호출
+                save_tour_detail(place_code, common_data, format_data)
+
+                session.commit()
+
+                # 7. 저장된 여행지 정보 재조회
+                travel = session.execute(sql_travel, {
+                    'place_code' : place_code
+                }).mappings().fetchone()
+
+                if travel is None :
+                    return {
+                        'result' : 'fail',
+                        'msg' : '여행지 이용정보를 찾을 수 없습니다.'
+                    }
+
+                travel = dict(travel)
+
+            travel['place_info'] = parse_travel_info(travel['place_info'])
+
+            return travel
+        
+    except SQLAlchemyError as e :
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='기존 여행지 정보를 조회하는 중 데이터베이스 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+        )
+    
+@router.get('/travel/api/list')
+def travel_api_list(
+    keyword: str | None = Query(default=None, max_length=200),
+    region: str | None = None,
+    content_type: int | None = None,
+    page: int = Query(default=1, ge=1),
+):
+    
+    return get_travel_list(
+        keyword,
+        region,
+        content_type,
+        page
+    )
 
 if __name__ == '__main__' :
     # combine_datas()
@@ -1631,14 +2124,90 @@ if __name__ == '__main__' :
 
     pass
 
-
 @router.get("/travel/list")
-def travel_list(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/list.html")
+def travel_list(
+    request: Request,
+    keyword: str | None = Query(default=None, max_length=200),
+    region: str | None = None,
+    content_type: int | None = None,
+    page: int = Query(default=1, ge=1)
+):
+    
+    # 1. 오류 메시지 및 상태 코드 초기화
+    error_message = None
+    status_code = 200
+
+    result = {
+        'result' : [],
+        'page' : page,
+        'page_size' : 15,
+        'total_count' : 0,
+        'total_pages' : 0
+    }
+
+    try:
+        result = get_travel_list(
+            keyword,
+            region,
+            content_type,
+            page
+        )
+    except HTTPException as e :
+        error_message = e.detail
+        status_code = e.status_code
+
+    page_group_size = 10
+
+    start_page = ((page - 1) // page_group_size) * page_group_size + 1
+    end_page = start_page + page_group_size - 1
+
+    total_pages = result['total_pages']
+
+    if end_page > total_pages :
+        end_page = total_pages
+
+    
+    return templates.TemplateResponse(request, "pages/travel/list.html",{
+        'travel_places' : result['result'],
+        'page' : result['page'],
+        'page_size' : result['page_size'],
+        'total_count' : result['total_count'],
+        'total_pages' : result['total_pages'],
+        'keyword' : keyword,
+        'region' : region,
+        'content_type' : content_type,
+        'start_page' : start_page,
+        'end_page' : end_page,
+        'error_message' : error_message
+    }, status_code=status_code)
 
 @router.get("/travel/detail")
-def travel_detail(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/detail.html")
+def travel_detail(
+    request: Request,
+    place_code: int):
+
+    # 1. 오류 메시지 및 상태 코드 초기화
+    error_message = None
+    status_code = 200
+    travel_detail = None
+
+    try :
+        response = get_travel_detail(place_code)
+
+        if response.get('result') == 'fail' :
+            error_message = response.get('msg')
+            status_code = 404
+        else :
+            travel_detail = response
+        
+    except HTTPException as e:
+        error_message = e.detail
+        status_code = e.status_code
+
+    return templates.TemplateResponse(request, "pages/travel/detail.html", {
+        'travel_detail' : travel_detail,
+        'error_message' : error_message,
+    }, status_code=status_code)
 
 @router.get("/travel/places/2")
 def travel_place_02(request: Request):
