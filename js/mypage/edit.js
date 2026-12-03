@@ -1,6 +1,6 @@
 // 회원정보 수정 화면 이벤트 연결 예정
 // 실제 처리·DOM 조작·데이터 요청은 구현하지 않았습니다.
-const editform = document.querySelector('#profile-edit-form')
+const editForm = document.querySelector('#profile-edit-form')
 
 if (editForm) {
     const emailInput = document.querySelector('#profile-email')
@@ -17,6 +17,10 @@ if (editForm) {
 
     const originalEmail = emailInput.defaultValue.trim().toLowerCase()
     const originalPhone = phoneInput.defaultValue.replace(/-/g, '')
+
+    // 기존 휴대폰번호의 하이픈 제거
+    phoneInput.value = originalPhone
+
     let verified = false
     let busy = false
 
@@ -36,10 +40,25 @@ if (editForm) {
         verificationFeedback.textContent = ''
     }
 
-    // 변경 사항이 달라지면 이전 인증 완료 표시를 재확인하도록 초기화
+    // 중요 정보 변경 시 기존 인증 상태 초기화
     [emailInput, phoneInput, passwordInput].forEach((input) => {
-        input.addEventListener('input', resetVerification)
+        input.addEventListener('input', () => {
+
+            // 휴대폰번호 입력 시 숫자 이외의 문자 제거
+            if (input === phoneInput) {
+                phoneInput.value = phoneInput.value.replace(/[^0-9]/g, '')
+            }
+
+            resetVerification()
+
+            // 변경한 정보를 원래대로 되돌리면 인증 UI 숨기기
+            if (!sensitiveChanged()) {
+                verificationArea.hidden = true
+                editFeedback.textContent = ''
+            }
+        })
     })
+
     document.querySelectorAll('input[name="verification_method"]').forEach((radio) => {
         radio.addEventListener('change', () => {
             codeInput.value = ''
@@ -49,20 +68,30 @@ if (editForm) {
 
     async function postForm(url, values) {
         const formData = new FormData()
+        
         for (const key in values) {
             formData.append(key, values[key])
         }
+
         const response = await fetch(url, { method: 'POST', body: formData })
         const data = await response.json()
-        if (!response.ok) throw new Error(data.message || '요청 처리에 실패했습니다.')
+
+        if (!response.ok) {
+            throw new Error(data.message || '요청 처리에 실패했습니다.')
+        }
+        
         return data
     }
+
     document.querySelector('[data-action="send-phone-code"]').addEventListener('click', async () => {
         resetVerification()
+
         try {
             const data = await postForm('/mypage/phone/send', { user_phone: oldPhoneInput.value })
             verificationFeedback.textContent = data.message
-            if (data.success) codeInput.value = data.code
+            if (data.success) {
+                codeInput.value = data.code
+            }
         } catch (error) {
             verificationFeedback.textContent = error.message
         }
@@ -90,7 +119,9 @@ if (editForm) {
             const data = await postForm(url, values)
             verified = data.success === true
             verificationFeedback.textContent = data.message
-            if (verified) editFeedback.textContent = '인증되었습니다. 회원정보 저장 버튼을 다시 눌러주세요.'
+            if (verified) {
+                editFeedback.textContent = '인증되었습니다. 회원정보 저장 버튼을 다시 눌러주세요.'
+            }
         } catch (error) {
             verified = false
             verificationFeedback.textContent = error.message
@@ -100,7 +131,9 @@ if (editForm) {
     editForm.addEventListener('submit', async (event) => {
         event.preventDefault()
 
-        if (busy) return
+        if (busy) {
+            return
+        }
         editFeedback.textContent = ''
 
         if (passwordInput.value !== passwordConfirmInput.value) {
@@ -118,10 +151,25 @@ if (editForm) {
         saveButton.disabled = true
 
         try {
+            const formData = new FormData(editForm)
+
+            // 휴대폰번호 검증 및 DB 저장 형식 변환
+            const phone = phoneInput.value.replace(/[^0-9]/g, '')
+
+            if (phone) {
+                const formattedPhone =
+                    phone.slice(0, 3) + '-' +
+                    phone.slice(3, 7) + '-' +
+                    phone.slice(7, 11)
+
+                formData.set('profile_phone', formattedPhone)
+            }
+
             const response = await fetch('/mypage/edit', {
                 method: 'POST',
-                body: new FormData(editForm)
+                body: formData
             })
+
             const data = await response.json()
 
             if (data.success === true) {

@@ -16,6 +16,7 @@ from config import DATABASE_URL
 import smtplib
 import random
 import requests
+import re
 
 
 engine = create_engine(DATABASE_URL, echo=True)
@@ -49,6 +50,7 @@ def login(
                 user_id,
                 user_nickname,
                 user_pw,
+                user_email,
                 user_phone,
                 user_role,
                 user_status
@@ -104,6 +106,7 @@ def login(
     request.session.clear()
     request.session["user_code"] = user["user_code"]
     request.session["user_id"] = user["user_id"]
+    request.session["user_email"] = user["user_email"]
     request.session["user_phone"] = user["user_phone"]
     request.session["user_role"] = user["user_role"]
     request.session["user_nickname"] = user["user_nickname"]
@@ -165,6 +168,20 @@ def signup(
     # 선택 입력값 정리
     user_phone = user_phone.strip() if user_phone else None
     user_email = user_email.strip() if user_email else None
+
+    # 이메일 형식 검사
+    if user_email and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', user_email):
+        return {
+            'success': False,
+            'message': '이메일 주소를 확인해주세요.'
+        }
+
+    # 휴대폰 번호 형식 검사
+    if user_phone and not re.fullmatch(r'010-[0-9]{4}-[0-9]{4}', user_phone):
+        return {
+            'success': False,
+            'message': '휴대폰 번호를 확인해주세요.'
+        }
 
     # t1 = request.session['user_id'] = user_id
     # t2 = request.session.get('user_id', '')
@@ -488,10 +505,13 @@ def phone_send(
     request: Request,
     user_phone: str = Form()
 ):
-    phone = user_phone.replace('-', '')
+    if not re.fullmatch(r'010[0-9]{8}', user_phone):
+        return {
+            'success': False,
+            'message': '휴대폰 번호 11자리를 확인해주세요.'
+        }
 
-    if not phone.isdigit() or len(phone) != 11 or not phone.startswith('010'):
-        return {'success': False, 'message': '휴대폰 번호를 확인해주세요.'}
+    phone = user_phone
 
     temp = []
     while len(temp) < 6:
@@ -525,6 +545,13 @@ def email_send(
 ):
     # 이메일 주소 비교 형식 통일
     user_email = user_email.strip().lower()
+
+    # 이메일 형식 검사
+    if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', user_email):
+        return {
+            'success': False,
+            'message': '이메일 주소를 확인해주세요.'
+        }
 
     # 인증번호 6자리 생성
     temp = []
@@ -631,6 +658,389 @@ def email_verify(
 @router.get("/auth/find-id")
 def auth_find_id(request: Request):
     return templates.TemplateResponse(request=request, name="pages/auth/find_id.html")
+
+# 아이디 찾기 휴대폰 인증번호 발급
+@router.post('/auth/recovery/phone/send')
+def recovery_phone_send(
+    request: Request,
+    user_phone: str = Form(),
+    purpose: str = Form()
+):
+    if purpose != 'find_id':
+        return {
+            'success': False,
+            'message': '잘못된 인증 요청입니다.'
+        }
+
+    if not re.fullmatch(r'010[0-9]{8}', user_phone):
+        return {
+            'success': False,
+            'message': '휴대폰 번호 11자리를 확인해주세요.'
+        }
+
+    phone = user_phone
+
+    temp = []
+    while len(temp) < 6:
+        temp.append(str(random.randint(0, 9)))
+
+    phone_code = ''.join(temp)
+
+    request.session['recovery_phone_target'] = phone
+    request.session['recovery_phone_code'] = phone_code
+    request.session['recovery_purpose'] = purpose
+
+    request.session.pop('recovery_verified_method', None)
+    request.session.pop('recovery_verified_target', None)
+
+    return {
+        'success': True,
+        'message': f'본인 휴대폰으로 1666-3538에 {phone_code} 문자를 보낸 뒤 인증번호 확인을 눌러주세요.',
+        'code': phone_code
+    }
+
+# 아이디 찾기 휴대폰 인증 확인
+@router.post('/auth/recovery/phone/verify')
+def recovery_phone_verify(
+    request: Request,
+    user_phone: str = Form(),
+    verification_code: str = Form(),
+    purpose: str = Form()
+):
+    if purpose != 'find_id':
+        return {
+            'success': False,
+            'message': '잘못된 인증 요청입니다.'
+        }
+
+    # 현재 입력된 휴대폰 번호
+    phone = user_phone.replace('-', '')
+
+    # 세션에서 인증 정보 가져오기
+    saved_phone = request.session.get(
+        'recovery_phone_target',
+        None
+    )
+
+    saved_code = request.session.get(
+        'recovery_phone_code',
+        None
+    )
+
+    saved_purpose = request.session.get(
+        'recovery_purpose',
+        None
+    )
+
+    # 인증 대상 확인
+    if (
+        saved_phone is None
+        or saved_code is None
+        or saved_phone != phone
+        or saved_code != verification_code
+        or saved_purpose != purpose
+    ):
+        return {
+            'success': False,
+            'message': '인증 정보를 확인해주세요.'
+        }
+
+    # OCTOMO API 호출
+    try:
+        response = requests.post(
+            'https://api.octoverse.kr/octomo/v1/public/message/exists',
+            headers={
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'Authorization': f'Octomo {OCTOMO_API_KEY}'
+            },
+            json={
+                'mobileNum': saved_phone,
+                'text': saved_code,
+                'withinMinutes': 5
+            },
+            timeout=15
+        )
+
+        response.raise_for_status()
+
+        result = response.json()
+
+    except (requests.RequestException, ValueError):
+        return {
+            'success': False,
+            'message': '문자 인증 확인에 실패했습니다.'
+        }
+
+    # 문자 수신 여부 확인
+    if result.get('exists') is True:
+
+        request.session['recovery_verified_method'] = 'phone'
+        request.session['recovery_verified_target'] = saved_phone
+
+        request.session.pop('recovery_phone_code', None)
+
+        return {
+            'success': True,
+            'message': '휴대폰 인증이 완료되었습니다.'
+        }
+
+    return {
+        'success': False,
+        'message': '인증 문자가 확인되지 않았습니다.'
+    }
+
+# 아이디 찾기 이메일 인증번호 임시 저장
+recovery_email_codes = {}
+
+# 아이디 찾기 이메일 인증번호 발송
+@router.post('/auth/recovery/email/send')
+def recovery_email_send(
+    request: Request,
+    user_email: str = Form(),
+    purpose: str = Form()
+):
+    if purpose != 'find_id':
+        return {
+            'success': False,
+            'message': '잘못된 인증 요청입니다.'
+        }
+
+    # 기존 인증 상태 초기화
+    request.session.pop('recovery_verified_method', None)
+    request.session.pop('recovery_verified_target', None)
+
+    # 이메일 주소 비교 형식 통일
+    user_email = user_email.strip().lower()
+
+    # 이메일 형식 검사
+    if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', user_email):
+        return {
+            'success': False,
+            'message': '이메일 주소를 확인해주세요.'
+        }
+
+    # 인증번호 6자리 생성
+    temp = []
+
+    while len(temp) < 6:
+        temp.append(str(random.randint(0, 9)))
+
+    email_code = ''.join(temp)
+
+    # 이메일 메시지 생성
+    msg = EmailMessage()
+
+    msg['Subject'] = '[FLOWER] 아이디 찾기 인증번호'
+    msg['From'] = GMAIL_ID
+    msg['To'] = user_email
+
+    msg.set_content(f'''
+    FLOWER 아이디 찾기 인증번호입니다.
+
+    인증번호 : {email_code}
+    ''')
+
+    # Gmail SMTP 발송
+    try:
+        with smtplib.SMTP(
+            'smtp.gmail.com',
+            587,
+            timeout=30
+        ) as connection:
+
+            connection.starttls()
+
+            connection.login(
+                user=GMAIL_ID,
+                password=GMAIL_PW
+            )
+
+            connection.send_message(msg)
+
+    except Exception as e:
+        print('이메일 발송 ERROR:', e)
+
+        return {
+            'success': False,
+            'message': '이메일 발송에 실패했습니다.'
+        }
+
+    # 인증번호 서버에 임시 저장
+    recovery_email_codes[user_email] = {
+        'code': email_code,
+        'created_at': datetime.now(),
+        'attempts': 0
+    }
+
+    # 인증 대상 저장
+    request.session['recovery_email_target'] = user_email
+    request.session['recovery_purpose'] = purpose
+
+    return {
+        'success': True,
+        'message': '인증번호를 발송했습니다.'
+    }
+
+# 아이디 찾기 이메일 인증 확인
+@router.post('/auth/recovery/email/verify')
+def recovery_email_verify(
+    request: Request,
+    user_email: str = Form(),
+    verification_code: str = Form(),
+    purpose: str = Form()
+):
+    if purpose != 'find_id':
+        return {
+            'success': False,
+            'message': '잘못된 인증 요청입니다.'
+        }
+
+    user_email = user_email.strip().lower()
+
+    # 세션에 저장된 인증 정보 가져오기
+    saved_email = request.session.get(
+        'recovery_email_target',
+        None
+    )
+
+    saved_purpose = request.session.get(
+        'recovery_purpose',
+        None
+    )
+
+    # 인증 대상 확인
+    if saved_email != user_email or saved_purpose != purpose:
+        return {
+            'success': False,
+            'message': '인증 정보를 확인해주세요.'
+        }
+
+    # 서버에 저장된 인증번호 가져오기
+    saved = recovery_email_codes.get(user_email)
+
+    if saved is None:
+        return {
+            'success': False,
+            'message': '인증번호를 다시 발급해주세요.'
+        }
+
+    # 인증번호 유효시간 확인
+    elapsed = (
+        datetime.now() - saved['created_at']
+    ).total_seconds()
+
+    if elapsed >= 300:
+        recovery_email_codes.pop(user_email, None)
+
+        return {
+            'success': False,
+            'message': '인증번호가 만료되었습니다.'
+        }
+
+    # 인증 실패 횟수 확인
+    if saved['attempts'] >= 5:
+        recovery_email_codes.pop(user_email, None)
+
+        return {
+            'success': False,
+            'message': '인증번호를 다시 발급해주세요.'
+        }
+
+    # 인증번호 비교
+    if saved['code'] != verification_code:
+        saved['attempts'] += 1
+
+        return {
+            'success': False,
+            'message': '인증번호가 올바르지 않습니다.'
+        }
+
+    # 이메일 인증 성공
+    request.session['recovery_verified_method'] = 'email'
+    request.session['recovery_verified_target'] = user_email
+
+    # 사용한 인증번호 제거
+    recovery_email_codes.pop(user_email, None)
+
+    return {
+        'success': True,
+        'message': '이메일 인증이 완료되었습니다.'
+    }
+
+# 인증 완료 후 아이디 찾기
+@router.post('/auth/find-id')
+def find_id(
+    request: Request,
+    session: Session = Depends(get_session)
+):
+    # 인증 정보 가져오기
+    purpose = request.session.get('recovery_purpose')
+    method = request.session.get('recovery_verified_method')
+    target = request.session.get('recovery_verified_target')
+
+    # 본인 인증 여부 확인
+    if purpose != 'find_id' or not target:
+        return {
+            'success': False,
+            'message': '본인 인증을 완료해주세요.'
+        }
+
+    # 휴대폰 번호로 아이디 조회
+    if method == 'phone':
+        sql = text('''
+            SELECT user_id
+            FROM users
+            WHERE REPLACE(user_phone, '-', '') = :target
+        ''')
+
+    # 이메일로 아이디 조회
+    elif method == 'email':
+        sql = text('''
+            SELECT user_id
+            FROM users
+            WHERE LOWER(user_email) = :target
+        ''')
+
+    else:
+        return {
+            'success': False,
+            'message': '본인 인증을 완료해주세요.'
+        }
+
+    # SQL 실행
+    result = session.exec(
+        sql,
+        params={
+            'target': target
+        }
+    ).all()
+
+    # 사용한 인증 정보 제거
+    request.session.pop('recovery_purpose', None)
+    request.session.pop('recovery_verified_method', None)
+    request.session.pop('recovery_verified_target', None)
+    request.session.pop('recovery_phone_target', None)
+    request.session.pop('recovery_phone_code', None)
+    request.session.pop('recovery_email_target', None)
+
+    # 회원 정보가 없는 경우
+    if not result:
+        return {
+            'success': False,
+            'message': '일치하는 회원 정보가 없습니다.'
+        }
+
+    # 조회된 모든 아이디 반환
+    user_ids = []
+
+    for row in result:
+        user_ids.append(row[0])
+
+    return {
+        'success': True,
+        'user_ids': user_ids
+    }
 
 # 비밀번호 재설정
 @router.get("/auth/reset-password")

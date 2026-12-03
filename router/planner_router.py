@@ -47,126 +47,157 @@ templates = Jinja2Templates(directory=str(BASE_DIR))
 # 임의의 입력값으로 모델 예측 테스트
 
 # 1. LangGraph 기본 구조 구축
-# def langgraph_test(param: State):
-#     print(param)
+@router.post('/planner/langgraph_test')
+def langgraph_test(param: State):
+    print(param)
     
-#     graph = StateGraph(State)
+    graph = StateGraph(State)
     
-#     graph.add_node("query_node", planner_query)
-#     graph.add_node("explain_node", planner_explain)
+    graph.add_node("query_node", planner_query)
+    graph.add_node("validator", planner_validation)
+    graph.add_node("explain_node", planner_explain)
     
-#     # 1-3. Edge 연결
+    # 1-3. Edge 연결
     
-#     graph.add_edge(START, "query_node")
+    graph.add_edge(START, "query_node")
 
-#     # 1-4. 조건부 Edge 구현
+    # 1-4. 조건부 Edge 구현
     
-#     graph.add_conditional_edges(
-#             "query_node",
-#             "validator",
-#             {
-#                 # OK면 explain_node로
-#                 'OK': 'explain_node',
-#                 # NO면 query_node로
-#                 'NO': 'query_node'
-#             }
-#         )
+    # query_node에서 planner_validation으로 보내고
+    # 보낼 때 condition_check = OK면 explain_node로, NO면 query_node로
+    # 다만, additional_check = True면, condition_check를 OK로 바꿔주고
+    # explain으로 보내기.
     
-#     graph.add_edge('explain_node', END)
+    graph.add_conditional_edges(
+            "query_node",
+            # node로 넘긴다면 dict 형태로
+            # "validator",
+            # node가 아니면 형식에 제약이 크진 않은 듯
+            planner_validation,
+            {
+                # OK면 explain_node로
+                'OK': 'explain_node',
+                # NO면 query_node로
+                'NO': 'query_node'
+            }
+        )
     
-#     test_graph = graph.compile()
-#     result = test_graph.invoke({
-#         "question": param.question,
-#         "condition_check": param.condition_check,
-        
-#     })
+    graph.add_edge('explain_node', END)
     
-#     # 1-5. 그래프 Compile 및 실행 테스트
+    # 1-5. 그래프 Compile 및 실행 테스트
     
-# # 1-1. Graph State 정의
-# class State(BaseModel):
-#     # 테스트용
-#     question: str
-#     condition_check: str
-#     additional_check: False
-#     # user_code: int
-#     # content_type_id: int
-#     # region_code: int
+    test_graph = graph.compile()
+    result = test_graph.invoke({
+        "question": param.question,
+        "condition_check": param.condition_check,
+        "additional_check": param.additional_check    
+    })
     
-#     # recommend_type: Optional[str] = None
-#     # recommend_type_reason: Optional[str] = None
+    return result
     
-#     # recommends: Optional[list[dict]] = []
+# 1-1. Graph State 정의
+class State(BaseModel):
+    # 테스트용
+    question: str
+    condition_check: Optional[str] = None
+    additional_check: Optional[bool] = False
+    # user_code: int
+    # content_type_id: int
+    # region_code: int
     
-#     # explain: Optional[str] = "LLM 응답 없음"
-#     result: str = "LLM 응답 없음"
+    # recommend_type: Optional[str] = None
+    # recommend_type_reason: Optional[str] = None
+    
+    # recommends: Optional[list[dict]] = []
+    
+    # explain: Optional[str] = "LLM 응답 없음"
+    result: str = "LLM 응답 없음"
+    
+class QueryResult(BaseModel):
+    condition_check : Literal['OK', 'NO']
+    additional_check : Literal[True, False]
 
-# # 1-2. Node 함수 작성
+# 1-2. Node 함수 작성
 
-# def planner_query(state: State):
-#     print('planner_query 실행 성공')
-#     prompt = ChatPromptTemplate.from_messages(
-#         [
-#             (
-#                 "system",
-#                 """
-#                 LangGraph를 테스트하는 중이야.
-#                 질문 중에 **다음 단계로**라는 텍스트가 존재한다면
-#                 state의 condition_check에 'OK'를, 그렇지 않다면 'NO'를 넣어줘.
-#                 또, state의 additional_check가 False인 경우는 조건 노드를
-#                 거치지 않은 상태, True인 경우는 조건 노드를 거친 상태이므로
-#                 **다음 단계로**라는 텍스트가 존재하지 않는 경우에도
-#                 True인 경우엔 마찬가지로 state의 condition_check에 'OK'를 넣어주면 돼.
-#                 """
-#             ),
-#             ("human", "***사용자 질문 : {question}")
-#         ]
-#     )
+def planner_query(state: State):
+    print('planner_query 실행 성공')
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            (
+                "system",
+                """
+                LangGraph를 테스트하는 중이야.
+                질문 중에 **다음 단계로**라는 텍스트가 존재한다면
+                state의 condition_check에 'OK'를, 그렇지 않다면 'NO'를 넣어줘.
+                또, state의 additional_check가 False인 경우는 조건 노드를
+                거치지 않은 상태, True인 경우는 조건 노드를 거친 상태이므로
+                **다음 단계로**라는 텍스트가 존재하지 않는 경우에도
+                True인 경우엔 마찬가지로 state의 condition_check에 'OK'를 넣어주면 돼.
+                """
+            ),
+            ("human", "***사용자 질문 : {question}")
+        ]
+    )
     
-#     model = ChatOpenAI(
-#         model="gpt-5.5",
-#         temperature=0,
-#     )
+    model = ChatOpenAI(
+        model="gpt-5.5",
+        temperature=0,
+    )
     
-#     chain = prompt | model
+    chain = prompt | model.with_structured_output(QueryResult)
     
-#     result = chain.invoke({"question": state.question})
+    result = chain.invoke({"question": state.question})
     
-#     return {
-#         "condition_check": result.condition_check
-#     }
+    print(result)
+    
+    return {
+        "condition_check": result.condition_check
+    }
 
-# def planner_validation(state: State):
-#     condition_check = state.condition_check
-#     return condition_check
+def planner_validation(state: State):
+    print('planner_validation 실행 성공')
+    condition_check = state.condition_check
+    additional_check = state.additional_check
+    print('condition_check:', condition_check)
+    # print('additional_check:', additional_check)
+    if condition_check == "NO":
+        additional_check = True
+    # 2번째 실행 때 타게 하려면 어떻게 해야될까? additional_check의 값을 바꾸는 걸 후순위로 배치
+    if (condition_check == "NO") and (additional_check == True):
+        condition_check = 'OK'
 
-# def planner_explain(state: State):
-#     prompt = ChatPromptTemplate.from_messages(
-#         [
-#             (
-#                 "system",
-#                 """
-#                 LangGraph를 테스트하는 중이야.
-#                 결과값을 출력하는 단계의 테스트이기 때문에
-#                 result에 임의의 값을 넣어주면 돼.
-#                 """
-#             ),
-#             ("human", "***사용자 질문 : {question}")
-#         ]
-#     )
+    return condition_check
+
+def planner_explain(state: State):
+    print('planner_explain 실행 성공')
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            (
+                "system",
+                """
+                LangGraph를 테스트하는 중이야.
+                결과값을 출력하는 단계의 테스트이기 때문에
+                result에 임의의 값을 넣어주면 돼.
+                """
+            ),
+            ("human", "***사용자 질문 : {question}")
+        ]
+    )
     
-#     model = ChatOpenAI(
-#         model="gpt-5.5",
-#         temperature=0,
-#     )
+    model = ChatOpenAI(
+        model="gpt-5.5",
+        temperature=0,
+    )
     
-#     chain = prompt | model
+    chain = prompt | model
     
-#     result = chain.invoke({"question": state.question})
+    result = chain.invoke({"question": state.question})
     
-#     return {
-#         "result": result
-#     }
+    print(result)
+    
+    return {
+        "result": result.content
+    }
 
 # 2. Query Agent 연결
 # 3. (보류)ML Agent 연결
@@ -723,3 +754,4 @@ def planner_edit_result_seoul(request: Request):
     return templates.TemplateResponse(
         request=request, name="pages/planner/edit_result_seoul.html"
     )
+

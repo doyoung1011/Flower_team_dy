@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<!-- saved from url=(0035)http://127.0.0.1:8000/board/reviews -->
+<html lang="ko"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>여행 후기 | FLOWER</title>
+    <link rel="icon" type="image/png" href="./여행 후기 _ FLOWER_files/flower-icon.png">
+    <link rel="stylesheet" href="./여행 후기 _ FLOWER_files/variables.css">
+    <link rel="stylesheet" href="./여행 후기 _ FLOWER_files/common.css">
+    <link rel="stylesheet" href="./여행 후기 _ FLOWER_files/layout.css">
+    <link rel="stylesheet" href="./여행 후기 _ FLOWER_files/components.css">
+    <link rel="stylesheet" href="./여행 후기 _ FLOWER_files/main.css">
+    <link rel="stylesheet" href="./여행 후기 _ FLOWER_files/responsive.css">
+    <link rel="stylesheet" href="./여행 후기 _ FLOWER_files/refinements.css">
+    <link rel="stylesheet" href="./여행 후기 _ FLOWER_files/service.css">
+    <link rel="stylesheet" href="./여행 후기 _ FLOWER_files/review-fixes.css">
+    
+<link rel="stylesheet" href="./여행 후기 _ FLOWER_files/pages.css">
+
+    <script src="./여행 후기 _ FLOWER_files/common.js.다운로드" defer=""></script>
+    
+<script src="./여행 후기 _ FLOWER_files/list.js.다운로드" defer=""></script>
+
+</head>
+
+<body id="page-top">
+    <a class="skip-link" href="http://127.0.0.1:8000/board/reviews#main">본문 바로가기</a>
+    <header class="site-header ">
+    <div class="container header-inner"><button type="button" class="menu-toggle" aria-label="메뉴 열기 (정적 예시)" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg></button><a class="brand" href="http://127.0.0.1:8000/" aria-label="FLOWER 메인페이지"><img src="./여행 후기 _ FLOWER_files/flower-icon.png" alt="" width="52" height="52"><span class="brand-word">FLOWER</span></a>
+        <nav class="main-nav" aria-label="주 내비게이션"><a href="http://127.0.0.1:8000/travel/list">여행지</a><a href="http://127.0.0.1:8000/board/free">커뮤니티</a><a href="http://127.0.0.1:8000/planner">AI 여행플래너</a><a href="http://127.0.0.1:8000/support">고객센터</a></nav>
+        <div class="header-actions"><span class="member-label">여행하는 봄 님</span><a class="my-plans-header" href="http://127.0.0.1:8000/mypage/plans">내 여행계획</a><a class="" href="http://127.0.0.1:8000/mypage">마이페이지</a><button type="button" class="button " data-action="logout">로그아웃</button></div>
+    </div>
+</header>
+    <main id="main">
+        
+<!-- 여행 후기 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<div class="container service-page">
+<p class="breadcrumb">
+<a class="" href="http://127.0.0.1:8000/">홈</a> <span>/</span> 여행 후기</p>
+<div class="page-title">
+<div>
+<h1>여행 후기</h1>
+<p>실제로 다녀온 여행의 이야기를 만나보세요.</p>
+</div>
+<a class="button button--primary" href="http://127.0.0.1:8000/mypage/plans">완료한 여행에서 후기 작성</a>
+</div>
+<nav class="page-tabs" aria-label="화면 분류">
+<a class="" href="http://127.0.0.1:8000/travel/list">여행지</a>
+<a class="is-active" href="http://127.0.0.1:8000/board/reviews">여행 후기</a>
+<a class="" href="http://127.0.0.1:8000/board/plans">여행계획 공유</a>
+</nav>
+<div class="filter-bar board-search-bar">
+<div class="field">
+<label for="review-search">제목·여행지</label>
+<input class="input" id="review-search" name="review_search" type="search" placeholder="검색어를 입력해 주세요">
+</div>
+<div class="field">
+<label for="review-sort">정렬</label>
+<select class="select" id="review-sort" name="review_sort">
+<option>최신순</option>
+<option>오래된 순</option>
+<option>추천순</option>
+<option>조회순</option>
+</select>
+</div>
+<button type="button" class="button button--primary" data-action="search">검색</button>
+<button type="button" class="button " data-action="reset-filter">검색 조건 초기화</button>
+</div>
+<div class="table-scroll">
+<table>
+<caption class="visually-hidden">제목 · 작성자 · 작성일 · 추천 · 비추천 · 조회수 목록 예시</caption>
+<thead>
+<tr>
+<th scope="col">제목</th>
+<th scope="col">작성자</th>
+<th scope="col">작성일</th>
+<th scope="col">추천</th>
+<th scope="col">비추천</th>
+<th scope="col">조회수</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a class="table-link" href="http://127.0.0.1:8000/board/reviews/detail">강릉에서 보낸 여유로운 2박 3일</a>
+</td>
+<td>여행하는 봄</td>
+<td>2026.11.18</td>
+<td>24</td>
+<td>0</td>
+<td>328</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="http://127.0.0.1:8000/board/reviews/posts/2">숲에서 찾은, 나만의 제주</a>
+</td>
+<td>초록산책</td>
+<td>2026.11.17</td>
+<td>22</td>
+<td>0</td>
+<td>305</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="http://127.0.0.1:8000/board/reviews/posts/3">호수 곁에서 보내는 느린 하루</a>
+</td>
+<td>느린걸음</td>
+<td>2026.11.16</td>
+<td>20</td>
+<td>0</td>
+<td>282</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="http://127.0.0.1:8000/board/reviews/posts/4">북촌 골목에서 발견한 풍경</a>
+</td>
+<td>도시여행자</td>
+<td>2026.11.15</td>
+<td>18</td>
+<td>0</td>
+<td>259</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="http://127.0.0.1:8000/board/reviews/posts/5">설악산에서 맞이한 아침</a>
+</td>
+<td>산들바람</td>
+<td>2026.11.14</td>
+<td>16</td>
+<td>0</td>
+<td>236</td>
+</tr>
+<tr>
+<td>
+<a class="table-link" href="http://127.0.0.1:8000/board/reviews/posts/6">바다를 따라 걸었던 주말</a>
+</td>
+<td>바다산책</td>
+<td>2026.11.13</td>
+<td>14</td>
+<td>0</td>
+<td>213</td>
+</tr>
+</tbody>
+</table>
+</div>
+<nav class="pagination" aria-label="목록 페이지">
+<button type="button">이전</button>
+<button type="button" aria-current="page">1</button>
+<button type="button">2</button>
+<button type="button">3</button>
+<button type="button">다음</button>
+</nav>
+</div>
+<!-- 여행 후기 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+
+    </main>
+
+    <footer class="site-footer"><div class="container"><div class="footer-top"><div class="footer-brand"><a class="brand" href="http://127.0.0.1:8000/" aria-label="FLOWER 메인페이지"><img src="./여행 후기 _ FLOWER_files/flower-icon.png" alt="" width="52" height="52"><span class="brand-word">FLOWER</span></a><p>취향을 따라, 새로운 여행을 만나다.</p></div><nav class="footer-links" aria-label="서비스 안내"><a href="http://127.0.0.1:8000/preview/terms">이용약관</a><a href="http://127.0.0.1:8000/preview/terms#privacy">개인정보 처리 안내</a><a href="http://127.0.0.1:8000/preview/info#team">팀 소개</a><a href="http://127.0.0.1:8000/preview/info#service">서비스 안내</a><a class="" href="http://127.0.0.1:8000/support">고객센터</a></nav></div><div class="footer-data-source"><span class="footer-source-label">AI 학습용 데이터 출처</span><p>AI 허브 · 국내 여행로그 데이터</p></div><div class="footer-bottom"><p>© 2026 FLOWER TEAM. All rights reserved.</p><div class="project-links"><a class="credits-link" href="http://127.0.0.1:8000/preview/credits">사진 출처</a><button type="button">GitHub ↗</button><a href="http://127.0.0.1:8000/preview/info#projects">1차 프로젝트 ↗</a><a href="http://127.0.0.1:8000/preview/info#projects">2차 프로젝트 ↗</a></div></div></div></footer>
+    <nav class="page-scroll" aria-label="페이지 위아래 이동"><a href="http://127.0.0.1:8000/board/reviews#page-top" aria-label="페이지 맨 위로 이동" title="맨 위로"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 19V5m-6 6 6-6 6 6"></path>
+        </svg></a><a href="http://127.0.0.1:8000/board/reviews#page-bottom" aria-label="페이지 맨 아래로 이동" title="맨 아래로"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14m-6-6 6 6 6-6"></path>
+        </svg></a></nav>
+<div id="page-bottom" aria-hidden="true"></div>
+
+
+</body></html>

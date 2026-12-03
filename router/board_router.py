@@ -61,6 +61,7 @@ def board_free_list(
             :keyword = ''
             OR board_title LIKE :search_keyword
         )
+        AND board_private=0
         ORDER BY board_created_at desc
         LIMIT :page_start, :page_size
         '''
@@ -87,6 +88,7 @@ def board_free_list(
             :keyword = ''
             OR board_title LIKE :search_keyword
         )
+        AND board_private=0
     ''')
 
     board_fere_count = session.exec(
@@ -115,6 +117,8 @@ def board_free_list(
 # 대댓글은 추후에 하고 상세 게시글 조회까지만 할 수있도록 코딩진행
 # 여기에다가 파일까지 있나 없나 보여주기
 # 2026-12-01 날씨 맑음...
+# $$$$$$$$$ 게시글 상세 보여주는 곳
+# 
 @router.get("/board/free/detail/{board_code}")
 def board_free_detail(
     request: Request,
@@ -193,7 +197,7 @@ def board_free_detail(
         ).mappings().first()
     
     if result:
-        print('북마크 이력존재')
+        print('bookmark있구만')
     else:
         print('북마크 이력 미존재') 
     
@@ -302,24 +306,31 @@ def board_free_write(
     user_code=request.session.get('user_code')
     print("정상 작동인건지?")
     
-    # 자유 게시판 임시 저장 글이 있는 지 확인
+    # 만약에 임시 저장 글을 클릭했다면?
+    
+    # if board_draft_code:
+    #     pass
+         
+    
+    # 자유 게시판 임시 저장 글이 있는 지 확인하고 최대 5개를 보여줌
     draft_chk=text(
         '''
         select
              board_draft_code,
              board_draft_title,
              board_draft_content,
-             board_draft_private
+             board_draft_private,
+             board_draft_created_at
         from board_drafts
         WHERE 
                 user_code = :user_code
                 AND board_type = 'FREE'
-        order by board_draft_created_at 
+        order by board_draft_created_at desc
              
         LIMIT 5
         '''
         )
-    result=session.exec(
+    draft_list=session.exec(
         draft_chk,
         params={
            'user_code':user_code,
@@ -331,15 +342,40 @@ def board_free_write(
             name="pages/board/free/write.html",
             context={
                'user_id': request.session.get('user_id'),
-               'result':result
+               'draft_list':draft_list
                
             }
                     )
        
     
 # ==========================================
-# 댓글 및 대댓글 등록
+# 임시저장등록(항목이 있을 떄 )
 # ==========================================
+@router.post('/free/draft/get')
+async def board_free_draft_get(
+    request:Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+    # print('data : ', data)
+    draft_code = data.get('board_draft_code', '')
+    
+    sql = text('''
+        select * 
+        from board_drafts
+        where board_draft_code = :draft_code           
+    ''')
+    
+    result = session.exec(
+        sql, 
+        params={
+        'draft_code' : draft_code
+    }).mappings().fetchone()
+    
+    return {
+        'result' : result
+    }
+    
 
 @router.post('/free/{board_code}')
 def board_free_add(
@@ -412,7 +448,8 @@ def board_free_add(
       
     
 # ==========================================
-# 게시글 등록하기(첨부 파일은 나중에
+# 게시글 등록하기(첨부 파일은 나중에-> 첨부 파일이 들어왔으므로
+# 임시 저장 때는 첨부파일 가져오는 거 X로 하자.
 # 임시 저장기능 시작해보기
 # 2026-11-30 월요일 날씨 맑음
 # 2026-12-30 화요일 날씨 맑음
@@ -474,8 +511,10 @@ def board_free(
         )
     ''')
 
-    session.execute(
+    session.exec(
+        
         sql_insert,
+        params=
         {
             'board_code': board_code,
             'user_code': user_code,
@@ -493,6 +532,145 @@ def board_free(
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
     # 첨부파일 반복 처리
+    for file in board_file:
+
+        if file.filename:
+
+            # 원본 파일명 추출
+            FILENAME_ORIG = Path(file.filename).name
+
+            # 중복 방지 UUID
+            FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
+
+            # 실제 저장 경로
+            TARGET_PATH = UPLOAD_DIR / FILENAME_SAFE
+
+            # 서버에 파일 저장
+            with TARGET_PATH.open('wb') as buffer:
+                shutil.copyfileobj(file.file, buffer)
+
+            # DB에 저장할 파일 경로
+            board_image = f'/assets/uploads/{FILENAME_SAFE}'
+
+            # 첨부파일 테이블 INSERT
+            sql_file = text('''
+                INSERT INTO board_files
+                (
+                    board_file,
+                    board_code
+                )
+                VALUES
+                (
+                    :board_file,
+                    :board_code
+                )
+            ''')
+
+            session.exec(
+                sql_file,
+                params=
+                {
+                    'board_file': board_image,
+                    'board_code': board_code
+                }
+            )
+
+    # 모든 작업 완료 후 커밋
+    session.commit()
+
+    return HTMLResponse(
+                content=f'''
+                 <script>
+                        alert('게시글 등록이 완료되었습니다.');
+                    location.href='/board/free'    
+                    </script>
+                    '''           
+    )
+
+    
+
+
+# ==========================================
+# 게시글 임시 저장
+# ==========================================
+
+@router.post('/board/free/write/draft')
+async def board_free_write_draft(
+    request: Request,
+    session: Session = Depends(get_session)
+):  
+    print('@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@')
+    print('나 드래프트 들어옴')
+    print('@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@')
+    
+    
+    data = await request.form()
+    print(data)
+
+    # 게시글 코드 생성
+    sql_no = text('''
+        SELECT MAX(board_code)
+        FROM board_posts
+    ''')
+
+    result = session.execute(sql_no).scalar()
+
+    # 방어 코드
+    if result is None:
+        board_code = 1
+    else:
+        board_code = result + 1
+
+    user_code = request.session.get('user_code')
+
+    # 게시글 먼저 등록
+    sql_insert = text('''
+        INSERT INTO board_posts
+        (
+            board_code,
+            user_code,
+            board_title,
+            board_type,
+            board_content,
+            board_created_at,
+            board_private
+        )
+        VALUES
+        (
+            :board_code,
+            :user_code,
+            :board_title,
+            :board_type,
+            :board_content,
+            NOW(),
+            :board_private
+        )
+    ''')
+
+    session.exec(
+        
+        sql_insert,
+        params=
+        {
+            'board_code': board_code,
+            'user_code': user_code,
+            'board_type': 'FREE',
+            'board_title': data.get('board_title'),
+            'board_content': data.get('board_content'),
+            'board_private': data.get('board_private'),
+        }
+    )
+
+    # 이미지 저장 경로 설정
+    BASE_DIR = Path(__file__).resolve().parent.parent
+
+    UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+    # board_file: list[UploadFile] = File(default=[]),
+
+    # 첨부파일 반복 처리
+    board_file: list[UploadFile] = data.getlist('board_file')
     for file in board_file:
 
         if file.filename:
@@ -536,20 +714,26 @@ def board_free(
                 }
             )
 
+    sql = text('''
+        delete from board_drafts
+        where board_draft_code = :board_draft_code           
+    ''')
+    
+    session.execute(sql, {
+        'board_draft_code' : data.get('board_draft_code')
+    })
+    
     # 모든 작업 완료 후 커밋
     session.commit()
 
-    return RedirectResponse(
-        url='/board/free',
-        status_code=303
+    return HTMLResponse(
+                content=f'''
+                 <script>
+                        alert('임시저장 게시글 등록이 완료되었습니다.');
+                    location.href='/board/free'    
+                    </script>
+                    '''           
     )
-
-    
-
-
-# ==========================================
-# 게시글 임시 저장
-# ==========================================
 
 @router.post('/draft')
 async def board_draft(
@@ -678,12 +862,11 @@ def board_cut(
         cut_result = session.exec(
             bookmark_cut,
             params={
-                'user_code': user_code,
                 'board_code': board_code
             }
         )
-
-        print("삭제된 북마크 개수:", cut_result.rowcount)
+        #  디버깅용 프린트문 
+        # print("삭제된 북마크 개수:", cut_result.rowcount)
 
         # 3. 추천 / 비추천 이력 삭제
         reaction_cut = text('''
@@ -706,12 +889,13 @@ def board_cut(
             '''
             
         )
-        session.exec(
+        img_cut_result=session.exec(
             img_cut,
             params={
                 'board_code':board_code
             }
         )
+        print("삭제된 이미지 개수:", img_cut_result.rowcount)
 
         # 게시글 삭제
         sql_cut = text('''
@@ -727,6 +911,7 @@ def board_cut(
                 'user_code': user_code
             }
         )
+        print('삭제된 게시 글 수는 몇개일 까요오오옷', result.rowcount)
 
         if result.rowcount == 0:
             session.rollback()
@@ -744,63 +929,54 @@ def board_cut(
     except Exception as e:
         session.rollback()
         print('게시글 삭제 오류:', e)
+        
+    return HTMLResponse(
+                content=f'''
+                <script>
+                    alert('게시글 삭제가 완료되었습니다.');
+                location.href='/board/free'    
+                </script>
+                '''     
+            )
 
-    return RedirectResponse(
-        url='/board/free',
-        status_code=303
-    )
+    
 
 
 
 
 # 죄다 임시저장이 있으므로 임시저장하는 곳도 생각해서 코딩하기
 # ==========================================
-# 해당 게시글에 대한 수정하기
+# 해당 게시글에 대한 수정하기(수정 때 첨부파일 넣기)
 # ==========================================
-# @router.get("/board/free/edit/{board_code}")
+# @router.get("/board/free/edit/{board_code}"
+# 
+# 게시글 수정에서 임시저정한거 보여주는 곳입니다.
+# 
+# )
 @router.get("/board/free/edit")
 def board_free_edit(
     request: Request,
     board_code:int,
     session: Session = Depends(get_session)
+    
     ):
     
-    
     print(board_code)
-    
     print('접속했니?')
-    
-    
+     
     user_code=request.session.get('user_code')
     
-    # sql=text(
-    #     '''
-    #     select
-    #         board_code
-    #         board_title,
-    #         board_content,
-    #         board_private,
-    #         board_updated_at,
-    #         board_file
-    #     from board_posts
-    #     join board_files using(board_code)    
-        
-    #     where (board_code=:board_code)
-             
-        
-        
-      
-    #     '''
-    #     )
-    
+
     sql = text('''
         select * from board_posts    
         where board_code = :board_code       
     ''')
     
-    result = session.execute(sql,{
+    result = session.exec(sql,params={
         'board_code' : board_code
-    }).mappings().fetchone()    
+    }).mappings().fetchone()
+    
+       
     
     #만약에 아니면 튕겨내기
     if user_code != result['user_code']:
@@ -808,38 +984,34 @@ def board_free_edit(
         return RedirectResponse(
             url='/board/free'
         )
-    
+        
     return templates.TemplateResponse(
-        request=request, 
+        request=request,
         name="pages/board/free/edit.html",
         context={
-            'result':result
-        })
+            'result': result
+        }
+    )
+    
+        
 
+
+
+# 내가 쓴 글에 대해서 수정하기(여기에 파일 첨부라기 보다는
+# 그러면 경로를 하나 다시 지정해주면 되지 않을까 라는 생각으로 다가 ㄱㄱ
 # 
-# @router.post("/board/free/edit/done")
-# async def board_free_edit(
-    
-#     request: Request
-# ):
-    
-#     data = await request.json()
-#     print(data)
-    
-#     return {
-#         'result' : 'success'
-#     }
-
-
-# 내가 쓴 글에 대해서 수정하기
+# 
+# 
+# 파일 수정하기
+# 추가)
 @router.post("/board/free/edit")
 def board_free_ADD(
     request: Request,
     board_code:int= Form(),
     board_title:str = Form(),
     board_content:str = Form(),
+    # board_file: list[UploadFile] = File(default=[]),
     board_private:int=Form(),
-    # board_file_code: list[UploadFile] = File(default=[]),
     session: Session = Depends(get_session)
 
     ):
@@ -859,56 +1031,125 @@ def board_free_ADD(
         }
         
     # 수정할 게시글 조회하기
-    # 
-    
-    sql_chk=text(
-        '''
-        select 
-            board_code,
-            board_content,
-            board_title
-        from 
-            board_posts
-        where 
-            board_code=:board_code    
-         
-        '''
-        )
-    board=session.exec(
-        sql_chk,
+    try:
+        sql_chk=text(
+            '''
+            select 
+                board_code,
+                board_content,
+                board_title
+            from 
+                board_posts
+            where 
+                board_code=:board_code
+                
+            
+            '''
+            )
+        board=session.exec(
+            sql_chk,
+            params={
+                'board_code':board_code          
+            }
+        ).mappings().fetchone()
+        
+        # 게시글 수정하는 sql
+        
+        sql_update=text('''
+                        
+        update board_posts
+        set 
+            board_content=:board_content,
+            board_title=:board_title,
+            board_private=:board_private
+            where board_code=:board_code
+            AND user_code=:user_code
+                                
+        ''')
+        
+        session.exec(
+        sql_update,
         params={
-            'board_code':board_code
+        'board_content':board_content,
+        'board_title':board_title,
+        'board_private': board_private,
+        'board_code':board_code,
+        'user_code':user_code,
             
+        }  
+        )
+        
+        # 여기에다가 파일 수정 함수 추가
+        
+        '''
+        if문 같은 걸로 파일 첨부 이력이 있는 지
+        없는 지만 생각해서 체크하면 될 거같은데
+        그 경로에 있는지를 체크해야하나
+        오늘 날씨 맑음
+        
+        
+        
+        '''
+       
+        
+        # BASE_DIR = Path(__file__).resolve().parent.parent
+
+        # UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
+        # UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        
+        # # 첨부 파일 반복 처리 시작
+        
+        # for file in board_file:
             
-        }
-    ).mappings().fetchone()
-    
-    # 게시글 수정하기
-    
-    sql_update=text('''
-       update board_posts
-       set 
-          board_content=:board_content,
-          board_title=:board_title,
-          board_private=:board_private
-        where board_code=:board_code
-        AND user_code=:user_code
-                              
-    ''') 
-    
-    session.exec(
-      sql_update,
-      params={
-       'board_content':board_content,
-       'board_title':board_title,
-       'board_private': board_private,
-       'board_code':board_code,
-       'user_code':user_code     
-      }  
-    )
-    # 변경사항 확정
-    session.commit()
-    
+        #     file_sql=text('''
+        #             select * 
+        #             from board_files
+        #             where board_code=:board_code              
+        #         ''')
+        #     file_chk=session.exec(
+        #             file_sql,
+        #             params={
+        #                 'board_code':board_code
+        #             }
+        #         ).first()
+        #     # 원본 파일명 추출
+        #     FILENAME_ORIG = Path(file.filename).name
+
+        #     # 중복 방지 UUID
+        #     FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
+
+        #     # 실제 저장 경로
+        #     TARGET_PATH = UPLOAD_DIR / FILENAME_SAFE
+
+        #     # 서버에 파일 저장
+        #     with TARGET_PATH.open('wb') as buffer:
+        #         shutil.copyfileobj(file.file, buffer)
+
+        #     # DB에 저장할 파일 경로
+        #     edit_image = f'/assets/uploads/{FILENAME_SAFE}'
+        
+        #     # 파일이 있나 없나 밨는데 있으면
+        #     if file_chk is not None:
+        #         file_update=text('''
+        #             update board_files
+        #             set board_file=:board_file
+        #             where board_code=:board_code
+                                    
+        #         ''')
+        #         file_update_result=session.exec(
+        #             file_update,params={
+        #                 'board_code':board_code,
+        #                 'edit_image':edit_image
+        #             }
+        #         )
+                
+        # 모든 작업완료하고 데이터 베이스에 저장하기
+        session.commit()
+        
+    except Exception as e:
+        print("*"*100)
+        print("에러가 발생했습니다",e)
+        print("*"*100)
     return RedirectResponse(
         url=f'/board/free/detail/{board_code}',
         status_code=303
@@ -994,6 +1235,10 @@ def free_board_report(
             'report':report 
             })
 
+'''
+게시글 신고 처리: 최초 신고 때 board_report_status을 
+0을 넘겨줌
+'''
 
 @router.post('/board/report')
 def free_report(
@@ -1035,7 +1280,7 @@ def free_report(
             status_code=303
         )
 
-    # 신고 유형 반환
+    # 신고 유형 반환하기
     report_list = {
         '0': '광고·스팸',
         '1': '욕설·비방',
@@ -1413,7 +1658,7 @@ def board_down_count(
             </script>
             '''
         )
-# 게시물 북마크 하기
+# 자유게시판 게시물 북마크 하기
 
 @router.post('/bookmark')
 def free_board_bookmark(
@@ -1829,7 +2074,54 @@ def board_review_comment(
         url=f'/board/review/detail/{board_code}',
         status_code=303
     )   
-      
+
+# 여행 후기 작성화면 라우팅 작업하기
+
+@router.get('/board/reviews')
+def board_reviews_write(
+    request:Request,
+    board_draft_code:Optional[int]=None,
+    session: Session = Depends(get_session)
+):
+    print("여행 후기 작성화면 잘 들어왔니??")
+    
+    user_code=request.session.get('user_code')
+    
+    # 여행 후기 게시판에 임시작성 글이 있었는 지 체크함
+    
+    draft_chk=text(
+        '''
+        select
+             board_draft_code,
+             board_draft_title,
+             board_draft_content,
+             board_draft_private
+        from board_drafts
+        WHERE 
+                user_code = :user_code
+                AND board_type = 'REVIEW'
+        order by board_draft_created_at 
+             
+        LIMIT 5
+        '''
+        )
+    result=session.exec(
+        draft_chk,
+        params={
+           'user_code':user_code,
+            'board_draft_code':board_draft_code
+        }
+    ).mappings().fetchall()
+
+    return templates.TemplateResponse(request=request, 
+            name="pages/board/free/write.html",
+            context={
+               'user_id': request.session.get('user_id'),
+               'result':result
+               
+            }
+         )
+
 
 
 

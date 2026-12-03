@@ -1,183 +1,417 @@
-
-{% extends "pages/layout/layout.html" %}
-
-{% block title %}게시글 작성 | FLOWER{% endblock %}
-
-{% block css %}
+{% extends "pages/layout/layout.html" %} {% block title %}게시글 작성 | FLOWER{%
+endblock %} {% block css %}
 <link rel="stylesheet" href="/css/board/pages.css" />
-{% endblock %}
+{% endblock %} {% block content %}
 
-{% block content %}
+<style>
+    /* 임시저장 목록 */
+/* 임시저장 목록 기본 숨김 */
+.draft-list {
+    display: none;
+    margin-top: 15px;
+    padding: 20px;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    background: #fff;
+}
+
+/* 임시저장 항목 */
+.draft-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.draft-item:last-child {
+    border-bottom: none;
+}
+
+/* 작성 취소 버튼 */
+.cancel-button {
+    padding: 12px 24px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background-color: #fff;
+    color: #555;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.cancel-button:hover {
+    background-color: #f5f5f5;
+    border-color: #bbb;
+    color: #222;
+}
+
+.cancel-button:active {
+    background-color: #eee;
+}
+
+    
+</style>
 
 <div class="container service-page">
+  <p class="breadcrumb"><a href="/">홈</a> <span>/</span> 게시글 작성</p>
 
-    <p class="breadcrumb">
-        <a href="/">홈</a> <span>/</span> 게시글 작성
-    </p>
-
-    <div class="page-title">
-        <div>
-            <h1>게시글 작성</h1>
-        </div>
+  <div class="page-title">
+    <div>
+      <h1>게시글 작성</h1>
     </div>
+  </div>
 
-    <section class="content-card">
+ <!-- 임시저장 목록 보기 -->
+  
+<div class="draft-container">
 
-        <h2>새 게시글</h2>
+    <!-- 목록 펼치기 버튼 -->
 
-        <!-- 중요: multipart/form-data 추가 -->
-        <form
-            action="/board/free/write"
-            method="post"
-            enctype="multipart/form-data"
-        >
+    <button
+        type="button"
+        class="button"
+        id="draft-toggle"
+    >
+        임시저장 목록 보기
+    </button>
 
-            <!-- 제목 -->
-            <div class="field">
-                <label for="post-title">제목</label>
 
-                <input
-                    class="input"
-                    id="post-title"
-                    name="board_title"
-                    type="text"
-                    placeholder="제목을 입력해 주세요"
-                    required
-                />
+    <!-- 임시저장 게시글 목록이 있으면 보여주는 걸로 수정-->
+    
+    <div class="draft-list" id="draft-list">
+
+        <h3>임시저장 목록</h3>
+
+        {% for draft in draft_list %}
+        <div class="draft-item">
+            <button 
+            type="button" 
+            class="draft-load" 
+            data-action="draft-load"  
+            >
+            임시저장 목록 가져오기
+
+            </button>
+
+            <!-- 임시저장 게시글 코드 -->
+            <input type="hidden" value="{{ draft.board_draft_code }}" 
+            data-action="board-draft-code">
+
+
+            <!-- 게시글 제목 -->
+            <div class="draft-title">
+              제목:
+                {{ draft.board_draft_title }}
             </div>
 
-            <!-- 본문 -->
-            <div class="field">
-                <label for="post-content">본문</label>
+            <!-- 작성일 -->
+            <!-- <div class="draft-date">
+                {{ draft.board_draft_created_at.strftime('%Y-%m-%d %H:%M') }}
+            </div> -->
 
-                <textarea
-                    class="textarea"
-                    id="post-content"
-                    name="board_content"
-                    rows="5"
-                    placeholder="여행 이야기를 들려주세요."
-                    required
-                ></textarea>
+              <!-- 게시글 내용
+              여기는 테스트용입니다 
+              -->
+            <div class="draft-content">
+              본문:  {{ draft.board_draft_content }}
             </div>
 
-            <!-- 공개 여부 -->
-            <div class="field">
-                <label for="visibility">공개 여부</label>
+        </div>
+        {% else %}
+        <div class="draft-empty">
+            임시저장된 게시글이 없습니다.
+        </div>
+        {% endfor %}
 
-                <select
-                    class="select"
-                    id="visibility"
-                    name="board_private"
-                >
-                    <option value="0">공개</option>
-                    <option value="1">비공개</option>
-                </select>
-            </div>
-
-            <!-- 첨부파일 -->
-            <div class="field">
-                <label for="attachment">첨부파일</label>
-
-                <input
-                    class="input"
-                    type="file"
-                    id="attachment"
-                    name="board_file"
-                    multiple
-                />
-
-                <p class="field-help">
-                    첨부할 파일을 선택해 주세요.
-                </p>
-            </div>
-
-            <p class="message">
-                신규 게시글을 등록합니다.
-            </p>
-
-            <!-- 버튼 -->
-            <div class="form-actions action-group-balanced">
-
-                <button
-                    type="button"
-                    class="button"
-                    data-action="save-draft"
-                >
-                    작성 취소
-                </button>
-
-                <button
-                    type="submit"
-                    class="button button--primary"
-                >
-                    게시글 등록
-                </button>
-
-            </div>
-
-        </form>
-
-    </section>
+    </div>
 
 </div>
 
+
+<!-- 게시글 작성 영역 -->
+  <section class="content-card">
+    <h2>새 게시글</h2>
+
+    <!-- 중요: multipart/form-data 추가 -->
+    <form
+        id="board-write-form"
+      action="/board/free/write"
+      method="post"
+      enctype="multipart/form-data"
+    >
+        <!-- 임시저장 글인지 판단 -->
+        <!-- <input type="hidden" value="FALSE" data-action="is-draft"> -->
+        <!-- <input type="hidden" value="" data-action="is-draft-code"> -->
+        <input 
+            type="hidden"
+            name="is_draft"
+            value="FALSE"
+            data-action="is-draft"
+        >
+
+        <input
+            type="hidden"
+            name="board_draft_code"
+            value=""
+            data-action="is-draft-code"
+        >
+      <!-- 제목 -->
+      <div class="field">
+        <label for="post-title">제목</label>
+
+        <input
+          class="input"
+          id="post-title"
+          name="board_title"
+          type="text"
+          placeholder="제목을 입력해 주세요"
+          required
+        />
+      </div>
+
+      <!-- 본문 -->
+      <div class="field">
+        <label for="post-content">본문</label>
+
+        <textarea
+          class="textarea"
+          id="post-content"
+          name="board_content"
+          rows="5"
+          placeholder="여행 이야기를 들려주세요."
+          required
+        ></textarea>
+      </div>
+
+      <!-- 공개 여부 -->
+      <div class="field">
+        <label for="visibility">공개 여부</label>
+
+        <select class="select" id="visibility" name="board_private">
+          <option value="0">공개</option>
+          <option value="1">비공개</option>
+        </select>
+      </div>
+
+      <!-- 첨부파일 -->
+      <div class="field">
+        <label for="attachment">첨부파일</label>
+
+        <input
+          class="input"
+          type="file"
+          id="attachment"
+          name="board_file"
+          multiple
+        />
+
+        <p class="field-help">첨부할 파일을 선택해 주세요.</p>
+      </div>
+
+      <p class="message">신규 게시글을 등록합니다.</p>
+
+      <!-- 버튼 -->
+      <div class="form-actions action-group-balanced">
+        <button type="button" class="button" data-action="save-draft">
+          임시 저장
+        </button>
+
+        <button type="submit" class="button button--primary">
+          게시글 등록
+        </button>
+
+        <button type="button" 
+        class="cancel-button"
+        onclick="location.href='/board/free'">
+          작성 취소
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+  document.addEventListener("DOMContentLoaded", function () {
+    console.log("게시글 작성 페이지 실행");
 
-    console.log('게시글 작성 페이지 실행');
+    const postTitle = document.querySelector("#post-title");
+    const postContent = document.querySelector("#post-content");
+    const visibility = document.querySelector("#visibility");
 
-    const postTitle = document.querySelector('#post-title');
-    const postContent = document.querySelector('#post-content');
-    const visibility = document.querySelector('#visibility');
+    const saveDraft = document.querySelector('[data-action="save-draft"]');
 
-    const saveDraft = document.querySelector(
-        '[data-action="save-draft"]'
-    );
+    const draftLoad=document.querySelectorAll('[data-action="draft-load"]')
+    // 임시저장 목록 펼치기
+   
+    const draftToggle=document.querySelector('#draft-toggle') 
+    
+    const draftCode = document.querySelector('[data-action="board-draft-code"]')
 
-    saveDraft.addEventListener('click', async function () {
+    // 임시 저장 목록 불러오기
+    const draftItems = document.querySelectorAll('.draft-item')
 
-        console.log('임시저장 실행');
+    const isDraft = document.querySelector('[data-action="is-draft"]')
 
-        const data = {
-            board_title: postTitle.value,
-            board_content: postContent.value,
-            board_private: visibility.value
-        };
+    let isDraftCode = document.querySelector('[data-action="is-draft-code"]')
 
-        try {
+    draftItems.forEach(function(event){
+        console.log(event)
 
-            const response = await fetch('/draft', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(data)
-            });
+        // const result = event.querySelectorAll('[data-action="board-draft-code"]')
+        // result.forEach(function(button){
+        //     button.addEventListener('click',function(){
+        //         console.log('button : ',button)
+        //     })
+        // })
 
-            const result = await response.json();
+        // result = event.querySelector('[data-action="board-draft-code"]')
+        // console.log('result : ', result.value)
 
-            if (result.result === 'success') {
-                alert('임시 저장에 성공했습니다!');
-            } else {
-                alert('임시 저장에 실패했습니다.');
+        let result = event.querySelector('[data-action="draft-load"]')
+        result.addEventListener('click', function(){
+            console.log('target : ', result)
+            let code = event.querySelector('[data-action="board-draft-code"]')
+            console.log('code : ', code)
+
+            const data = {
+                'board_draft_code' : code.value
             }
 
-            location.href = '/board/free';
+            fetch('/free/draft/get', {
+                method: 'POST',
+                headers : {
+                    'Content-type' : 'application'
+                },
+                body: JSON.stringify(data)
+            }).then(function(response){
+                return response.json()
+            }).then(function(result){
+                console.log('result : ', result['result'])
 
-        } catch (error) {
+                const boardTitle = document.querySelector('#post-title')
+                const boardContent = document.querySelector('#post-content')
 
-            console.error('임시저장 오류:', error);
-            alert('임시저장 중 오류가 발생했습니다.');
+                console.log(result['result']['board_draft_title'])
+                console.log(result['result']['board_draft_content'])
 
+                boardTitle.value = result['result']['board_draft_title']
+                boardContent.value = result['result']['board_draft_content']
+
+                const visibility = document.querySelector('#visibility')
+                visibility.value = result['result']['board_draft_private']
+                // if (result['result']['board_draft_private'] == 0) {
+                //     visibility.value = '공개'
+                // } else {
+                //     visibility.selected = '비공개'
+                // }
+
+                isDraft.value = "TRUE"
+
+                isDraftCode.value = code.value
+            })
+        })
+
+        
+    })
+
+    const boardForm = document.querySelector('#board-write-form');
+
+    boardForm.addEventListener('submit',function(event){
+
+        event.preventDefault()
+
+        console.log(isDraft.value)
+        console.log(isDraftCode.value)
+
+        if (isDraft.value == "FALSE") {
+            boardForm.action = "/board/free/write"
+        } else {
+            boardForm.action = "/board/free/write/draft"
         }
 
-    });
+        boardForm.submit();
+    })
 
-});
+    // draftLoad.forEach(function(event){
+    //     event.addEventListener('click',function(){
+    //         console.log('event : ', event)
+    //     })
+    // })
+
+    // 임시 저장 목록 가져오기를 클릭했을 떄 
+    // draft-title 제목, draft-content이거를 가져와서
+    // 밑에 입력칸에다가 값을 덮어 씌우기
+
+    // const draftTitle=document.querySelector('.draft-title')
+    // const draftContent=document.querySelector('.draft-content')
+    const draftList=document.querySelector('#draft-list')
+
+    // 임시 저장 목록에 있는 값으로 덮어쓰기
+
+    // draftLoad.forEach(function(button){
+    //     button.addEventListener('click',function(){
+    //         const draftItem=this.parentElement
+            
+    //     })
+    // })
+
+    // draftLoad.forEach(function(event){
+    //     event.addEventListener('click',function(){
+    //         console.log(event)
+    //         const code = event.querySelector('[data-action="board-draft-code"]')
+    //         console.log('Code : ', code)
+    //     })
+    // })
+
+    
+    // 임시저장 목록 가리기
+    draftToggle.addEventListener('click',function(){
+        if (draftList.style.display === "none") {
+        draftList.style.display = "block";
+        } else {
+        draftList.style.display = "none";
+     }
+
+
+    })
+
+    saveDraft.addEventListener("click", async function () {
+      console.log("임시저장 실행");
+
+      const data = {
+        board_title: postTitle.value,
+        board_content: postContent.value,
+        board_private: visibility.value,
+      };
+
+      try {
+        const response = await fetch("/draft", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(data),
+        });
+
+        const result = await response.json();
+
+        if (result.result === "success") {
+          alert("임시 저장에 성공했습니다!");
+        } else {
+          alert("임시 저장에 실패했습니다.");
+        }
+
+        location.href = "/board/free";
+      } catch (error) {
+        console.error("임시저장 오류:", error);
+        alert("임시저장 중 오류가 발생했습니다.");
+      }
+    });
+  });
 </script>
 
-{% endblock %}
-
-{% block js %}
+{% endblock %} {% block js %}
 <script src="/js/board/free/write.js" defer></script>
 {% endblock %}
