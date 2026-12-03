@@ -111,7 +111,7 @@ window.onload = () => {
                     // console.log('비어있는 필드명:',chk_name[name]);
                 }
             }
-            alert('비어있는 필수 입력값이 있습니다.');
+            // alert('비어있는 필수 입력값이 있습니다.');
         } else {
             input_flag = true; // 모두 채워짐.
         }
