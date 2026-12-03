@@ -1,26 +1,17 @@
-"""travel 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
+"""여행지 화면 반환, 여행지 목록 조회, Elasticsearch 검색 및 임베딩 관리."""
 from pathlib import Path
-from fastapi import APIRouter, Request, Depends, Query, HTTPException
+from fastapi import APIRouter, Request, Query, HTTPException
 from fastapi.templating import Jinja2Templates
-
-from typing import Any, Literal
 
 from config import DATABASE_URL, ELASTIC_ENDPOINT, ES_INDEX, OPENAI_API_KEY
 
-import traceback
-
-from sqlalchemy import URL, text
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import create_engine, Session
 
 from openai import OpenAI, OpenAIError
 
 import json
-
-# import util
-# import pandas as pd
-
-import os
 
 from elasticsearch import Elasticsearch, ApiError, TransportError
 es = Elasticsearch(ELASTIC_ENDPOINT)
@@ -992,227 +983,12 @@ def travel_test_hybrid_rrf(
 
             final_result.append(data)
 
-    # return {
-    #     'bm25' : response_bm25.body,
-    #     'knn' : response_knn.body
-    # }
-    # return {
-    #     'bm25_count': len(result_bm25),
-    #     'knn_count': len(result_knn),
-    #     'bm25': result_bm25,
-    #     'knn': result_knn
-    # }
-    # return {
-    #     'bm25_count': len(result_bm25),
-    #     'knn_count': len(result_knn),
-    #     'rrf_count': len(rrf_score),
-    #     'rrf': rrf_score,
-    #     'result' : result[:top_k]
-    # }
-
     return {
         'bm25_count': len(result_bm25),
         'knn_count': len(result_knn),
         'rrf_count': len(rrf_score),
         'result': final_result
     }
-
-# @router.get('/travel/test/hybrid/rrf/combined')
-# def travel_test_hybrid_rrf_combined(
-#     keyword: str = Query(..., min_length=1, max_length=200),
-#     region: str | None = None,
-#     content_type: int | None = None,
-#     page: int = Query(default=1, ge=1),
-#     # top_k: int = Query(default=5, ge=1, le=100),
-#     candidate_size: int = Query(default=50, ge=1, le=200),
-#     rank_constant: int = Query(default=60, ge=1, le=1000)
-# ):
-
-#     # def travel_hybrid_search(
-#     #     keyword: str,
-#     #     region: str | None = None,
-#     #     content_type: int | None = None,
-#     #     page: int = 1,
-#     #     candidate_size: int = 50,
-#     #     rank_constant: int = 60
-#     # ):
-
-#     result = travel_hybrid_search(
-#         keyword,
-#         region,
-#         content_type,
-#         page,
-#         candidate_size,
-#         rank_constant
-#     )
-
-#     # page_size = 15
-
-#     # content_types = {
-#     #     12:'관광지', 
-#     #     14:'문화시설', 
-#     #     15:'축제공연행사', 
-#     #     28:'레포츠', 
-#     #     32:'숙박', 
-#     #     38:'쇼핑', 
-#     #     39:'음식점'
-#     # }
-
-#     # keyword = keyword.strip()
-
-#     # if keyword == "":
-#     #     raise HTTPException(
-#     #         status_code=400,
-#     #         detail="검색어를 입력해주세요."
-#     #     )
-
-#     # filters = [
-#     #     {'term' : {'place_private' : 0}}
-#     # ]
-
-#     # if region is not None :
-#     #     region = region.strip()
-
-#     #     if region == "" or region == "전체" :
-#     #         region = None
-#     #     else :
-#     #         filters.append({
-#     #             'term' : {'place_region' : region}
-#     #         })
-
-#     # if content_type is None or content_type == 0 :
-#     #     content_type = None
-#     # elif content_type is not None and content_type in content_types :
-#     #     filters.append({
-#     #         'term' : {'place_content_type_id' : content_type}
-#     #     })
-#     # else :
-#     #     raise HTTPException(
-#     #         status_code=400,
-#     #         detail="관광 유형을 정확히 입력해주세요."
-#     #     )
-
-#     # client = OpenAI(api_key=OPENAI_API_KEY)
-
-#     # result = client.embeddings.create(
-#     #     model='text-embedding-3-small',
-#     #     input=keyword,
-#     #     encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
-#     #     dimensions=768
-#     # )
-
-#     # keyword_embedding = result.data[0].embedding
-
-#     # response_bm25 = es.search(
-#     #     index=ES_INDEX,
-#     #     query={
-#     #         'bool' : {
-#     #             'must' : [
-#     #                 {'match' : {'place_title' : {'query' : keyword}}}
-#     #             ],
-#     #             'filter' : filters
-#     #         }
-#     #     },
-#     #     size=candidate_size
-#     # )
-
-#     # response_knn = es.search(
-#     #     index=ES_INDEX,
-#     #     knn={
-#     #         'field': 'embedding',
-#     #         'query_vector': keyword_embedding,
-#     #         'k': candidate_size,
-#     #         'num_candidates': max(candidate_size * 2, 100),
-#     #         'filter' : filters        
-#     #     },
-#     #     size=candidate_size
-#     # )
-
-#     # result_bm25 = []
-#     # result_knn = []
-
-#     # place_datas = {}
-
-#     # # for idx, place_codes in enumerate(response_bm25) :
-#     # #     place_code = place_codes['hits']['hits'][idx]['_source']['place_code']
-#     # for item in response_bm25['hits']['hits'] :
-#     #     code = item['_source']['place_code']
-
-#     #     place_datas[code] = item['_source']
-
-#     #     result_bm25.append(code)
-
-#     # for item in response_knn['hits']['hits'] :
-#     #     code = item['_source']['place_code']
-
-#     #     place_datas[code] = item['_source']
-
-#     #     result_knn.append(code)
-
-#     # rrf_score = {}
-
-#     # for rank, place_code in enumerate(result_bm25, start=1):
-#     #     if rrf_score.get(place_code) :
-#     #         rrf_score[place_code] += 1 / (rank_constant + rank)
-#     #     else :
-#     #         rrf_score[place_code] = 1 / (rank_constant + rank)
-
-#     # for rank, place_code in enumerate(result_knn, start=1):
-#     #     if rrf_score.get(place_code) :
-#     #         rrf_score[place_code] += 1 / (rank_constant + rank)
-#     #     else :
-#     #         rrf_score[place_code] = 1 / (rank_constant + rank)
-
-#     # result = sorted(
-#     #     rrf_score.items(),
-#     #     key=lambda x: x[1],
-#     #     reverse=True
-#     # )
-
-#     # # page = 2
-#     # # page_size = 10
-#     # total_count = len(rrf_score)
-
-#     # # 전체 페이지 수 계산
-
-#     # total_pages = total_count // page_size
-
-#     # if (total_count % page_size) != 0 :
-#     #     total_pages += 1
-
-#     # # 슬라이싱 시작 위치 계산
-#     # start_idx = page_size * (page - 1)
-
-#     # # 슬라이싱 종료 위치 계산
-#     # end_idx = start_idx + page_size
-
-#     # final_result = []
-
-#     # for rank, (place_code, score) in enumerate(result[start_idx:end_idx], start=start_idx + 1):
-#     #     if place_code in place_datas :
-
-#     #         data = place_datas[place_code].copy()
-
-#     #         data['rank'] = rank
-#     #         data['rrf_score'] = score
-
-#     #         final_result.append(data)
-
-
-#     # return {
-#     #     'keyword': keyword,
-#     #     'filters': filters,
-#     #     'bm25_count': len(result_bm25),
-#     #     'knn_count': len(result_knn),
-#     #     'rrf_count': len(rrf_score),
-#     #     'result': final_result,
-#     #     'page' : page,
-#     #     'page_size' : page_size,
-#     #     'total_count' : total_count,
-#     #     'total_pages' : total_pages
-#     # }
-
-#     return result
 
 @router.get('/travel/test/hybrid/rrf/combined')
 def travel_test_hybrid_rrf_combined(
@@ -1418,10 +1194,49 @@ def travel_hybrid_search(
         reverse=True
     )
 
-    # 10. 페이지네이션 계산
+    # 10. MariaDB 실제 공개 상태 검증
+    place_codes = []
+
+    for place_code, score in result:
+        place_codes.append(place_code)
+
+    sql_public = text('''
+        select place_code
+        from travel_places
+        where place_private = 0
+        and place_code = :place_code
+    ''')
+
+    public_codes = []
+
+    try :
+        with Session(engine) as session :
+            for place_code in place_codes :
+                public_check = session.execute(sql_public, {
+                    'place_code' : place_code
+                }).mappings().fetchone()
+
+                if public_check is not None :
+                    public_codes.append(public_check['place_code'])
+    except SQLAlchemyError as e :
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 검색 서비스에 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+        )
+
+    # MariaDB 공개 여행지만 최종 검색 후보군에 포함
+    filtered_result = []
+
+    for place_code, score in result :
+        if place_code in public_codes :
+            filtered_result.append((place_code, score))
+
+    # 11. 페이지네이션 계산
     # page = 2
     # page_size = 10
-    total_count = len(rrf_score)
+    # total_count = len(rrf_score)
+    total_count = len(filtered_result)
 
     # 전체 페이지 수 계산
 
@@ -1436,10 +1251,11 @@ def travel_hybrid_search(
     # 슬라이싱 종료 위치 계산
     end_idx = start_idx + page_size
 
-    # 11. final_result 생성
+    # 12. final_result 생성
     final_result = []
 
-    for rank, (place_code, score) in enumerate(result[start_idx:end_idx], start=start_idx + 1):
+    # for rank, (place_code, score) in enumerate(result[start_idx:end_idx], start=start_idx + 1):
+    for rank, (place_code, score) in enumerate(filtered_result[start_idx:end_idx], start=start_idx + 1):
         if place_code in place_datas :
 
             data = place_datas[place_code].copy()
@@ -1450,13 +1266,14 @@ def travel_hybrid_search(
             final_result.append(data)
 
 
-    # 12. return 딕셔너리
+    # 13. return 딕셔너리
     return {
         'keyword': keyword,
         'filters': filters,
         'bm25_count': len(result_bm25),
         'knn_count': len(result_knn),
         'rrf_count': len(rrf_score),
+        'filtered_count' : len(filtered_result),
         'result': final_result,
         'page' : page,
         'page_size' : page_size,
@@ -1496,8 +1313,6 @@ def travel_api_list(
             }
 
     try:
-        # raise SQLAlchemyError("테스트용 오류")
-
         with Session(engine) as session :
 
             content_types = {
@@ -1623,13 +1438,6 @@ if __name__ == '__main__' :
 
     # datas = travel_embedding_datas()
 
-    # print('자료형:', type(datas))
-    # print('전체 데이터 수:', len(datas))
-    # print('첫 번째 데이터:', datas[0])
-    # print('마지막 데이터:', datas[-1])
-    # datas = travel_embedding_datas()[:300]
-    # datas = travel_embedding_datas()
-
     # total_count = len(datas)
 
     # batch_size = 100
@@ -1702,24 +1510,6 @@ if __name__ == '__main__' :
     # print('최종 성공 건수:', total_succ)
     # print('최종 실패 건수:', len(total_errors))
     # print('최종 오류 목록:', total_errors)
-    # try:
-    #     # travel_hybrid_search(keyword="가나다라마바사아자차카"*21)
-    #     # travel_hybrid_search(keyword="협재해수욕장")
-    #     travel_api_list(
-    #         keyword=None,
-    #         region=None,
-    #         content_type=None,
-    #         page=1
-    #     )
-
-
-    # except HTTPException as e:
-    #     print(e.status_code)
-    #     print(e.detail)
-
-    # result = es.count(index=ES_INDEX)
-
-    # print(result)
 
     # result = es.search(
     #     index=ES_INDEX,

@@ -37,8 +37,10 @@ document.addEventListener('DOMContentLoaded', function(){
 
         placeImage.value = ''
 
-        URL.revokeObjectURL(imageUrl)
-        imageUrl = ''
+        if(imageUrl != ''){
+            URL.revokeObjectURL(imageUrl)
+            imageUrl = ''
+        }
 
         imagePreview.removeAttribute('src')
         imageName.textContent = ''
@@ -50,6 +52,10 @@ document.addEventListener('DOMContentLoaded', function(){
     const savePlace = document.querySelector('[data-action="save-place"]')
 
     savePlace.addEventListener('click', function(){
+
+        if(!confirm('여행지를 등록하시겠습니까?')){
+            return
+        }
 
         const placeFile = placeImage.files[0]
         const placeTitle = document.querySelector('#place-title')
@@ -87,9 +93,6 @@ document.addEventListener('DOMContentLoaded', function(){
         }).then(function(response){
             return response.json().then(function(result){
                 
-                // console.log(response.status)
-                // console.log(result)
-
                 if(!response.ok) {
                     if (response.status == 422) {
                         savePlace.disabled = false
@@ -122,7 +125,7 @@ document.addEventListener('DOMContentLoaded', function(){
                     alert(result['msg'])
                 }
                 else{
-                    alert(result['msg'])
+                    throw new Error('여행지 등록 상태를 확인해주세요.')
                 }
             })
         }).catch(function(error){

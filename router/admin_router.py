@@ -1,13 +1,13 @@
-"""admin 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
+"""관리자 화면 반환, 회원·게시판·문의·FAQ·여행지 관리 및 Elasticsearch 동기화."""
 from pathlib import Path
 from fastapi import APIRouter, Request, Depends, Form, UploadFile, File, HTTPException
 from fastapi.templating import Jinja2Templates
 
 from config import DATABASE_URL, ELASTIC_ENDPOINT, OPENAI_API_KEY, ES_INDEX
-from sqlalchemy import URL, text
+from sqlalchemy import text
 from sqlmodel import create_engine, Session
 
-from datetime import date, timedelta, datetime
+from datetime import date, datetime
 from dateutil.relativedelta import relativedelta
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -19,8 +19,6 @@ from openai import OpenAI, OpenAIError
 
 from elasticsearch import Elasticsearch, ApiError, TransportError
 es = Elasticsearch(ELASTIC_ENDPOINT)
-from elasticsearch import helpers
-
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
@@ -56,7 +54,6 @@ def admin_dashboard_index(
         from users
     ''')
     users_cnt = session.execute(sql_users_cnt).mappings().fetchone()
-    # print(users)
 
     today = date.today()
     oneMonth = today - relativedelta(months=1) 
@@ -95,7 +92,6 @@ def admin_dashboard_index(
         'oneMonth': oneMonth,
         'posts_page_view' : posts_page_view
     }).mappings().fetchall()
-    print(posts)
 
     sql_places_cnt = text('''
         select count(*) as placesCnt
@@ -180,15 +176,9 @@ def admin_support_list(
     session: Session = Depends(get_session),
     ticketsPage: int = 1):
 
-    # print(request.query_params.get('query', ''))
-    # print(request.query_params.get('status', '전체'))
-    # print(request.query_params.get('sort', '최신순'))
-
     query = request.query_params.get('query', '')
     status = request.query_params.get('status', '전체')
     sort = request.query_params.get('sort', '최신순')
-
-    print(query)
 
     if ticketsPage < 1:
         ticketsPage = 1
@@ -259,8 +249,6 @@ def admin_support_detail(
     support_code: int,
     session: Session = Depends(get_session)):
 
-    # print("support_code : ", support_code)
-
     sql_support_detail = text('''
         select * from support_tickets as st
         join users as u
@@ -271,8 +259,6 @@ def admin_support_detail(
     support_detail = session.execute(sql_support_detail, {
         'support_code' : support_code
     }).mappings().fetchone()
-
-    # print(support_detail)
 
     return templates.TemplateResponse(request, "pages/admin/support/detail.html", {
         'support_detail' : support_detail
@@ -313,10 +299,6 @@ async def admin_support_answered(
         'result' : 'success'
     }
 
-# @router.get('/admin/test/answer')
-# def test_answer(request: Request):
-#     return templates.TemplateResponse(request=request, name="pages/admin/support/answered.html")
-
 @router.get("/admin/members")
 def admin_members_list(
     request: Request,
@@ -326,8 +308,6 @@ def admin_members_list(
     query = request.query_params.get('query', '')
     status = request.query_params.get('status', '전체')
     sort = request.query_params.get('sort', '오름차순')
-
-    print(query)
 
     if membersPage < 1:
         membersPage = 1
@@ -396,8 +376,6 @@ def admin_members_detail(
     user_code: int,
     session: Session = Depends(get_session)):
 
-    print('user_code : ', user_code)
-
     sql_member_detail = text('''
         select * from users
         where user_code = :user_code
@@ -407,25 +385,17 @@ def admin_members_detail(
         'user_code' : user_code
     }).mappings().fetchone()
 
-    # print(member_detail)
-    # print(member_detail['user_email'])
     if member_detail['user_email'] != '' :
         email = member_detail['user_email']
 
         email_id = email.split('@')[0]
         email_domain = email.split('@')[1]
-        # print(email_id[3:])
-        # print(len(email_id[3:]))
-        # print(email_domain)
 
         id_masking = ''
         for i in range(len(email_id[3:])) :
             id_masking += '*'
 
-        # print(id_masking)
-
         id_result = f'{email_id[:3]}{id_masking}@{email_domain}'
-        # print(id_result)
 
     if member_detail['user_phone'] != '' :
         phone = member_detail['user_phone']
@@ -829,8 +799,6 @@ def admin_boards_detail(
     board_code: int,
     session: Session = Depends(get_session)
 ):
-    print("board_code : ", board_code)
-
     sql_detail = text('''
         select * from board_posts as bp
         join board_reports as br
@@ -864,7 +832,6 @@ async def admin_board_reports_status(
     session: Session = Depends(get_session)
 ):
     data = await request.json()
-    print(data)
 
     report_code = data.get('reportCode')
 
@@ -890,7 +857,6 @@ async def admin_board_reports_status(
     session: Session = Depends(get_session)
 ):
     data = await request.json()
-    print(data)
 
     report_code = data.get('reportCode')
 
@@ -918,9 +884,6 @@ def admin_faq_list(
 
     query = request.query_params.get('query', '')
     sort = request.query_params.get('sort', '최신순')
-
-    # print(query)
-    # print(sort)
 
     if sort == '오래된 순':
         faq_sort = 'asc'
@@ -988,8 +951,6 @@ async def admin_faq_write_insert(
 
     faq_title = data.get('faqTitle', '')
     faq_answer = data.get('faqAnswer', '')
-
-    print(data)
     
     sql_write_insert = text('''
         insert into faq
@@ -1039,8 +1000,6 @@ def admin_faq_edit(
     faq_code:int,
     session: Session = Depends(get_session)
     ):
-
-    print('faq_code : ', faq_code)
 
     sql_faqs = text('''
         select * from faq
@@ -1163,8 +1122,6 @@ def admin_travel_detail(
     place_code: int,
     session: Session = Depends(get_session)
     ):
-
-    print('place_code: int : ', place_code)
 
     sql_travel_detail = text('''
         select * 
@@ -1545,13 +1502,39 @@ def es_place_update(place_code: int):
 
     return response
 
+def es_place_private_update(place_code: int, place_private: int):
+
+    if 1 <= place_code <= 101 :
+        return {
+            'result' : 'skipped',
+            'msg' : f'{place_code}번 코드는 Elasticsearch 동기화 제외 대상입니다.'
+        }
+
+    isElastic = es.exists(
+        index=ES_INDEX,
+        id=place_code
+    )
+
+    if isElastic :
+        response = es.update(
+            index=ES_INDEX,
+            id=place_code,
+            doc={
+                'place_private': place_private
+            },
+            refresh='wait_for'
+        )
+
+        return response
+    else :
+        return es_place_update(place_code)
+
+
 @router.get("/admin/travel/edit")
 def admin_travel_edit(
     request: Request,
     place_code: int,
     session: Session = Depends(get_session)):
-
-    print(place_code)
 
     sql_travel = text('''
         select * from travel_places
@@ -1693,7 +1676,7 @@ async def admin_travel_edit_done(
                 'msg' : "'.jpg', '.png', '.jpeg' 만 첨부 가능합니다."
             }
 
-        # 5MB 이상 일 경우 첨부 불가 로직 
+        # 이미지 파일 용량 검증 (1Byte ~ 5MB)
         file_size = 5 * 1024 * 1024
 
         if placeFile.size is None or placeFile.size > file_size or placeFile.size == 0 :
@@ -1788,51 +1771,89 @@ async def admin_travel_edit_private(
 ):
     data = await request.json()
 
-    place_code = data.get('placeCode', '')
+    try :
+        place_code = int(data.get('placeCode', ''))
+    except (ValueError, TypeError) :
+        return {
+            'result' : 'fail',
+            'msg' : '잘못된 여행지 코드입니다.'
+        }
 
-    sql_edit = text('''
-        select * from travel_places
-        where place_code = :place_code
-    ''')
+    try :
+        sql_edit = text('''
+            select * from travel_places
+            where place_code = :place_code
+        ''')
 
-    edit = session.execute(sql_edit, {
-        'place_code' : place_code
-    }).mappings().fetchone()
+        edit = session.execute(sql_edit, {
+            'place_code' : place_code
+        }).mappings().fetchone()
 
+        if edit == None :
+            return {
+                'result' : 'fail',
+                'msg' : '존재하지 않는 여행지입니다.'
+            }
+    except SQLAlchemyError as e :
+        session.rollback()
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 조회 중 데이터베이스 오류가 발생했습니다.'
+        )   
+    
     if edit['place_private'] == 0 :
-        sql_private_update = text('''
-            update travel_places
-            set place_private = 1
-            where place_code = :place_code
-        ''')
-
-        session.execute(sql_private_update, {
-            'place_code' : place_code
-        })
-
-        session.commit()
-
-        return {
-            'result' : 'success',
-            'msg' : '비공개로 변경이 완료되었습니다.'
-        }
+        place_private = 1
     else :
+        place_private = 0
+
+    try :
         sql_private_update = text('''
             update travel_places
-            set place_private = 0
+            set place_private = :place_private
             where place_code = :place_code
         ''')
 
         session.execute(sql_private_update, {
-            'place_code' : place_code
+            'place_code' : place_code,
+            'place_private' : place_private
         })
 
         session.commit()
+    except SQLAlchemyError as e :
+        session.rollback()
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 공개여부 수정 중 데이터베이스 오류가 발생했습니다.'
+        )           
 
-        return {
-            'result' : 'success',
-            'msg' : '공개로 변경이 완료되었습니다.'
-        }
+    try :
+        success_codes = ['updated', 'noop', 'skipped', 'created']
+
+        response = es_place_private_update(place_code, place_private)
+
+        if response is not None and response['result'] in success_codes :
+            if place_private == 1 :
+                return {
+                    'result' : 'success',
+                    'msg' : '비공개로 변경이 완료되었습니다.'
+                    }
+            else :
+                return {
+                    'result' : 'success',
+                    'msg' : '공개로 변경이 완료되었습니다.'
+                }
+
+    except (SQLAlchemyError, OpenAIError, ApiError, TransportError) as e :
+        print('[Elasticsearch] 오류가 발생했습니다 : ', type(e).__name__)
+
+    return {
+        'result' : 'partial',
+        'msg' : '공개 여부는 변경되었으나 검색 데이터 동기화에 문제가 발생했습니다.',
+        'place_code' : place_code,
+        'place_private' : place_private
+    }
 
 @router.get("/admin/llm")
 def admin_llm_list(request: Request):
@@ -1847,99 +1868,6 @@ def admin_support_pending_review(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/support/pending_review.html")
 
 if __name__ == '__main__':
-    # print('===== TEST 1 =====')
-    # print(es_place_document(45524))
-
-    # print('===== TEST 2 =====')
-    # print(es_place_document(1))
-
-    # print('===== TEST 3 =====')
-    # print(es_place_document(-1))
-
-    # print('===== TEST 4 =====')
-    # print(es_place_document(17086))
-
-    # document = es_place_document(45524)
-    # document = es_place_document(1)
-
-    # if document is not None:
-    #     content = es_place_embedding(document)
-        # print(content)
-        # print(type(content))
-
-    # es_place_index(45524)
-
-    # print('===== TEST 1 =====')
-    # document = es_place_index(45524)
-    # print('반환값 자료형 : ', type(document))
-
-    # print('===== TEST 2 =====')
-    # print(es_place_index(-1))
-
-    # print('===== TEST 1 =====')
-    # response = es_place_index(-1)
-    # print(response)
-    # print('===== ES 문서 존재 여부 확인 =====')
-
-    # for place_code in [48826, 48827]:
-    #     print(place_code, es.exists(
-    #         index=ES_INDEX,
-    #         id=place_code
-    #     ))
-
-    # print('===== ES 신규 문서 등록 테스트 =====')
-
-    # response = es_place_index(48826)
-
-    # print(response)
-    # print('반환값 자료형 : ', type(response))
-
-    # response = es.get(
-    #     index=ES_INDEX,
-    #     id=48826
-    # )
-
-    # response = es.count(
-    #     index=ES_INDEX,
-    #     query={
-    #         'bool': {
-    #             'filter': [
-    #                 # place_code 조건
-    #                 {'term' : {'place_code' : 48826}},
-    #                 # embedding 존재 조건
-    #                 # {'term' : {'place_private' : 0}}
-    #             ]
-    #         }
-    #     }
-    # )
-
-    # response = es.count(
-    #     index=ES_INDEX,
-    #     query={
-    #         'bool': {
-    #             'filter': [
-    #                 {'term': {'place_code': 48826}},
-    #                 {'exists': {'field': 'embedding'}}
-    #             ]
-    #         }
-    #     }
-    # )
-
-    # print(response)
-    # print('임베딩 존재 문서 수 : ', response['count'])
-
-    # response = es.count(
-    #     index=ES_INDEX,
-    #     query={
-    #         'exists': {
-    #             'field': 'embedding'
-    #         }
-    #     }
-    # )
-
-    # print(response)
-    # print('임베딩 존재 문서 수 : ', response['count'])
-
     # exists = es.exists(
     #     index=ES_INDEX,
     #     id=48826
