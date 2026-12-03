@@ -39,7 +39,7 @@ window.onload = () => {
             alert('여행 인원은 최소 1명이어야 합니다.');
             people.value = 1;
             companions.value = '혼자';
-        } else if (people.value == 1){
+        } else if (people.value == 1) {
             companions.value = '혼자';
         }
     })
@@ -56,16 +56,17 @@ window.onload = () => {
     analyBtn.addEventListener('click', () => {
         let input_flag = false;
         input_flag = chk_require();
-        if (input_flag) {
-            data_send();
-        }
+        data_send();
+        // if (input_flag) {
+        //     data_send();
+        // }
     })
 
-    additional_query.addEventListener('input', ()=>{
+    additional_query.addEventListener('input', () => {
         query_reanalyze.disabled = false;
     })
 
-    query_reanalyze.addEventListener('click', ()=>{
+    query_reanalyze.addEventListener('click', () => {
         additional_data();
     })
 
@@ -76,7 +77,7 @@ window.onload = () => {
             alert("유효하지 않은 일자입니다.");
             event.target.value = `${year}-${month}-${date}`;
         }
-        if (end_date.value < start_date.value){
+        if (end_date.value < start_date.value) {
             alert("도착일자가 출발일자 이전일 순 없습니다.");
             end_date.value = start_date.value;
         }
@@ -125,7 +126,8 @@ window.onload = () => {
         const include_accommodation_cost = document.querySelector('input[name="include_accommodation"]'); // 숙박비 포함 여부
         const include_transport_cost = document.querySelector('input[name="include_transport"]'); // 교통비 포함 여부
         let input_data = {};
- 
+        let query_flag = false;
+
         for (let i = 0; i < not_readOnly.length; i++) {
             input_data[not_readOnly[i].name] = not_readOnly[i].value;
         }
@@ -135,41 +137,71 @@ window.onload = () => {
         if (!include_transport_cost.checked) {
             delete input_data.include_transport;
         }
-        input_data[user_question.name] = user_question.value;
-        console.log(input_data);
-        let response = await fetch('/planner/require/analy', {
+
+        query_flag = check_query();
+        if (query_flag) {
+            input_data[user_question.name] = user_question.value;
+        }
+
+        const payload = {
+            question: input_data,
+            condition_check: 'NO',
+            additional_check: false
+        }
+
+        // console.log(input_data);
+        let response = await fetch('/planner/langgraph_test', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-                // start_area: `${start_area.value}`,
-                // end_area: `${end_area.value}`,
-                // start_date: `${start_date.value}`,
-                // end_date: `${end_date.value}`,
-                // people: `${people.value}`
-                input_data
-            })
+            // body: JSON.stringify({
+            //     // start_area: `${start_area.value}`,
+            //     // end_area: `${end_area.value}`,
+            //     // start_date: `${start_date.value}`,
+            //     // end_date: `${end_date.value}`,
+            //     // people: `${people.value}`
+            //     input_data
+            // })
+            body: JSON.stringify(payload)
 
+        }).then((res)=>{
+            if (!res.ok) throw new Error(`HTTP 오류: ${res.status}`);
+            return res.json();
         })
+        .then((data) => {
+            const parsed_data = JSON.parse(data.content);
 
-        const data = await response.json();
-        // console.log(data);
+            console.log("응답:", parsed_data);
+            console.log("응답:", parsed_data['분석결과']);
+            console.log("응답:", typeof(parsed_data['분석결과']));
+            console.log("응답:", typeof(parsed_data));
+            // console.log("응답:", data['분석결과']['목적지']);
+            // console.log("응답:", data['분석결과']['여행시작일']);
+            // console.log("응답:", data['분석결과']['여행종료일']);
+            // console.log("응답:", data['분석결과']['여행기간']);
+            // console.log("응답:", data['분석결과']['여행인원']);
+            // console.log("응답:", data['질문']);
+            set_analy_condition(parsed_data);
+            additional_question(parsed_data);
+        })
+        .catch((err) => console.error("실패:", err));
 
-        result = JSON.parse(data);
+        // const data = await response.json();
+        // // console.log(data);
 
-        console.log('result:', result);
+        // console.log('result:', result);
 
         // console.log('result["분석결과"]:', result["분석결과"]);
         // console.log('result["질문"]:', result['질문']);
 
         // return result;
 
-        set_analy_condition();
+        // set_analy_condition();
 
-        additional_question();
+        // additional_question();
 
-        async function set_analy_condition() {
+        function set_analy_condition(data) {
             const analy_end_area = document.getElementById('parsed-destination');
             const analy_duration = document.getElementById('parsed-duration');
             const analy_style = document.getElementById('parsed-style');
@@ -178,29 +210,46 @@ window.onload = () => {
             const analy_end_date = document.getElementById('parsed-date-end');
             const analy_people = document.getElementById('parsed-people');
 
-            analy_end_area.value = result['분석결과']['목적지'];
-            if (result['분석결과']['여행기간']['일'] == 1) {
+            if (data['분석결과']['목적지'] == undefined){
+                analy_end_area.value = '미정';
+            } else {
+                analy_end_area.value = data['분석결과']['목적지'];
+            }
+            
+            if (data['분석결과']['여행기간']['일'] == 1) {
                 analy_duration.value = '당일치기';
-            } else {
-                analy_duration.value = `${result['분석결과']['여행기간']['박']}박 ${result['분석결과']['여행기간']['일']}일`;
+            } 
+            else if ((data['분석결과']['여행기간']['박'] == null) || (data['분석결과']['여행기간']['일'] == null)){
+                analy_duration.value = '미정';
             }
-            if (result['분석결과']['여행취향'] == []) {
+            else {
+                analy_duration.value = `${data['분석결과']['여행기간']['박']}박 ${data['분석결과']['여행기간']['일']}일`;
+            }
+            if (data['분석결과']['여행취향'] == []) {
                 analy_style.value = '미입력';
-            } else {
-                analy_style.value = result['분석결과']['여행취향'];
+            } 
+            else if (data['분석결과']['여행취향'] == undefined){
+                analy_style.value = '미입력';
             }
-            analy_budget.value = `${result['분석결과']['예산']['금액']}${result['분석결과']['예산']['단위']}`;
-            analy_start_date.value = result['분석결과']['여행시작일'];
-            analy_end_date.value = result['분석결과']['여행종료일'];
-            analy_people.value = result['분석결과']['여행인원'];
+            else {
+                analy_style.value = data['분석결과']['여행취향'];
+            }
+            analy_budget.value = `${data['분석결과']['예산']['금액']}${data['분석결과']['예산']['단위']}`;
+            analy_start_date.value = data['분석결과']['여행시작일'];
+            analy_end_date.value = data['분석결과']['여행종료일'];
+            analy_people.value = data['분석결과']['여행인원'];
 
         }
 
-        async function additional_question() {
+        async function additional_question(data) {
             const question_div = document.querySelector('div .question-bubble');
             let question_line = '';
-            for (i in result["질문"]){
-                question_line += `<li>${result["질문"][i]}</li>`;
+
+            if (!data["질문"].length){
+                question_div.parentNode.hidden = true;
+            } else{
+            for (i in data["질문"]) {
+                question_line += `<li>${data["질문"][i]}</li>`;
             }
             question_div.innerHTML = `
                 <strong> 조건 미확인/모호한 조건 · 추가 질문</strong >
@@ -208,12 +257,20 @@ window.onload = () => {
                         ${question_line}
                     </ul>
             `;
+            }
 
+        }
+
+        function check_query() {
+            if (user_question.value.trim() != '') {
+                query_flag = true;
+                return query_flag;
+            }
         }
 
     }
 
-    async function additional_data(){
+    async function additional_data() {
         console.log('additional_question 실행 성공');
         let response = await fetch('/planner/additional_data', {
             method: 'POST',
