@@ -10,9 +10,10 @@ from config import DATABASE_URL, ELASTIC_ENDPOINT, ES_INDEX, OPENAI_API_KEY
 import traceback
 
 from sqlalchemy import URL, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import create_engine, Session
 
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 
 import json
 
@@ -21,7 +22,7 @@ import json
 
 import os
 
-from elasticsearch import Elasticsearch
+from elasticsearch import Elasticsearch, ApiError, TransportError
 es = Elasticsearch(ELASTIC_ENDPOINT)
 from elasticsearch import helpers
 
@@ -765,16 +766,24 @@ def travel_test_vector_combined(
     region: str,
     content_type: int
 ):
-    client = OpenAI(api_key=OPENAI_API_KEY)
 
-    result = client.embeddings.create(
-        model='text-embedding-3-small',
-        input=keyword,
-        encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
-        dimensions=768
-    )
+    try:
+        client = OpenAI(api_key=OPENAI_API_KEY)
 
-    keyword_embedding = result.data[0].embedding
+        result = client.embeddings.create(
+            model='text-embedding-3-small',
+            input=keyword,
+            encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+            dimensions=768
+        )
+
+        keyword_embedding = result.data[0].embedding
+    except OpenAIError as e :
+        print('오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 검색 서비스에 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+        )
 
     response = es.search(
         index=ES_INDEX,
@@ -1228,7 +1237,7 @@ def travel_test_hybrid_rrf_combined(
     return result
 
 def travel_hybrid_search(
-    keyword: str,
+    keyword: str ,
     region: str | None = None,
     content_type: int | None = None,
     page: int = 1,
@@ -1256,6 +1265,30 @@ def travel_hybrid_search(
         raise HTTPException(
             status_code=400,
             detail="검색어를 입력해주세요."
+        )
+
+    if len(keyword) > 200 :
+        raise HTTPException(
+            status_code=400,
+            detail="검색어는 200자 이하로 입력해주세요."
+        )
+
+    if page < 1 :
+        raise HTTPException(
+            status_code=400,
+            detail="페이지는 1 이상이어야 합니다."
+        )
+
+    if candidate_size < 1 or candidate_size > 200 :
+        raise HTTPException(
+            status_code=400,
+            detail="후보군 개수는 1~200 사이여야 합니다."
+        )
+
+    if rank_constant < 1 or rank_constant > 1000 :
+        raise HTTPException(
+            status_code=400,
+            detail="RRF 상수는 1~1000 사이여야 합니다."
         )
 
     filters = [
@@ -1286,43 +1319,61 @@ def travel_hybrid_search(
         )
 
     # 5. OpenAI 임베딩 생성
-    client = OpenAI(api_key=OPENAI_API_KEY)
+    try:
+        # raise OpenAIError("테스트용 오류")
 
-    result = client.embeddings.create(
-        model='text-embedding-3-small',
-        input=keyword,
-        encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
-        dimensions=768
-    )
+        client = OpenAI(api_key=OPENAI_API_KEY)
 
-    keyword_embedding = result.data[0].embedding
+        result = client.embeddings.create(
+            model='text-embedding-3-small',
+            input=keyword,
+            encoding_format='float', # 임베딩 결과를 실수 리스트 형태로 반환
+            dimensions=768
+        )
+
+        keyword_embedding = result.data[0].embedding
+    except OpenAIError as e :
+        print('[OpenAI] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 검색 서비스에 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+        )
 
     # 6. BM25 검색
-    response_bm25 = es.search(
-        index=ES_INDEX,
-        query={
-            'bool' : {
-                'must' : [
-                    {'match' : {'place_title' : {'query' : keyword}}}
-                ],
-                'filter' : filters
-            }
-        },
-        size=candidate_size
-    )
+    try:
+        # raise TransportError("테스트용 오류")
 
-    # 7. KNN 검색
-    response_knn = es.search(
-        index=ES_INDEX,
-        knn={
-            'field': 'embedding',
-            'query_vector': keyword_embedding,
-            'k': candidate_size,
-            'num_candidates': max(candidate_size * 2, 100),
-            'filter' : filters        
-        },
-        size=candidate_size
-    )
+        response_bm25 = es.search(
+            index=ES_INDEX,
+            query={
+                'bool' : {
+                    'must' : [
+                        {'match' : {'place_title' : {'query' : keyword}}}
+                    ],
+                    'filter' : filters
+                }
+            },
+            size=candidate_size
+        )
+
+        # 7. KNN 검색
+        response_knn = es.search(
+            index=ES_INDEX,
+            knn={
+                'field': 'embedding',
+                'query_vector': keyword_embedding,
+                'k': candidate_size,
+                'num_candidates': max(candidate_size * 2, 100),
+                'filter' : filters        
+            },
+            size=candidate_size
+        )
+    except (ApiError, TransportError) as e:
+        print('[Elasticsearch] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 검색 서비스에 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+        )
 
     result_bm25 = []
     result_knn = []
@@ -1436,90 +1487,104 @@ def travel_api_list(
                 page
             )
 
-            return result
+            return {
+                'result' : result['result'],
+                'page' : result['page'],
+                'page_size' : result['page_size'],
+                'total_count' : result['total_count'],
+                'total_pages' : result['total_pages']
+            }
 
-    with Session(engine) as session :
+    try:
+        # raise SQLAlchemyError("테스트용 오류")
 
-        content_types = {
-            12:'관광지', 
-            14:'문화시설', 
-            15:'축제공연행사', 
-            28:'레포츠', 
-            32:'숙박', 
-            38:'쇼핑', 
-            39:'음식점'
-        }
+        with Session(engine) as session :
 
-        place_page_view = (page * page_size) - page_size
+            content_types = {
+                12:'관광지', 
+                14:'문화시설', 
+                15:'축제공연행사', 
+                28:'레포츠', 
+                32:'숙박', 
+                38:'쇼핑', 
+                39:'음식점'
+            }
 
-        where_sql = "where place_private = 0"
+            place_page_view = (page * page_size) - page_size
 
-        params = {}
+            where_sql = "where place_private = 0"
 
-        if region is not None :
-            region = region.strip()
+            params = {}
 
-            if region == "" or region == "전체":
-                region = None
+            if region is not None :
+                region = region.strip()
+
+                if region == "" or region == "전체":
+                    region = None
+                else :
+                    where_sql += " and (place_region = :region)"
+                    params['region'] = region
+
+            if content_type is None or content_type == 0 :
+                content_type = None
+            elif content_type in content_types:
+                where_sql += " and (place_content_type_id = :content_type)"
+                params['content_type'] = content_type
             else :
-                where_sql += " and (place_region = :region)"
-                params['region'] = region
+                raise HTTPException(
+                    status_code=400,
+                    detail="관광 유형을 정확히 입력해주세요."
+                )
 
-        if content_type is None or content_type == 0 :
-            content_type = None
-        elif content_type in content_types:
-            where_sql += " and (place_content_type_id = :content_type)"
-            params['content_type'] = content_type
-        else :
-            raise HTTPException(
-                status_code=400,
-                detail="관광 유형을 정확히 입력해주세요."
-            )
+            sql_travel_places = text(f'''
+                select * 
+                from travel_places
+                {where_sql}
+                order by place_code asc
+                limit :place_page_view, :page_size
+            ''')
 
-        sql_travel_places = text(f'''
-            select * 
-            from travel_places
-            {where_sql}
-            order by place_code asc
-            limit :place_page_view, :page_size
-        ''')
+            sql_travel_pages = text(f'''
+                select count(*) as travelPage 
+                from travel_places
+                {where_sql}
+            ''')
+            
+            travel_pages = session.execute(sql_travel_pages, params).mappings().fetchone()
 
-        sql_travel_pages = text(f'''
-            select count(*) as travelPage 
-            from travel_places
-            {where_sql}
-        ''')
-        
-        travel_pages = session.execute(sql_travel_pages, params).mappings().fetchone()
+            if travel_pages is None :
+                total_count = 0
+            else :
+                total_count = travel_pages['travelPage']
 
-        if travel_pages is None :
-            total_count = 0
-        else :
-            total_count = travel_pages['travelPage']
+            # 전체 페이지 수 계산
+            total_pages = total_count // page_size
 
-        # 전체 페이지 수 계산
-        total_pages = total_count // page_size
+            if (total_count % page_size) != 0 :
+                total_pages += 1
 
-        if (total_count % page_size) != 0 :
-            total_pages += 1
+            list_params = params.copy()
 
-        list_params = params.copy()
+            list_params['place_page_view'] = place_page_view
+            list_params['page_size'] = page_size
 
-        list_params['place_page_view'] = place_page_view
-        list_params['page_size'] = page_size
+            travel_places = session.execute(sql_travel_places, list_params).mappings().fetchall()
 
-        travel_places = session.execute(sql_travel_places, list_params).mappings().fetchall()
+            result = [ dict(item) for item in travel_places ]
 
-        result = [ dict(item) for item in travel_places ]
-
-        return {
-            'result' : result,
-            'page' : page,
-            'page_size' : page_size,
-            'total_count' : total_count,
-            'total_pages' : total_pages
-        }
-
+            return {
+                'result' : result,
+                'page' : page,
+                'page_size' : page_size,
+                'total_count' : total_count,
+                'total_pages' : total_pages
+            }
+    except SQLAlchemyError as e :
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 검색 서비스에 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+        )
 
 if __name__ == '__main__' :
     # combine_datas()
@@ -1637,6 +1702,143 @@ if __name__ == '__main__' :
     # print('최종 성공 건수:', total_succ)
     # print('최종 실패 건수:', len(total_errors))
     # print('최종 오류 목록:', total_errors)
+    # try:
+    #     # travel_hybrid_search(keyword="가나다라마바사아자차카"*21)
+    #     # travel_hybrid_search(keyword="협재해수욕장")
+    #     travel_api_list(
+    #         keyword=None,
+    #         region=None,
+    #         content_type=None,
+    #         page=1
+    #     )
+
+
+    # except HTTPException as e:
+    #     print(e.status_code)
+    #     print(e.detail)
+
+    # result = es.count(index=ES_INDEX)
+
+    # print(result)
+
+    # result = es.search(
+    #     index=ES_INDEX,
+    #     size=0,
+    #     aggs={
+    #         'private_count': {
+    #             'terms': {
+    #                 'field': 'place_private'
+    #             }
+    #         }
+    #     }
+    # )
+    # result = es.get(
+    #     index=ES_INDEX,
+    #     id=45524
+    # )
+
+    # place_codes = [1, 97, 101, 45524]
+
+    # for i in place_codes :
+    #     result = es.exists(
+    #         index=ES_INDEX,
+    #         id=i
+    #     )
+
+    #     print(result)
+
+    # db_codes = []
+    # with Session(engine) as session :
+    #     sql = text('''
+    #         select place_code
+    #         from travel_places
+    #         where place_title not like '[가상]%'
+    #         and place_title != '휴먼교육센터'
+    #     ''')
+
+    #     result = session.execute(sql).mappings().fetchall()
+    #     print(len(result))
+        
+    #     for item in result :
+    #         db_codes.append(item['place_code'])
+
+    #     print('-' * 30)
+    #     print(len(db_codes))
+    #     print(db_codes[:10])
+    #     print(type(db_codes[0]))
+
+    # es_codes = []
+
+    # result = helpers.scan(
+    #     es,
+    #     index=ES_INDEX,
+    #     query={
+    #         'query' : {
+    #             'match_all' : {}
+    #         },
+    #         '_source' : False
+    #     }
+    # )
+
+    # for item in result :
+    #     es_codes.append(int(item['_id']))
+
+    # print('-' * 30)
+    # print(len(es_codes))
+    # print(es_codes[:10])
+    # print(type(es_codes[0]))
+
+    # db_set = set(db_codes)
+    # es_set = set(es_codes)
+
+    # print('-' * 30)
+    # print('db_set : ', len(db_set))
+    # print('es_set : ', len(es_set))
+    # print('PK일치여부 : ', db_set == es_set)
+
+    # missing_codes = db_set - es_set
+    # extra_codes = es_set - db_set
+    # common_codes = db_set & es_set
+    # all_codes = db_set | es_set
+
+    # print('-' * 30)
+    # print('ES 누락 데이터 개수  : ', len(missing_codes))
+    # print('ES 초과 데이터 개수 : ', len(extra_codes))
+    # print('공통 데이터 개수 : ', len(common_codes))
+    # print('전체 고유 데이터 개수 : ', len(all_codes))
+    # print('ES 누락 PK : ', set(missing_codes))
+    # print('ES 초과 PK : ', set(extra_codes))
+
+    # print('-' * 30)
+    # result = helpers.scan(
+    #     es,
+    #     index=ES_INDEX,
+    #     query={
+    #         'query' : {
+    #             'match_all' : {}
+    #         },
+    #         '_source' : ['place_code']
+    #     }
+    # )
+
+    # mismatch_codes = []
+    # checked_count = 0
+
+    # for item in result :
+    #     doc_id = item['_id']
+    #     place_code = str(item['_source']['place_code'])
+
+    #     checked_count += 1
+    #     if doc_id != place_code :
+    #         mismatch_codes.append({
+    #             '_id' : doc_id,
+    #             'place_code' : place_code
+    #         })
+
+    # print('ES 내부 식별자 검증 개수 : ', checked_count)
+    # print('ES 내부 식별자 불일치 개수 : ', len(mismatch_codes))
+    # print('ES 내부 식별자 불일치 목록 : ', mismatch_codes)
+
     pass
 
 
