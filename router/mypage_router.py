@@ -7,10 +7,11 @@ from fastapi.responses import RedirectResponse
 from config import DATABASE_URL
 from config import GMAIL_ID, GMAIL_PW, OCTOMO_API_KEY
 from email.message import EmailMessage
-from router.auth_router import crypt
+from router.auth_router import crypt, pw
 import smtplib
 import random
 import requests
+import re
 
 engine = create_engine(DATABASE_URL, echo=True)
 
@@ -60,22 +61,109 @@ def mypage_profile(
         context={'recent_posts': recent_posts}
     )
 
+# 인증 어쩌고 저쩌고
 @router.get("/mypage/verify")
 def mypage_verify(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/verify.html")
+
+    # 이전 인증 상태 초기화
+    request.session.pop('mypage_password_verified', None)
+    request.session.pop('mypage_verified', None)
+
+    # 이전 인증 정보 초기화
+    request.session.pop('mypage_phone_code', None)
+    request.session.pop('mypage_phone_target', None)
+    request.session.pop('mypage_email_code', None)
+    request.session.pop('mypage_email_target', None)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/mypage/verify.html"
+    )
+
+# 회원정보 수정 전 비밀번호 확인
+@router.post("/mypage/verify/password")
+def mypage_password_verify(
+    request: Request,
+    password: str = Form(),
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    sql = text (
+        '''
+        SELECT user_pw
+        FROM users
+        WHERE user_code = :user_code
+        '''
+    )
+
+    user = session.execute(
+        sql,
+        {'user_code': user_code}
+    ).mappings().first()
+
+    # 회원정보 확인
+    if user is None:
+        return {
+            'success': False,
+            'message': '회원정보를 찾을 수 없습니다.'
+        }
+
+    # 현재 비밀번호 확인
+    if not pw.verify(password, user['user_pw']):
+        return {
+            'success': False,
+            'message': '비밀번호가 올바르지 않습니다.'
+        }
+
+    # 비밀번호 확인 완료
+    request.session['mypage_password_verified'] = True
+
+    return {
+        'success': True,
+        'message': '비밀번호가 확인되었습니다.',
+        'redirect': '/mypage/edit'
+    }
 
 # 휴대폰 인증
 @router.post('/mypage/phone/send')
 def mypage_phone_send(
     request: Request,
-    user_phone: str = Form()
+    user_phone: str = Form(),
+    session: Session = Depends(get_session)
 ):
+    if not re.fullmatch(r'010-[0-9]{4}-[0-9]{4}', user_phone):
+        return {
+            'success': False,
+            'message': '휴대폰 번호를 확인해주세요.'
+        }
+
     phone = user_phone.replace('-', '')
 
-    if not phone.isdigit() or len(phone) != 11 or not phone.startswith('010'):
-        return {'success': False, 'message': '휴대폰 번호를 확인해주세요.'}
+    # 기존 회원 휴대폰번호 조회
+    user_code = request.session.get('user_code')
+
+    sql = text('''
+        SELECT user_phone
+        FROM users
+        WHERE user_code = :user_code
+    ''')
+
+    user = session.execute(
+        sql,
+        {'user_code': user_code}
+    ).mappings().first()
+
+    if user is None or phone != (user['user_phone'] or '').replace('-', ''):
+        return {
+            'success': False,
+            'message': '기존 휴대폰번호와 일치하지 않습니다.'
+        }
+
+    request.session.pop('mypage_verified', None)
 
     temp = []
+
     while len(temp) < 6:
         temp.append(str(random.randint(0, 9)))
     phone_code = ''.join(temp)
@@ -136,9 +224,32 @@ def mypage_phone_verify(
 @router.post('/mypage/email/send')
 def mypage_email_send(
     request: Request,
-    user_email: str = Form()
+    user_email: str = Form(),
+    session: Session = Depends(get_session)
 ):
     user_email = user_email.strip().lower()
+
+    # 기존 회원 이메일 조회
+    user_code = request.session.get('user_code')
+
+    sql = text('''
+        SELECT user_email
+        FROM users
+        WHERE user_code = :user_code
+    ''')
+
+    user = session.execute(
+        sql,
+        {'user_code': user_code}
+    ).mappings().first()
+
+    if user is None or not user['user_email'] or user_email != user['user_email'].strip().lower():
+        return {
+            'success': False,
+            'message': '기존 이메일과 일치하지 않습니다.'
+        }
+
+    request.session.pop('mypage_verified', None)
 
     temp = []
 
@@ -198,6 +309,13 @@ def mypage_edit(
     request: Request,
     session: Session = Depends(get_session)
 ):
+    # 인증 우회 차단
+    if not request.session.get('mypage_password_verified'):
+        return RedirectResponse(
+            url='/mypage/verify',
+            status_code=303
+        )
+    
     user_code = request.session.get('user_code')
 
     sql = text('''
@@ -238,6 +356,14 @@ def mypage_edit_save(
     profile_password_confirm: str = Form(''),
     session: Session = Depends(get_session)
 ):
+
+    # 인증 우회 차단
+    if not request.session.get('mypage_password_verified'):
+        return {
+            'success': False,
+            'message': '현재 비밀번호 확인이 필요합니다.'
+        }
+    
     # 로그인한 회원의 고유번호
     user_code = request.session.get('user_code')
 
@@ -262,6 +388,21 @@ def mypage_edit_save(
             status_code=303
         )
 
+    # 이메일 형식 검사
+    if profile_email and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', profile_email):
+        return {
+            'success': False,
+            'message': '이메일 주소를 확인해주세요.'
+        }
+
+    # 휴대폰 번호 형식 검사
+    if profile_phone and profile_phone != user['user_phone']:
+        if not re.fullmatch(r'010-[0-9]{4}-[0-9]{4}', profile_phone):
+            return {
+                'success': False,
+                'message': '휴대폰 번호를 확인해주세요.'
+            }
+
     # 비밀번호 확인
     if profile_password != profile_password_confirm:
         return {
@@ -269,8 +410,16 @@ def mypage_edit_save(
             'message': '비밀번호가 일치하지 않습니다.'
         }
 
-    email_changed = profile_email != user['user_email']
-    phone_changed = profile_phone != user['user_phone']
+    email_changed = (
+        profile_email.strip().lower()
+        != (user['user_email'] or '').strip().lower()
+    )
+
+    phone_changed = (
+        profile_phone.replace('-', '')
+        != (user['user_phone'] or '').replace('-', '')
+    )
+
     password_changed = profile_password != ''
 
     # 중요 정보 변경 여부
@@ -282,10 +431,11 @@ def mypage_edit_save(
 
     if sensitive_changed:
         if not request.session.get('mypage_verified'):
-            return RedirectResponse(
-                url='/mypage/verify',
-                status_code=303
-            )
+            return {
+                'success': False,
+                'verification_required': True,
+                'message': '본인 인증이 필요합니다.'
+            }
 
     # 회원정보 수정
     sql = text('''
@@ -328,16 +478,27 @@ def mypage_edit_save(
     # DB 저장
     session.commit()
 
+    # 인증 상태 초기화
+    request.session.pop('mypage_verified', None)
+    request.session.pop('mypage_password_verified', None)
+
+    # 이전 인증 정보 초기화
+    request.session.pop('mypage_phone_code', None)
+    request.session.pop('mypage_phone_target', None)
+    request.session.pop('mypage_email_code', None)
+    request.session.pop('mypage_email_target', None)
+
     # 로그인 세션 정보 갱신
     request.session['user_nickname'] = nickname
     request.session['user_email'] = profile_email
     request.session['user_phone'] = profile_phone
 
-    # 마이페이지 이동
-    return RedirectResponse(
-        url='/mypage',
-        status_code=303
-    )
+    # 회원정보 수정 완료
+    return {
+        'success': True,
+        'message': '회원정보가 수정되었습니다.',
+        'redirect': '/mypage'
+    }
     
 
 @router.get("/mypage/contact")

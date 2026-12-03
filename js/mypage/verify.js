@@ -1,69 +1,28 @@
-// 회원가입 인증 흐름을 마이페이지 화면에 이식
-const verificationPage = document.querySelector('#mypage-verification')
-if (verificationPage) {
-    const phoneInput = document.querySelector('#mypage-phone')
-    const emailInput = document.querySelector('#mypage-email')
-    const codeInput = document.querySelector('#mypage-verification-code')
-    const verificationFeedback = document.querySelector('#mypage-verification-feedback')
+// 회원정보 수정 전 비밀번호 확인
+const passwordForm = document.querySelector('#mypage-password-form')
 
-    function selectedMethod() {
-        return document.querySelector('input[name="verification_method"]:checked').value
-    }
+if (passwordForm) {
+    const feedback = document.querySelector('#mypage-password-feedback')
 
-    function clearVerification() {
-        codeInput.value = ''
-        verificationFeedback.textContent = ''
-    }
+    passwordForm.addEventListener('submit', async (event) => {
+        event.preventDefault()
 
-    phoneInput.addEventListener('input', clearVerification)
-    emailInput.addEventListener('input', clearVerification)
-    document.querySelectorAll('input[name="verification_method"]').forEach((radio) => {
-        radio.addEventListener('change', clearVerification)
-    })
-
-    // 기존 회원가입과 동일한 FormData 전송 방식
-    async function sendVerification(url, values) {
-        const formData = new FormData()
-        for (const key in values) {
-            formData.append(key, values[key])
-        }
-        const response = await fetch(url, {method: 'POST', body: formData})
-        return await response.json()
-    }
-
-    document.querySelector('[data-action="send-phone-code"]').addEventListener('click', async () => {
-        clearVerification()
         try {
-            const data = await sendVerification('/mypage/phone/send', {user_phone: phoneInput.value})
-            verificationFeedback.textContent = data.message
-            // OCTOMO는 직접 문자를 보내므로 발급된 문구를 표시
-            if (data.success) codeInput.value = data.code
-        } catch (error) {
-            verificationFeedback.textContent = '휴대폰 인증 문구 발급에 실패했습니다.'
-        }
-    })
+            const response = await fetch('/mypage/verify/password', {
+                method: 'POST',
+                body: new FormData(passwordForm)
+            })
 
-    document.querySelector('[data-action="send-email-code"]').addEventListener('click', async () => {
-        clearVerification()
-        try {
-            const data = await sendVerification('/mypage/email/send', {user_email: emailInput.value})
-            verificationFeedback.textContent = data.message
-        } catch (error) {
-            verificationFeedback.textContent = '이메일 발송에 실패했습니다.'
-        }
-    })
+            const data = await response.json()
 
-    document.querySelector('[data-action="verify-mypage-code"]').addEventListener('click', async () => {
-        const method = selectedMethod()
-        const url = method === 'phone' ? '/mypage/phone/verify' : '/mypage/email/verify'
-        const values = method === 'phone'
-            ? {user_phone: phoneInput.value, verification_code: codeInput.value}
-            : {user_email: emailInput.value, verification_code: codeInput.value}
-        try {
-            const data = await sendVerification(url, values)
-            verificationFeedback.textContent = data.message
+            if (data.success === true) {
+                window.location.href = data.redirect
+            } else {
+                feedback.textContent = data.message
+            }
+
         } catch (error) {
-            verificationFeedback.textContent = '인증 확인에 실패했습니다.'
+            feedback.textContent = '비밀번호 확인에 실패했습니다.'
         }
     })
 }

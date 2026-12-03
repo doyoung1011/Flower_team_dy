@@ -1,20 +1,20 @@
 {% extends "pages/layout/layout.html" %}
 
-{% block title %}회원정보 수정 전 본인 인증 | FLOWER{% endblock %}
+{% block title %}회원정보 수정 전 비밀번호 확인 | FLOWER{% endblock %}
 
 {% block css %}
 <link rel="stylesheet" href="/css/mypage/pages.css">
 {% endblock %}
 
 {% block content %}
-<!-- 회원정보 수정 전 본인 인증 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<!-- 회원정보 수정 전 비밀번호 확인 화면 시작 -->
 <div class="container service-page">
     <p class="breadcrumb">
-        <a class="" href="/">홈</a> <span>/</span> 회원정보 수정 전 본인 인증
+        <a class="" href="/">홈</a> <span>/</span> 회원정보 수정 전 비밀번호 확인
     </p>
     <div class="page-title">
         <div>
-            <h1>회원정보 수정 전 본인 인증</h1>
+            <h1>회원정보 수정 전 비밀번호 확인</h1>
         </div>
     </div>
     <nav class="page-tabs" aria-label="화면 분류">
@@ -25,6 +25,7 @@
         <a class="" href="/mypage/history">추천 이력</a>
         <a class="" href="/mypage/tickets">내 문의</a>
     </nav>
+    <!-- 기존 진입 인증 UI 보존
     <section class="content-card mypage-verification" id="mypage-verification">
         <h2>인증 방법 선택</h2>
         <p class="field-help">휴대폰번호 또는 이메일 중 한 가지 방법으로 인증해 주세요.</p>
@@ -56,8 +57,25 @@
         </div>
         <div class="form-actions"><a class="button" href="/mypage/edit">회원정보 수정 화면으로</a></div>
     </section>
+    -->
+    <section class="content-card mypage-password-check">
+        <h2>현재 비밀번호 확인</h2>
+        <p class="field-help">회원정보를 수정하려면 현재 비밀번호를 입력해 주세요.</p>
+        <form id="mypage-password-form" method="post" action="/mypage/verify/password">
+            <div class="field">
+                <label for="mypage-password">현재 비밀번호</label>
+                <input class="input" id="mypage-password" name="password" type="password"
+                    autocomplete="current-password" placeholder="현재 비밀번호 입력" required>
+                <p class="field-feedback" id="mypage-password-feedback" role="status" aria-live="polite"></p>
+            </div>
+            <div class="form-actions">
+                <a class="button" href="/mypage">취소</a>
+                <button class="button button--primary" type="submit">비밀번호 확인</button>
+            </div>
+        </form>
+    </section>
 </div>
-<!-- 회원정보 수정 전 본인 인증 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+<!-- 회원정보 수정 전 비밀번호 확인 화면 종료 -->
 {% endblock %}
 
 {% block js %}

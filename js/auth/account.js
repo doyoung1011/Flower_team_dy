@@ -41,6 +41,17 @@ if (signupForm) {
             // form 내부 입력값 수집
             const formData = new FormData(signupForm)
 
+            const phone = phoneInput.value.replace(/[^0-9]/g, '')
+
+            if (phone) {
+                const formattedPhone =
+                    phone.slice(0, 3) + '-' +
+                    phone.slice(3, 7) + '-' +
+                    phone.slice(7, 11)
+
+                formData.set('user_phone', formattedPhone)
+            }
+
             // 서버에 회원가입 요청
             const response = await fetch('/auth/account', {
                 method: 'POST',
@@ -149,7 +160,10 @@ function clearVerification() {
     verificationFeedback.textContent = ''
 }
 
-phoneInput.addEventListener('input', clearVerification)
+phoneInput.addEventListener('input', () => {
+    phoneInput.value = phoneInput.value.replace(/[^0-9]/g, '')
+    clearVerification()
+})
 emailInput.addEventListener('input', clearVerification)
 document.querySelectorAll('input[name="verification_method"]').forEach((radio) => {
     radio.addEventListener('change', clearVerification)

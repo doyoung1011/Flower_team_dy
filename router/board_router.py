@@ -929,6 +929,15 @@ def board_cut(
     except Exception as e:
         session.rollback()
         print('게시글 삭제 오류:', e)
+        
+    return HTMLResponse(
+                content=f'''
+                <script>
+                    alert('게시글 삭제가 완료되었습니다.');
+                location.href='/board/free'    
+                </script>
+                '''     
+            )
 
     
 
