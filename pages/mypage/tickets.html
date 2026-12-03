@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<!-- 마이페이지 · 내 문의 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<!-- 마이페이지 · 내 문의 화면 시작: DB 조회 결과를 Jinja로 표시 -->
 <div class="container service-page">
 <p class="breadcrumb">
 <a class="" href="/">홈</a> <span>/</span> 내 문의</p>
@@ -24,11 +24,33 @@
 <a class="" href="/mypage/history">추천 이력</a>
 <a class="is-active" href="/mypage/tickets">내 문의</a>
 </nav>
-<div class="filter-bar account-query-bar account-query-bar--filtered"><div class="field"><label for="my-tickets-query">문의 제목</label><input class="input" type="search" id="my-tickets-query" name="query" placeholder="검색어를 입력해 주세요"></div><div class="field"><label for="my-tickets-answer-status">답변 상태</label><select class="select" id="my-tickets-answer-status" name="answer_status"><option value="">전체</option><option value="pending">답변 대기</option><option value="answered">답변 완료</option></select></div><div class="field"><label for="my-tickets-sort">정렬</label><select class="select" id="my-tickets-sort" name="my-tickets-sort"><option>최근 접수순</option><option>오래된 접수순</option></select></div><button type="button" class="button button--primary" data-action="search">검색</button><button type="button" class="button" data-action="reset-filter">검색 조건 초기화</button></div>
+<form method="get" action="/mypage/tickets" class="filter-bar account-query-bar account-query-bar--filtered">
+<div class="field">
+<label for="my-tickets-query">문의 제목</label>
+<input class="input" type="search" id="my-tickets-query" name="query" value="{{ query }}" placeholder="검색어를 입력해 주세요">
+</div>
+<div class="field">
+<label for="my-tickets-answer-status">답변 상태</label>
+<select class="select" id="my-tickets-answer-status" name="answer_status">
+<option value="" {% if not answer_status %}selected{% endif %}>전체</option>
+<option value="pending" {% if answer_status == 'pending' %}selected{% endif %}>답변 대기</option>
+<option value="answered" {% if answer_status == 'answered' %}selected{% endif %}>답변 완료</option>
+</select>
+</div>
+<div class="field">
+<label for="my-tickets-sort">정렬</label>
+<select class="select" id="my-tickets-sort" name="sort">
+<option value="newest" {% if sort != 'oldest' %}selected{% endif %}>최근 접수순</option>
+<option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>오래된 접수순</option>
+</select>
+</div>
+<button type="submit" class="button button--primary" data-action="search">검색</button>
+<a class="button" href="/mypage/tickets" data-action="reset-filter">검색 조건 초기화</a>
+</form>
 
 <div class="table-scroll">
 <table>
-<caption class="visually-hidden">문의 제목 · 접수일 · 상태 · 관리 목록 예시</caption>
+<caption class="visually-hidden">문의 제목 · 접수일 · 상태 · 관리 목록</caption>
 <thead>
 <tr>
 <th scope="col">문의 제목</th>
@@ -38,35 +60,29 @@
 </tr>
 </thead>
 <tbody>
+{% for ticket in tickets %}
 <tr>
+<td><a class="table-link" href="/mypage/tickets/detail?support_code={{ ticket.support_code }}">{{ ticket.support_title }}</a></td>
+<td>{{ ticket.support_created_at }}</td>
 <td>
-<a class="table-link" href="/mypage/tickets/detail">일정이 보이지 않아요</a>
-</td>
-<td>2026.11.18</td>
-<td>
+{% if ticket.support_status == 'PENDING' %}
 <span class="status status--pending">답변 대기</span>
-</td>
-<td>
-<a class="button button--small" href="/mypage/tickets/detail">문의 상세 보기</a>
-</td>
-</tr>
-<tr>
-<td>
-<a class="table-link" href="/mypage/tickets/answered">북마크를 찾을 수 없어요</a>
-</td>
-<td>2026.11.16</td>
-<td>
+{% elif ticket.support_status == 'ANSWERED' %}
 <span class="status status--answered">답변 완료</span>
+{% else %}
+<span class="status">{{ ticket.support_status }}</span>
+{% endif %}
 </td>
-<td>
-<a class="button button--small" href="/mypage/tickets/answered">문의 상세 보기</a>
-</td>
+<td><a class="button button--small" href="/mypage/tickets/detail?support_code={{ ticket.support_code }}">문의 상세 보기</a></td>
 </tr>
+{% else %}
+<tr><td colspan="4">조회된 문의가 없습니다.</td></tr>
+{% endfor %}
 </tbody>
 </table>
 </div>
 </div>
-<!-- 마이페이지 · 내 문의 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+<!-- 마이페이지 · 내 문의 화면 종료: 미구현 변경 기능은 추후 연결 -->
 {% endblock %}
 
 {% block js %}
