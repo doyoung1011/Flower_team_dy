@@ -38,11 +38,11 @@
             </div>
             <div class="field">
                 <label for="profile-email">이메일</label>
-                <input class="input" id="profile-email" name="profile_email" type="email" value="{{ user.user_email }}">
+                <input class="input" id="profile-email" name="profile_email" type="email" value="{{ user.user_email or '' }}">
             </div>
             <div class="field">
                 <label for="profile-phone">휴대폰번호</label>
-                <input class="input" id="profile-phone" name="profile_phone" type="tel" value="{{ user.user_phone }}" inputmode="numeric" maxlength="11" placeholder="01012345678">
+                <input class="input" id="profile-phone" name="profile_phone" type="tel" value="{{ user.user_phone or '' }}" inputmode="numeric" maxlength="11" placeholder="01012345678">
             </div>
             <div class="field">
                 <label for="profile-password">새 비밀번호 · 변경할 때만 입력</label>
