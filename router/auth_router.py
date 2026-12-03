@@ -659,18 +659,30 @@ def email_verify(
 def auth_find_id(request: Request):
     return templates.TemplateResponse(request=request, name="pages/auth/find_id.html")
 
-# 아이디 찾기 휴대폰 인증번호 발급
+# 아이디/비밀번호 찾기 휴대폰 인증번호 발급
 @router.post('/auth/recovery/phone/send')
 def recovery_phone_send(
     request: Request,
     user_phone: str = Form(),
-    purpose: str = Form()
+    purpose: str = Form(),
+    user_id: str = Form(''),
+    session: Session = Depends(get_session)
 ):
-    if purpose != 'find_id':
+    if purpose not in ('find_id', 'reset_password'):
         return {
             'success': False,
             'message': '잘못된 인증 요청입니다.'
         }
+
+    # 기존 인증 상태 초기화
+    request.session.pop('recovery_verified_method', None)
+    request.session.pop('recovery_verified_target', None)
+    request.session.pop('recovery_verified_user_id', None)
+    request.session.pop('recovery_user_id', None)
+    request.session.pop('recovery_phone_code', None)
+    request.session.pop('recovery_phone_target', None)
+    request.session.pop('recovery_email_target', None)
+    request.session.pop('recovery_purpose', None)
 
     if not re.fullmatch(r'010[0-9]{8}', user_phone):
         return {
@@ -680,7 +692,38 @@ def recovery_phone_send(
 
     phone = user_phone
 
+    # 비밀번호 재설정 시 회원 정보 확인
+    if purpose == 'reset_password':
+
+        if not user_id.strip():
+            return {
+                'success': False,
+                'message': '아이디를 입력해주세요.'
+            }
+
+        sql = text('''
+            SELECT user_id
+            FROM users
+            WHERE user_id = :user_id
+            AND REPLACE(user_phone, '-', '') = :phone
+        ''')
+
+        result = session.exec(
+            sql,
+            params={
+                'user_id': user_id.strip(),
+                'phone': phone
+            }
+        ).first()
+
+        if result is None:
+            return {
+                'success': False,
+                'message': '아이디와 휴대폰 번호가 일치하지 않습니다.'
+            }
+
     temp = []
+
     while len(temp) < 6:
         temp.append(str(random.randint(0, 9)))
 
@@ -689,9 +732,7 @@ def recovery_phone_send(
     request.session['recovery_phone_target'] = phone
     request.session['recovery_phone_code'] = phone_code
     request.session['recovery_purpose'] = purpose
-
-    request.session.pop('recovery_verified_method', None)
-    request.session.pop('recovery_verified_target', None)
+    request.session['recovery_user_id'] = user_id.strip()
 
     return {
         'success': True,
