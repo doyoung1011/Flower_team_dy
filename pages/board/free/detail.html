@@ -12,6 +12,13 @@
 
   {% if board %}
 
+  <!-- breadcrumb -->
+  <p class="breadcrumb">
+    <a href="/">홈</a>
+    <span>/</span>
+    {{ board.board_title }}
+  </p>
+
   <!-- 게시글 제목 -->
   <div class="page-title">
     <div>
@@ -25,14 +32,10 @@
     <div class="post-detail-meta">
 
       {{ board.user_nickname }}
-
       ·
-
       {{ board.board_created_at }}
-
       ·
-
-      조회 {{ board.board_view_count + 1 }}
+      조회수 {{ board.board_view_count + 1 }}
 
       {% if board.board_private == 1 %}
         <span class="status">비공개</span>
@@ -42,166 +45,148 @@
 
     </div>
 
-    <!-- 게시글 내용 들어가는 곳입니다. -->
-     
-    <!-- 이미지 넣는 곳을 따로 파서 넣으면 될듯? -->
-     <!-- <img
-      class="detail-photo"
-      src="/assets/uploads/0189866634814c138a9fc92448a9ee91_광안리 해변의 뜨거운 오후.png"
-      alt="바다 분위기 예시 사진"
-      width="1200"
-      height="600"
-    /> -->
-    <div class="article-prose">
-
+    <!-- 게시글 내용 -->
     <div class="article-prose">
       <p>{{ board.board_content }}</p>
     </div>
- 
 
     <!-- 첨부파일 확인 -->
-<div class="board-file-area">
+    <div class="board-file-area">
 
-    <!-- <h3>첨부파일 확인</h3> -->
-
-    {% if board_file %}
+      {% if board_file %}
 
         {% for file in board_file %}
 
-            <div class="board-file-item">
+          <div class="board-file-item">
 
-                <!-- <p>파일 경로: {{ file.board_file }}</p> -->
+            <img
+              src="{{ file.board_file }}"
+              alt="첨부 이미지"
+              style="max-width: 300px;"
+            >
 
-                <img
-                    src="{{ file.board_file }}"
-                    alt="첨부 이미지"
-                    style="max-width: 300px;"
-                >
+            <button
+              type="button"
+              onclick="location.href='/download?file_name={{ file.board_file.split('/')[-1] }}'"
+            >
+              파일 다운받기
+            </button>
 
-                <!-- <a href="{{ file.board_file }}" download>
-                    
-                </a> -->
-
-                <button type="button" onclick="location.href='/download?file_name={{ file.board_file.split('/')[-1] }}'">
-                    파일 다운받기 
-                </button>
-
-            </div>
+          </div>
 
         {% endfor %}
 
-    {% else %}
+      {% endif %}
 
-        <!-- <p>첨부파일이 없습니다.</p> -->
-
-    {% endif %}
-
-</div>
+    </div>
 
     <!-- 추천 및 비추천 -->
-<div class="post-actionbar">
+    <div class="post-actionbar">
 
-    <div class="post-reactions">
+      <div class="post-reactions">
 
         <!-- 게시글 추천 -->
         <form action="/board/free/board_up_count" method="POST">
 
-            <input
-                type="hidden"
-                name="board_code"
-                value="{{ board.board_code }}"
-            >
+          <input
+            type="hidden"
+            name="board_code"
+            value="{{ board.board_code }}"
+          >
 
-            <button type="submit" class="button">
-                추천 {{ board.board_up_count }}
-            </button>
+          <button type="submit" class="button">
+            추천 {{ board.board_up_count }}
+          </button>
 
         </form>
 
         <!-- 게시글 비추천 -->
-       <form action="/board/free/board_down" method="POST">
+        <form action="/board/free/board_down" method="POST">
 
-            <input
-                type="hidden"
-                name="board_code"
-                value="{{ board.board_code }}"
-            >
+          <input
+            type="hidden"
+            name="board_code"
+            value="{{ board.board_code }}"
+          >
 
-            <button type="submit" class="button">
-                비추천 {{ board.board_down_count }}
-            </button>
+          <button type="submit" class="button">
+            비추천 {{ board.board_down_count }}
+          </button>
 
         </form>
 
         <!-- 게시글 북마크 -->
+        <form action="/bookmark" method="POST">
 
-          
+          <input
+            type="hidden"
+            name="board_code"
+            value="{{ board.board_code }}"
+          >
 
-       <form action="/bookmark" method="POST">
+          {% if bookmark %}
 
-            <input
-                type="hidden"
-                name="board_code"
-                value="{{ board.board_code }}"
-            >
+            <button type="submit" class="button">
+              ★ 북마크 해제
+            </button>
 
-             {% if bookmark %}
-                <button type="submit" class="button">
-                    ★ 북마크 해제
-                </button>
-            {% else %}
-                <button type="submit" class="button">
-                    ☆ 북마크
-                </button>
-            {% endif %}
+          {% else %}
+
+            <button type="submit" class="button">
+              ☆ 북마크
+            </button>
+
+          {% endif %}
 
         </form>
-        
 
-    </div>
+      </div>
 
-    <!-- 게시글 이동 및 관리 -->
-    <div class="post-navigation">
+      <!-- 게시글 이동 및 관리 -->
+      <div class="post-navigation">
 
         <!-- 게시글 목록 -->
         <a class="button" href="/board/free">
-            게시글 목록으로
+          게시글 목록으로
         </a>
 
         <!-- 게시글 신고 -->
-        <a class="button" href="/board/report?board_code={{ board.board_code }}">
-            게시글 신고
+        <a
+          class="button"
+          href="/board/report?board_code={{ board.board_code }}"
+        >
+          게시글 신고
         </a>
 
         <!-- 작성자 본인에게만 수정 및 삭제 버튼 표시 -->
         {% if request.session.get('user_code') == board.user_code %}
 
-            <!-- 게시글 수정 -->
-            <a class="button"
-               href="/board/free/edit?board_code={{ board.board_code }}">
-                게시글 수정
-            </a>
+          <!-- 게시글 수정 -->
+          <a
+            class="button"
+            href="/board/free/edit?board_code={{ board.board_code }}"
+          >
+            게시글 수정
+          </a>
 
-            <!-- 게시글 삭제 -->
-            <form
-                action="/free/{{ board.board_code }}/delete"
-                method="POST"
-                onsubmit="return confirm('정말 게시글을 삭제하시겠습니까?');"
-            >
-                <button type="submit" class="button button--danger">
-                    게시글 삭제
-                </button>
-            </form>
+          <!-- 게시글 삭제 -->
+          <form
+            action="/free/{{ board.board_code }}/delete"
+            method="POST"
+            onsubmit="return confirm('정말 게시글을 삭제하시겠습니까?');"
+          >
+
+            <button type="submit" class="button button--danger">
+              게시글 삭제
+            </button>
+
+          </form>
 
         {% endif %}
 
-    </div>
-
-</div>
-
+      </div>
 
     </div>
-
 
   </section>
 
@@ -220,130 +205,154 @@
 
   {% endif %}
 
+
   <!-- 댓글 영역 -->
-  
-<!-- 댓글 영역 -->
-<section class="content-card">
-    <!-- 댓글이랑 댓글 수 -->
-    <h3>댓글 {{ reple_list | length }}개 </h3>
+  <section class="content-card">
+
+    <h2>댓글 {{ reple_list | length }}개</h2>
 
     {% for comment in reple_list %}
 
-     <div class="comment-item"
-             style="margin-left: {{ [((comment.level - 1) * 10), 120] | min }}px;">
+      <div
+        class="comment-item"
+        style="margin-left: {{ [((comment.level - 1) * 10), 120] | min }}px;"
+      >
 
-            <div class="comment-avatar" aria-hidden="true">
-                <i class="fa-regular fa-user"></i>
-            </div>
- 
-    <!-- 조건문임 -->
+        <div class="comment-avatar" aria-hidden="true">
+          <i class="fa-regular fa-user"></i>
+        </div>
 
         {% if comment.level == 1 %}
 
-        <!-- 최상위 댓글 -->
-        <div class="comment">
+          <!-- 최상위 댓글 -->
+          <div class="comment">
 
             <strong>{{ comment.user_nickname }}</strong>
+
             <p>{{ comment.board_comment_content }}</p>
-            <!-- <button class="button" button="open-form">댓글 작성하기</button> -->
 
             <!-- 대댓글 작성 -->
-            <form
-                action="/free/{{ board.board_code }}"
-                method="POST"
-                class="reply-compose"
-            >
+            <details class="comment-reply-editor">
 
-                <input
+              <summary aria-label="이 댓글에 답글 쓰기">
+
+                <span class="button button--small reply-toggle">
+                  답글 쓰기
+                </span>
+
+              </summary>
+
+              <div class="reply-compose">
+
+                <form
+                  action="/free/{{ board.board_code }}"
+                  method="POST"
+                >
+
+                  <input
                     type="hidden"
                     name="board_parent_comment_code"
                     value="{{ comment.board_comment_code }}"
-                >
+                  >
 
-                <div class="field">
+                  <div class="field">
+
                     <label for="reply-{{ comment.board_comment_code }}">
-                        답글 입력
+                      답글 입력
                     </label>
 
                     <textarea
-                        class="textarea"
-                        id="reply-{{ comment.board_comment_code }}"
-                        name="board_comment_content"
-                        rows="3"
-                        placeholder="이 댓글에 대한 답글을 입력해 주세요."
-                        required
+                      class="textarea"
+                      id="reply-{{ comment.board_comment_code }}"
+                      name="board_comment_content"
+                      rows="3"
+                      placeholder="이 댓글에 대한 답글을 입력해 주세요."
+                      required
                     ></textarea>
-                </div>
 
-                <div class="form-actions">
+                  </div>
+
+                  <div class="form-actions">
+
                     <button
-                        type="submit"
-                        class="button button--primary"
+                      type="submit"
+                      class="button button--primary"
                     >
-                        답글 등록
+                      답글 등록
                     </button>
-                </div>
 
-            </form>
+                  </div>
+
+                </form>
+
+              </div>
+
+            </details>
+
+          </div>
 
         {% else %}
 
-        <!-- 대댓글 -->
-        <div class="reply" style="margin-left: 30px;">
+          <!-- 대댓글 -->
+          <div class="reply" style="margin-left: 30px;">
 
             <strong>{{ comment.user_nickname }}</strong>
+
             <p>{{ comment.board_comment_content }}</p>
 
-        </div>
+          </div>
 
         {% endif %}
 
-        {% if loop.nextitem is not defined or loop.nextitem.level == 1 %}
-        </div>
-        {% endif %}
+      </div>
 
     {% endfor %}
 
 
     <!-- 일반 댓글 작성 -->
     <form
-        action="/free/{{ board.board_code }}"
-        method="POST"
+      action="/free/{{ board.board_code }}"
+      method="POST"
     >
 
-        <!-- 최상위 댓글이므로 부모 댓글 코드 없음 -->
-        <input
-            type="hidden"
-            name="board_parent_comment_code"
-            value=""
+      <!-- 최상위 댓글이므로 부모 댓글 코드 없음 -->
+      <input
+        type="hidden"
+        name="board_parent_comment_code"
+        value=""
+      >
+
+      <div class="field">
+
+        <label for="comment-content">
+          댓글 입력
+        </label>
+
+        <textarea
+          class="textarea"
+          id="comment-content"
+          name="board_comment_content"
+          rows="5"
+          placeholder="댓글을 입력해 주세요."
+          required
+        ></textarea>
+
+      </div>
+
+      <div class="form-actions">
+
+        <button
+          type="submit"
+          class="button button--primary"
         >
+          댓글 등록
+        </button>
 
-        <div class="field">
-            <label for="comment-content">댓글 입력</label>
-
-            <textarea
-                class="textarea"
-                id="comment-content"
-                name="board_comment_content"
-                rows="5"
-                placeholder="댓글을 입력해 주세요."
-                required
-            ></textarea>
-        </div>
-
-        <div class="form-actions">
-            <button
-                type="submit"
-                class="button button--primary"
-            >
-                댓글 등록
-            </button>
-        </div>
+      </div>
 
     </form>
 
-</section>
-
+  </section>
 
 </div>
 
