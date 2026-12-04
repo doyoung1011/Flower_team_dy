@@ -856,7 +856,7 @@ def mypage_drafts(
         board_type = ''
 
     # 허용된 초안 유형 검사
-    if draft_type not in ('', 'NEW'):
+    if draft_type not in ('', 'NEW', 'EDIT'):
         draft_type = ''
 
     # 정렬 방식
