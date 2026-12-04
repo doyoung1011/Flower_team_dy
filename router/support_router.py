@@ -1,15 +1,33 @@
 """support 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
 from pathlib import Path
+from typing import Optional
 from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Depends, Form, UploadFile, File
 from fastapi.templating import Jinja2Templates
+from fastapi import Depends,UploadFile,File
+from fastapi.responses import JSONResponse
+from sqlmodel import Session
+from config import DATABASE_URL
+from sqlalchemy import text
+from datetime import datetime
+from fastapi.responses import RedirectResponse,HTMLResponse
 
+from sqlmodel import create_engine, Session
+from fastapi import APIRouter, Request, Depends, Form
+
+import shutil
+import uuid
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
 @router.get("/support")
-# 중독예방상담센터
-def support_chat(request: Request):
+# 중독예방상담센터 조회하는 곳
+def support_chat(
+    request: Request,
+    # session: Session = Depends(get_session)
+
+    ):
     return templates.TemplateResponse(
         request=request, 
         name="pages/support/chat.html")

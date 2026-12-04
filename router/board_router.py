@@ -1103,61 +1103,27 @@ def board_free_ADD(
         없는 지만 생각해서 체크하면 될 거같은데 모르겠다..
         
         '''
-       
         
-        # BASE_DIR = Path(__file__).resolve().parent.parent
-
-        # UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
-        # UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        # 파일이 있으면 지우고 새로 올리지 뭐...
         
-        # # 첨부 파일 반복 처리 시작
-        
-        # for file in board_file:
+        for file in board_file:
+            if file.filename:
             
-        #     file_sql=text('''
-        #             select * 
-        #             from board_files
-        #             where board_code=:board_code              
-        #         ''')
-        #     file_chk=session.exec(
-        #             file_sql,
-        #             params={
-        #                 'board_code':board_code
-        #             }
-        #         ).first()
-        #     # 원본 파일명 추출
-        #     FILENAME_ORIG = Path(file.filename).name
+                file_cut=text('''
+                    delete from board_files
+                    where board_code=:board_code                
+                ''')
+                session.exec(
+                    file_cut,
+                    params={
+                        board_code
+                    }
+                )
 
-        #     # 중복 방지 UUID
-        #     FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
-
-        #     # 실제 저장 경로
-        #     TARGET_PATH = UPLOAD_DIR / FILENAME_SAFE
-
-        #     # 서버에 파일 저장
-        #     with TARGET_PATH.open('wb') as buffer:
-        #         shutil.copyfileobj(file.file, buffer)
-
-        #     # DB에 저장할 파일 경로
-        #     edit_image = f'/assets/uploads/{FILENAME_SAFE}'
-        
-        #     # 파일이 있나 없나 밨는데 있으면
-        #     if file_chk is not None:
-        #         file_update=text('''
-        #             update board_files
-        #             set board_file=:board_file
-        #             where board_code=:board_code
-                                    
-        #         ''')
-        #         file_update_result=session.exec(
-        #             file_update,params={
-        #                 'board_code':board_code,
-        #                 'edit_image':edit_image
-        #             }
-        #         )
                 
-        # 모든 작업완료하고 데이터 베이스에 저장하기
-        session.commit()
+            session.commit()
+                
+                
         
     except Exception as e:
         print("*"*100)
@@ -2474,7 +2440,7 @@ def review_report(
 
     if not user_code:
         return RedirectResponse(
-            url='/board/freee',
+            url='/board/reviews',
             status_code=303
         )
     
@@ -2496,7 +2462,7 @@ def review_report(
     # 신고 대상 게시글이 없는 경우
     if not report:
         return RedirectResponse(
-            url='/board/freee',
+            url='/board/reviews',
             status_code=303
         )
 
@@ -2939,7 +2905,7 @@ def review_bookmark(
             content=f'''
             <script>
                 alert('북마크가 해제되었습니다.');
-            location.href='/board/free/detail/{board_code}'    
+            location.href='/board/reviews/detail/{board_code}'    
             </script>
             '''     
         )
@@ -3060,9 +3026,6 @@ def review_bookmark(
 # def board_review_detail(request: Request):
 #     return templates.TemplateResponse(request=request, name="pages/board/review/detail.html")
 
-@router.get("/board/reviews/edit")
-def board_review_edit(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/edit.html")
 
 @router.get("/board/reviews/itinerary")
 def board_review_itinerary(request: Request):
@@ -3089,81 +3052,10 @@ def board_plan_itinerary(request: Request):
     return templates.TemplateResponse(request=request, name="pages/board/plan/itinerary.html")
 
 
-@router.get("/board/free/posts/2")
-def board_free_detail_2(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_2.html")
 
-@router.get("/board/free/posts/3")
-def board_free_detail_3(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_3.html")
 
-@router.get("/board/free/posts/4")
-def board_free_detail_4(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_4.html")
 
-@router.get("/board/free/posts/5")
-def board_free_detail_5(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_5.html")
 
-@router.get("/board/free/posts/6")
-def board_free_detail_6(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_6.html")
-
-@router.get("/board/free/posts/7")
-def board_free_detail_7(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_7.html")
-
-@router.get("/board/free/posts/8")
-def board_free_detail_8(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_8.html")
-
-@router.get("/board/free/posts/9")
-def board_free_detail_9(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_9.html")
-
-@router.get("/board/free/posts/10")
-def board_free_detail_10(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_10.html")
-
-@router.get("/board/reviews/posts/2")
-def board_review_detail_2(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_2.html")
-
-@router.get("/board/reviews/posts/3")
-def board_review_detail_3(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_3.html")
-
-@router.get("/board/reviews/posts/4")
-def board_review_detail_4(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_4.html")
-
-@router.get("/board/reviews/posts/5")
-def board_review_detail_5(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_5.html")
-
-@router.get("/board/reviews/posts/6")
-def board_review_detail_6(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_6.html")
-
-@router.get("/board/plans/posts/2")
-def board_plan_detail_2(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail_2.html")
-
-@router.get("/board/plans/posts/3")
-def board_plan_detail_3(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail_3.html")
-
-@router.get("/board/plans/posts/4")
-def board_plan_detail_4(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail_4.html")
-
-@router.get("/board/plans/posts/5")
-def board_plan_detail_5(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail_5.html")
-
-@router.get("/board/plans/posts/6")
-def board_plan_detail_6(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail_6.html")
 
 @router.get("/board/reviews/detail/report")
 def board_review_detail_report(request: Request):
@@ -3177,45 +3069,12 @@ def board_plan_detail_report(request: Request):
 def board_free_detail_2_report(request: Request):
     return templates.TemplateResponse(request=request, name="pages/board/free/detail_2_report.html")
 
-@router.get("/board/free/posts/3/report")
-def board_free_detail_3_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_3_report.html")
 
-@router.get("/board/free/posts/4/report")
-def board_free_detail_4_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_4_report.html")
-
-@router.get("/board/free/posts/5/report")
-def board_free_detail_5_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_5_report.html")
 
 @router.get("/board/free/posts/6/report")
 def board_free_detail_6_report(request: Request):
     return templates.TemplateResponse(request=request, name="pages/board/free/detail_6_report.html")
 
-@router.get("/board/free/posts/7/report")
-def board_free_detail_7_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_7_report.html")
-
-@router.get("/board/free/posts/8/report")
-def board_free_detail_8_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_8_report.html")
-
-@router.get("/board/free/posts/9/report")
-def board_free_detail_9_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_9_report.html")
-
-@router.get("/board/free/posts/10/report")
-def board_free_detail_10_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_10_report.html")
-
-@router.get("/board/reviews/posts/2/report")
-def board_review_detail_2_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_2_report.html")
-
-@router.get("/board/reviews/posts/3/report")
-def board_review_detail_3_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_3_report.html")
 
 @router.get("/board/reviews/posts/4/report")
 def board_review_detail_4_report(request: Request):
