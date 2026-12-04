@@ -58,7 +58,15 @@
                 {% endfor %}
             </dl>
             <div class="form-actions action-group-balanced action-group--4">
-                <button type="button" class="button " data-action="travel-bookmark">북마크</button>
+                <button
+                    type="button"
+                    class="button"
+                    data-action="travel-bookmark"
+                    aria-pressed="false"
+                    disabled
+                >
+                    북마크
+                </button>
                 <a class="button button--primary" href="/planner">이 여행지로 일정 추천받기</a>
                 <a class="button" href="/board/reviews">여행 후기 보기</a>
                 <a class="button" href="/board/plans">여행 계획 공유 보기</a>

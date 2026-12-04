@@ -1,4 +1,4 @@
-"""여행지 화면 반환, 여행지 목록 조회, Elasticsearch 검색 및 임베딩 관리."""
+"""여행지 화면 반환, 여행지 목록 및 상세 조회, TourAPI 연동, Elasticsearch 검색 및 임베딩 관리, 여행지 북마크 관리."""
 from pathlib import Path
 from fastapi import APIRouter, Request, Query, HTTPException
 from fastapi.templating import Jinja2Templates
@@ -1870,6 +1870,252 @@ def get_travel_detail(
             status_code=503,
             detail='기존 여행지 정보를 조회하는 중 데이터베이스 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
         )
+
+def add_travel_bookmark(
+    user_code: int,
+    place_code: int
+):
+    # 1. user_code 및 place_code 유효성 확인
+    # - None 여부 확인
+    # - 1 미만의 값인지 확인
+    # - 유효하지 않은 경우 실패 딕셔너리 반환
+    if user_code is None or place_code is None or user_code < 1 or place_code < 1:
+        return {
+            'result' : 'fail',
+            'msg' : '유효하지 않은 코드입니다.'
+        }
+
+    # 2. try 블록 및 MariaDB Session 생성
+    try :
+        with Session(engine) as session :
+            # 3. 여행지 존재 및 공개 여부 확인
+            sql_travel = text('''
+                select *
+                from travel_places
+                where place_code = :place_code
+                and place_private = 0
+            ''')
+
+            travel = session.execute(sql_travel,{
+                'place_code' : place_code
+            }).mappings().fetchone()
+
+            if travel is None :
+                return {
+                    'result' : 'fail',
+                    'msg' : '존재하지 않거나 비공개인 여행지입니다.'
+                }
+
+            # 4. 기존 북마크 중복 여부 확인
+            sql_bookmark = text('''
+                select *
+                from travel_bookmarks
+                where user_code = :user_code
+                and place_code = :place_code
+            ''')
+
+            bookmark = session.execute(sql_bookmark, {
+                'user_code' : user_code,
+                'place_code' : place_code
+            }).mappings().fetchone()
+
+            if bookmark is not None :
+                return {
+                    'result' : 'fail',
+                    'msg' : '이미 존재하는 북마크입니다.'
+                }
+
+            # 5. 북마크 INSERT
+            sql_bookmark_insert = text('''
+                insert into travel_bookmarks
+                (user_code, place_code)
+                values
+                (:user_code, :place_code)
+            ''')
+
+            session.execute(sql_bookmark_insert,{
+                'user_code' : user_code,
+                'place_code' : place_code
+            })
+
+            # 6. session.commit() 실행
+            session.commit()
+
+            # 7. 북마크 등록 성공 결과 반환
+            return {
+                'result' : 'success',
+                'msg' : '북마크 등록이 완료되었습니다.'
+            }
+            
+    # 8. SQLAlchemyError 예외 처리
+    except SQLAlchemyError as e:
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 북마크 등록 중 데이터베이스 오류가 발생했습니다. 다시 시도해주세요.'
+        )
+
+def delete_travel_bookmark(
+    user_code: int,
+    place_code: int
+):
+    # 1. user_code 및 place_code 유효성 확인
+    # - None 여부 확인
+    # - 1 미만의 값인지 확인
+    # - 유효하지 않은 경우 실패 딕셔너리 반환
+    if user_code is None or place_code is None or user_code < 1 or place_code < 1:
+        return {
+            'result' : 'fail',
+            'msg' : '유효하지 않은 코드입니다.'
+        }
+
+    # 2. try 블록 및 MariaDB Session 생성
+    try: 
+        with Session(engine) as session :
+            # 3. 기존 북마크 존재 여부 확인
+            # - user_code와 place_code를 조건으로 조회
+            # - 조회 결과가 None인 경우 실패 딕셔너리 반환
+            sql_bookmark = text('''
+                select *
+                from travel_bookmarks
+                where user_code = :user_code
+                and place_code = :place_code
+            ''')
+
+            bookmark = session.execute(sql_bookmark,{
+                'user_code' : user_code,
+                'place_code' : place_code
+            }).mappings().fetchone()
+
+            if bookmark is None :
+                return {
+                    'result' : 'fail',
+                    'msg' : '존재하지 않는 북마크입니다.'
+                }
+
+            # 4. 북마크 DELETE
+            # - user_code와 place_code를 모두 조건으로 사용
+            sql_delete = text('''
+                delete from travel_bookmarks
+                where user_code = :user_code
+                and place_code = :place_code
+            ''')
+
+            session.execute(sql_delete, {
+                'user_code' : user_code,
+                'place_code' : place_code
+            })
+
+            # 5. session.commit() 실행
+            session.commit()
+
+            # 6. 북마크 삭제 성공 결과 반환
+            return {
+                'result' : 'success',
+                'msg' : '북마크가 정상적으로 삭제되었습니다.'
+            }
+
+    # 7. SQLAlchemyError 예외 처리
+    except SQLAlchemyError as e:
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 북마크 삭제 중 데이터베이스 오류가 발생했습니다. 다시 시도해주세요.'
+        )
+
+def get_travel_bookmark_status(
+    user_code: int,
+    place_code: int
+):
+    # 1. user_code 및 place_code 유효성 확인
+    # - None 여부 확인
+    # - 1 미만의 값인지 확인
+    # - 유효하지 않은 경우 False 반환
+    if user_code is None or place_code is None or user_code < 1 or place_code < 1:
+        return False
+
+    # 2. try 블록 및 MariaDB Session 생성
+    try :
+        with Session(engine) as session :
+            # 3. 기존 북마크 존재 여부 확인
+            # - travel_bookmarks 테이블 조회
+            # - user_code와 place_code를 조건으로 사용
+            # - 조회 결과를 bookmark 변수에 저장
+            sql_bookmark = text('''
+                select *
+                from travel_bookmarks
+                where user_code = :user_code
+                and place_code = :place_code
+            ''')
+
+            bookmark = session.execute(sql_bookmark, {
+                'user_code' : user_code,
+                'place_code' : place_code
+            }).mappings().fetchone()
+
+            # 4. 북마크 등록 여부 반환
+            # - bookmark가 존재하면 True
+            # - bookmark가 존재하지 않으면 False
+            if bookmark is not None :
+                return True
+            else :
+                return False
+
+    # 5. SQLAlchemyError 예외 처리
+    except SQLAlchemyError as e:
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 북마크 상태 조회 중 데이터베이스 오류가 발생했습니다. 다시 시도해주세요.'
+        )
+
+def get_travel_bookmark_codes(
+    user_code: int
+):
+    # 1. user_code 유효성 확인
+    # - None 여부 확인
+    # - 1 미만의 값인지 확인
+    # - 유효하지 않은 경우 빈 리스트 반환
+    if user_code is None or user_code < 1:
+        return []
+    
+    # 2. try 블록 및 MariaDB Session 생성
+    try :
+        with Session(engine) as session :
+            # 3. 회원별 북마크 여행지코드 조회
+            # - travel_bookmarks 테이블 조회
+            # - place_code 컬럼만 조회
+            # - user_code를 조건으로 사용
+            # - 조회 결과를 bookmarks 변수에 저장
+            sql_bookmarks = text('''
+                select place_code
+                from travel_bookmarks
+                where user_code = :user_code
+            ''')
+
+            bookmarks = session.execute(sql_bookmarks, {
+                'user_code' : user_code
+            }).mappings().fetchall()
+
+            # 4. 여행지코드 리스트 생성
+            # - 빈 리스트 생성
+            # - for문을 통해 조회 결과 반복
+            # - 각 place_code를 리스트에 추가
+            bookmark_codes = []
+
+            for code in bookmarks :
+                bookmark_codes.append(code.get('place_code'))
+
+            # 5. 여행지코드 리스트 반환
+            return bookmark_codes
+
+    # 6. SQLAlchemyError 예외 처리
+    except SQLAlchemyError as e:
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 북마크 코드 조회 중 데이터베이스 오류가 발생했습니다. 다시 시도해주세요.'
+        )
     
 @router.get('/travel/api/list')
 def travel_api_list(
@@ -2202,6 +2448,145 @@ def travel_detail(
         'KAKAO_MAP_API_KEY' : KAKAO_MAP_API_KEY
     }, status_code=status_code)
 
-@router.get("/travel/places/2")
-def travel_place_02(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/travel/place_02.html")
+@router.post('/travel/api/bookmark/add')
+def travel_bookmark_add(
+    request: Request,
+    place_code: int
+):
+    # 1. 로그인 여부 확인
+    # - request.session에서 isLogin 가져오기
+    # - 로그인하지 않은 경우 HTTPException 401 발생
+    isLogin = request.session.get('isLogin')
+
+    if isLogin is not True :
+        raise HTTPException(
+            status_code=401,
+            detail='로그인이 필요한 서비스입니다.'
+        )
+
+    # 2. 로그인 회원코드 가져오기
+    # - request.session에서 user_code 가져오기
+    user_code = request.session.get('user_code')
+
+    # 3. 회원코드 존재 여부 확인
+    # - user_code가 None인 경우 HTTPException 401 발생
+    # - 안내 메시지 : 로그인이 필요한 서비스입니다.
+    if user_code is None :
+        raise HTTPException(
+            status_code=401,
+            detail='로그인이 필요한 서비스입니다.'
+        )
+
+    # 4. add_travel_bookmark() 함수 호출
+    response = add_travel_bookmark(user_code, place_code)
+
+    # 5. 북마크 등록 결과 반환
+    return response
+
+@router.delete('/travel/api/bookmark/delete')
+def travel_bookmark_delete(
+    request: Request,
+    place_code: int
+):
+    # 1. 로그인 여부 확인
+    # - request.session에서 isLogin 가져오기
+    # - 로그인하지 않은 경우 HTTPException 401 발생
+    isLogin = request.session.get('isLogin')
+
+    if isLogin is not True :
+        raise HTTPException(
+            status_code=401,
+            detail='로그인이 필요한 서비스입니다.'
+        )
+
+    # 2. 로그인 회원코드 가져오기
+    user_code = request.session.get('user_code')
+
+    # 3. 회원코드 존재 여부 확인
+    # - user_code가 None인 경우 HTTPException 401 발생
+    if user_code is None :
+        raise HTTPException(
+            status_code=401,
+            detail='로그인이 필요한 서비스입니다.'
+        )
+
+    # 4. delete_travel_bookmark() 함수 호출
+    response = delete_travel_bookmark(user_code, place_code)
+
+    # 5. 북마크 삭제 결과 반환
+    return response
+
+@router.get('/travel/api/bookmark/status')
+def travel_bookmark_status(
+    request: Request,
+    place_code: int
+):
+    # 1. 로그인 여부 확인
+    # - 로그인하지 않은 경우 HTTPException 401 발생
+    isLogin = request.session.get('isLogin')
+
+    if isLogin is not True :
+        raise HTTPException(
+            status_code=401,
+            detail='로그인이 필요한 서비스입니다.'
+        )
+
+    # 2. 로그인 회원코드 가져오기
+    user_code = request.session.get('user_code')
+
+    # 3. 회원코드 존재 여부 확인
+    # - user_code가 None인 경우 HTTPException 401 발생
+    if user_code is None :
+        raise HTTPException(
+            status_code=401,
+            detail='로그인이 필요한 서비스입니다.'
+        )
+
+    # 4. get_travel_bookmark_status() 함수 호출
+    # - 조회 결과를 is_bookmarked 변수에 저장
+    is_bookmarked = get_travel_bookmark_status(user_code, place_code)
+
+    # 5. 북마크 조회 결과 딕셔너리 반환
+    # - result : success
+    # - is_bookmarked : 조회 결과
+    return {
+        'result' : 'success',
+        'is_bookmarked' : is_bookmarked
+    }
+
+@router.get('/travel/api/bookmark/codes')
+def travel_bookmark_codes(
+    request: Request
+):
+    # 1. 로그인 여부 확인
+    # - 로그인하지 않은 경우 HTTPException 401 발생
+    isLogin = request.session.get('isLogin')
+
+    if isLogin is not True :
+        raise HTTPException(
+            status_code=401,
+            detail='로그인이 필요한 서비스입니다.'
+        )
+
+    # 2. 로그인 회원코드 가져오기
+    user_code = request.session.get('user_code')
+
+    # 3. 회원코드 존재 여부 확인
+    # - user_code가 None인 경우 HTTPException 401 발생
+    if user_code is None :
+        raise HTTPException(
+            status_code=401,
+            detail='로그인이 필요한 서비스입니다.'
+        )
+
+    # 4. get_travel_bookmark_codes() 함수 호출
+    # - 조회 결과를 bookmark_codes 변수에 저장
+    bookmark_codes = get_travel_bookmark_codes(user_code)
+
+    # 5. 북마크 코드 목록 조회 결과 딕셔너리 반환
+    # - result : success
+    # - bookmark_codes : 조회 결과
+    return {
+        'result' : 'success',
+        'bookmark_codes' : bookmark_codes
+    }

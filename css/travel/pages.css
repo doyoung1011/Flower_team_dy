@@ -41,3 +41,28 @@
     padding: 20px;
     box-sizing: border-box;
 }
+
+/* 여행지 상세 페이지 북마크 등록 상태 */
+.button[data-action="travel-bookmark"][aria-pressed="true"] {
+    background-color: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+}
+
+/* 여행지 상세 페이지 북마크 버튼 비활성화 상태 */
+.button[data-action="travel-bookmark"]:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* 여행지 목록 페이지 북마크 등록 상태 */
+.bookmark[data-action="travel-bookmark"][aria-pressed="true"] .icon {
+    fill: #2563eb;
+    stroke: #2563eb;
+}
+
+/* 여행지 목록 페이지 북마크 버튼 비활성화 상태 */
+.bookmark[data-action="travel-bookmark"]:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
