@@ -65,12 +65,25 @@
     <div class="mypage-preview-grid">
         <section class="content-card dashboard-preview">
             <div class="dashboard-section-heading">
-                <h2>최근 북마크</h2><a class="text-link" href="/mypage/bookmarks">전체 보기</a>
+                <h2>북마크 미리보기</h2><a class="text-link" href="/mypage/bookmarks">전체 보기</a>
             </div>
             <ul class="dashboard-records">
-                <li><a href="/travel/detail">강릉 안목해변</a><span class="record-type">여행지</span></li>
-                <li><a href="/travel/places/2">제주 사려니숲길</a><span class="record-type">여행지</span></li>
-                <li><a href="/board/reviews/detail">강릉에서 보낸 여유로운 2박 3일</a><span class="record-type">후기</span></li>
+                {% for bookmark in recent_bookmarks %}
+                <li>
+                    {% if bookmark.bookmark_type == 'place' %}
+                    <a href="/travel/detail?place_code={{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                    {% elif bookmark.bookmark_type == 'FREE' %}
+                    <a href="/board/free/detail/{{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                    {% elif bookmark.bookmark_type == 'REVIEW' %}
+                    <a href="/board/reviews/detail/{{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                    {% else %}
+                    <span>{{ bookmark.title }}</span>
+                    {% endif %}
+                    <span class="record-type">{% if bookmark.bookmark_type == 'place' %}여행지{% elif bookmark.bookmark_type == 'FREE' %}자유게시판{% elif bookmark.bookmark_type == 'REVIEW' %}여행 후기{% elif bookmark.bookmark_type == 'PLAN' %}계획 공유{% else %}기타{% endif %}</span>
+                </li>
+                {% else %}
+                <li>저장한 북마크가 없습니다.</li>
+                {% endfor %}
             </ul>
         </section>
         <section class="content-card dashboard-preview">

@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<!-- 마이페이지 · 북마크 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<!-- 마이페이지 · 북마크 화면 시작 -->
 <div class="container service-page">
     <p class="breadcrumb">
         <a class="" href="/">홈</a> <span>/</span> 북마크
@@ -25,91 +25,91 @@
         <a class="" href="/mypage/history">추천 이력</a>
         <a class="" href="/mypage/tickets">내 문의</a>
     </nav>
-    <div class="filter-bar account-query-bar account-query-bar--filtered">
-        <div class="field"><label for="my-bookmarks-query">여행지·게시글 제목</label><input class="input" type="search"
-                id="my-bookmarks-query" name="query" placeholder="검색어를 입력해 주세요"></div>
-        <div class="field"><label for="my-bookmarks-bookmark-type">북마크 유형</label><select class="select"
-                id="my-bookmarks-bookmark-type" name="bookmark_type">
-                <option value="">전체</option>
-                <option value="place">여행지</option>
-                <option value="review">여행 후기</option>
-                <option value="plan">여행계획 공유</option>
-            </select></div>
-        <div class="field"><label for="my-bookmarks-sort">정렬</label><select class="select" id="my-bookmarks-sort"
-                name="my-bookmarks-sort">
-                <option>최근 저장순</option>
-                <option>오래된 저장순</option>
-                <option>제목순</option>
-            </select></div><button type="button" class="button button--primary" data-action="search">검색</button><button
-            type="button" class="button" data-action="reset-filter">검색 조건 초기화</button>
-    </div>
+    <form method="get" action="/mypage/bookmarks" class="filter-bar account-query-bar account-query-bar--filtered">
+        <div class="field">
+            <label for="my-bookmarks-query">여행지·게시글 제목</label>
+            <input class="input" type="search" id="my-bookmarks-query" name="query" value="{{ query }}" placeholder="검색어를 입력해 주세요">
+        </div>
+        <div class="field">
+            <label for="my-bookmarks-bookmark-type">북마크 유형</label>
+            <select class="select" id="my-bookmarks-bookmark-type" name="bookmark_type">
+                <option value="" {% if bookmark_type == '' %}selected{% endif %}>전체</option>
+                <option value="place" {% if bookmark_type == 'place' %}selected{% endif %}>여행지</option>
+                <option value="free" {% if bookmark_type == 'free' %}selected{% endif %}>자유게시판</option>
+                <option value="review" {% if bookmark_type == 'review' %}selected{% endif %}>여행 후기</option>
+                <option value="plan" {% if bookmark_type == 'plan' %}selected{% endif %}>여행계획 공유</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="my-bookmarks-sort">정렬</label>
+            <select class="select" id="my-bookmarks-sort" name="sort">
+                <option value="title" {% if sort == 'title' %}selected{% endif %}>제목순</option>
+                <option value="newest" {% if sort == 'newest' %}selected{% endif %}>유형별 최근 등록순</option>
+                <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>유형별 오래된 등록순</option>
+            </select>
+        </div>
+        <button type="submit" class="button button--primary">검색</button>
+        <a class="button" href="/mypage/bookmarks">검색 조건 초기화</a>
+    </form>
 
     <div class="table-scroll">
         <table>
-            <caption class="visually-hidden">제목 · 유형 · 저장일 · 관리 목록 예시</caption>
+            <caption class="visually-hidden">제목 · 유형 · 관리 목록</caption>
             <thead>
                 <tr>
                     <th scope="col">제목</th>
                     <th scope="col">유형</th>
-                    <th scope="col">저장일</th>
                     <th scope="col">관리</th>
                 </tr>
             </thead>
             <tbody>
+                {% for bookmark in bookmarks %}
                 <tr>
                     <td>
-                        <a class="table-link" href="/travel/detail">강릉 안목해변</a>
+                        {% if bookmark.bookmark_type == 'place' %}
+                        <a class="table-link" href="/travel/detail?place_code={{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                        {% elif bookmark.bookmark_type == 'FREE' %}
+                        <a class="table-link" href="/board/free/detail/{{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                        {% elif bookmark.bookmark_type == 'REVIEW' %}
+                        <a class="table-link" href="/board/reviews/detail/{{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                        {% else %}
+                        {{ bookmark.title }}
+                        {% endif %}
                     </td>
-                    <td>여행지</td>
-                    <td>2026.11.18</td>
                     <td>
-                        <button type="button" class="button button--small" data-action="remove-bookmark">북마크 해제</button>
+                        {% if bookmark.bookmark_type == 'place' %}여행지
+                        {% elif bookmark.bookmark_type == 'FREE' %}자유게시판
+                        {% elif bookmark.bookmark_type == 'REVIEW' %}여행 후기
+                        {% elif bookmark.bookmark_type == 'PLAN' %}여행계획 공유
+                        {% else %}기타{% endif %}
+                    </td>
+                    <td>
+                        <button type="button" class="button button--small" data-action="remove-bookmark"
+                                data-bookmark-code="{{ bookmark.bookmark_code }}"
+                                data-bookmark-type="{{ bookmark.bookmark_type }}">북마크 해제</button>
                     </td>
                 </tr>
-                <tr>
-                    <td>
-                        <a class="table-link" href="/travel/places/2">제주 사려니숲길</a>
-                    </td>
-                    <td>여행지</td>
-                    <td>2026.11.17</td>
-                    <td>
-                        <button type="button" class="button button--small" data-action="remove-bookmark">북마크 해제</button>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <a class="table-link" href="/board/reviews/detail">강릉에서 보낸 여유로운 2박 3일</a>
-                    </td>
-                    <td>후기</td>
-                    <td>2026.11.16</td>
-                    <td>
-                        <button type="button" class="button button--small" data-action="remove-bookmark">북마크 해제</button>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <a class="table-link" href="/board/plans/detail">강릉 바다와 커피, 2박 3일</a>
-                    </td>
-                    <td>계획 공유</td>
-                    <td>2026.11.15</td>
-                    <td>
-                        <button type="button" class="button button--small" data-action="remove-bookmark">북마크 해제</button>
-                    </td>
-                </tr>
+                {% else %}
+                <tr><td colspan="3">조회된 북마크가 없습니다.</td></tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>
-    <nav class="pagination" aria-label="목록 페이지">
-        <button type="button">이전</button>
-        <button type="button" aria-current="page">1</button>
-        <button type="button">2</button>
-        <button type="button">3</button>
-        <button type="button">다음</button>
-    </nav>
-
+    {% if total_page > 0 %}
+    <form method="get" action="/mypage/bookmarks" class="pagination" aria-label="목록 페이지">
+        <input type="hidden" name="query" value="{{ query }}">
+        <input type="hidden" name="bookmark_type" value="{{ bookmark_type }}">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <button type="submit" name="page" value="{{ page - 1 }}" {% if page <= 1 %}disabled{% endif %}>이전</button>
+        {% for p in range(1, total_page + 1) %}
+        <button type="submit" name="page" value="{{ p }}" {% if p == page %}aria-current="page"{% endif %}>{{ p }}</button>
+        {% endfor %}
+        <button type="submit" name="page" value="{{ page + 1 }}" {% if page >= total_page %}disabled{% endif %}>다음</button>
+    </form>
+    {% endif %}
 
 </div>
-<!-- 마이페이지 · 북마크 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+<!-- 마이페이지 · 북마크 화면 종료 -->
 {% endblock %}
 
 {% block js %}

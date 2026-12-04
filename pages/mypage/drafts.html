@@ -7,96 +7,117 @@
 {% endblock %}
 
 {% block content %}
-<!-- 마이페이지 · 임시저장 글 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<!-- 마이페이지 · 임시저장 글 화면 시작: DB 조회 결과 표시 -->
 <div class="container service-page">
-<p class="breadcrumb">
-<a class="" href="/">홈</a> <span>/</span> 임시저장 글</p>
-<div class="page-title">
-<div>
-<h1>임시저장 글</h1>
-</div>
-</div>
-<nav class="page-tabs" aria-label="화면 분류">
-<a class="" href="/mypage">대시보드</a>
-<a class="" href="/mypage/plans">계획 관리</a>
-<a class="" href="/mypage/bookmarks">북마크</a>
-<a class="is-active" href="/mypage/posts">게시글 관리</a>
-<a class="" href="/mypage/history">추천 이력</a>
-<a class="" href="/mypage/tickets">내 문의</a>
-</nav>
-<nav class="page-tabs" aria-label="화면 분류">
-<a class="" href="/mypage/posts">내가 쓴 게시글</a>
-<a class="" href="/mypage/comments">내 댓글·답글</a>
-<a class="is-active" href="/mypage/drafts">임시저장 글</a>
-</nav>
-<div class="filter-bar account-query-bar account-query-bar--filtered"><div class="field"><label for="my-drafts-query">임시저장 제목</label><input class="input" type="search" id="my-drafts-query" name="query" placeholder="검색어를 입력해 주세요"></div><div class="field"><label for="my-drafts-board-type">게시판 유형</label><select class="select" id="my-drafts-board-type" name="board_type"><option value="">전체</option><option value="free">자유게시판</option><option value="review">여행 후기</option><option value="plan">여행계획 공유</option></select></div><div class="field"><label for="my-drafts-draft-type">초안 유형</label><select class="select" id="my-drafts-draft-type" name="draft_type"><option value="">전체</option><option value="new">신규 초안</option><option value="edit">수정 초안</option></select></div><div class="field"><label for="my-drafts-sort">정렬</label><select class="select" id="my-drafts-sort" name="my-drafts-sort"><option>최근 저장순</option><option>오래된 저장순</option></select></div><button type="button" class="button button--primary" data-action="search">검색</button><button type="button" class="button" data-action="reset-filter">검색 조건 초기화</button></div>
+    <p class="breadcrumb">
+        <a class="" href="/">홈</a> <span>/</span> 임시저장 글
+    </p>
+    <div class="page-title">
+        <div>
+            <h1>임시저장 글</h1>
+        </div>
+    </div>
+    <nav class="page-tabs" aria-label="화면 분류">
+        <a class="" href="/mypage">대시보드</a>
+        <a class="" href="/mypage/plans">계획 관리</a>
+        <a class="" href="/mypage/bookmarks">북마크</a>
+        <a class="is-active" href="/mypage/posts">게시글 관리</a>
+        <a class="" href="/mypage/history">추천 이력</a>
+        <a class="" href="/mypage/tickets">내 문의</a>
+    </nav>
+    <nav class="page-tabs" aria-label="화면 분류">
+        <a class="" href="/mypage/posts">내가 쓴 게시글</a>
+        <a class="" href="/mypage/comments">내 댓글·답글</a>
+        <a class="is-active" href="/mypage/drafts">임시저장 글</a>
+    </nav>
+    <form class="filter-bar account-query-bar account-query-bar--filtered" method="get" action="/mypage/drafts">
+        <div class="field"><label for="my-drafts-query">임시저장 제목</label><input class="input" type="search"
+                id="my-drafts-query" name="keyword" value="{{ keyword }}" placeholder="검색어를 입력해 주세요"></div>
+        <div class="field"><label for="my-drafts-board-type">게시판 유형</label><select class="select"
+                id="my-drafts-board-type" name="board_type">
+                <option value="">전체</option>
+                <option value="FREE" {% if board_type=='FREE' %}selected{% endif %}>자유게시판</option>
+                <option value="REVIEW" {% if board_type=='REVIEW' %}selected{% endif %}>여행 후기</option>
+                <option value="PLAN" {% if board_type=='PLAN' %}selected{% endif %}>여행계획 공유</option>
+            </select></div>
+        <div class="field"><label for="my-drafts-draft-type">초안 유형</label><select class="select"
+                id="my-drafts-draft-type" name="draft_type">
+                <option value="">전체</option>
+                <option value="NEW" {% if draft_type=='NEW' %}selected{% endif %}>신규 초안</option>
+                <option value="EDIT" {% if draft_type=='EDIT' %}selected{% endif %}>수정 초안</option>
+            </select></div>
+        <div class="field"><label for="my-drafts-sort">정렬</label><select class="select" id="my-drafts-sort" name="sort">
+                <option value="newest" {% if sort=='newest' %}selected{% endif %}>최근 저장순</option>
+                <option value="oldest" {% if sort=='oldest' %}selected{% endif %}>오래된 저장순</option>
+            </select></div>
+        <button type="submit" class="button button--primary">검색</button><a class="button" href="/mypage/drafts">검색 조건
+            초기화</a>
+    </form>
 
-<div class="table-scroll">
-<table>
-<caption class="visually-hidden">제목 · 초안 유형 · 공개 게시글 · 관리 목록 예시</caption>
-<thead>
-<tr>
-<th scope="col">제목</th>
-<th scope="col">초안 유형</th>
-<th scope="col">공개 게시글</th>
-<th scope="col">관리</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>제주 해변 버스 여행 팁</td>
-<td>
-<span class="status ">신규 초안</span>
-</td>
-<td>목록·검색 미노출</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/board/free/write">이어서 작성</a>
-<button type="button" class="button button--small button--danger" data-action="delete-draft">초안 삭제</button>
-</div>
-</td>
-</tr>
-<tr>
-<td>강릉에서 보낸 여유로운 2박 3일</td>
-<td>
-<span class="status status--warning">수정 초안</span>
-</td>
-<td>기존 공개 글 유지</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/board/reviews/edit">이어서 수정</a>
-<button type="button" class="button button--small button--danger" data-action="delete-draft">초안 삭제</button>
-</div>
-</td>
-</tr>
-<tr>
-<td>강릉 바다와 커피, 2박 3일</td>
-<td>
-<span class="status ">신규 초안</span>
-</td>
-<td>목록·검색 미노출</td>
-<td>
-<div class="form-actions">
-<a class="button button--small" href="/board/plans/write">이어서 작성</a>
-<button type="button" class="button button--small button--danger" data-action="delete-draft">초안 삭제</button>
-</div>
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-<nav class="pagination" aria-label="목록 페이지">
-<button type="button" >이전</button>
-<button type="button" aria-current="page">1</button>
-<button type="button" >2</button>
-<button type="button" >3</button>
-<button type="button" >다음</button>
-</nav>
+    <div class="table-scroll">
+        <table>
+            <caption class="visually-hidden">임시저장 글 관리 목록</caption>
+            <thead>
+                <tr>
+                    <th scope="col">제목</th>
+                    <th scope="col">초안 유형</th>
+                    <th scope="col">공개 게시글</th>
+                    <th scope="col">관리</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for draft in drafts %}
+                <tr>
+                    <td>{{ draft.board_draft_title or '제목 없음' }}<p class="field-help">{% if draft.board_type == 'FREE'
+                            %}자유게시판{% elif draft.board_type == 'REVIEW' %}여행 후기{% elif draft.board_type == 'PLAN' %}여행계획
+                            공유{% else %}{{ draft.board_type }}{% endif %} · {{ draft.board_draft_created_at }}</p>
+                    </td>
+                    <td>
+                        {% if draft.board_draft_status == 'NEW' %}<span class="status">신규 초안</span>
+                        {% elif draft.board_draft_status == 'EDIT' %}<span class="status status--warning">수정 초안</span>
+                        {% else %}<span class="status">유형 미지정</span>{% endif %}
+                    </td>
+                    <td>{% if draft.board_draft_status == 'NEW' %}목록·검색 미노출{% elif draft.board_draft_status == 'EDIT'
+                        and draft.board_code is not none %}기존 게시글 유지{% elif draft.board_draft_status == 'EDIT' %}연결된 게시글
+                        없음{% else %}확인 필요{% endif %}</td>
+                    <td>
+                        <div class="form-actions">
+                            {% if draft.board_draft_status == 'NEW' %}<button type="button" class="button button--small"
+                                disabled title="초안 복원 기능 연동 예정">이어서 작성</button>
+                            {% elif draft.board_draft_status == 'EDIT' %}<button type="button"
+                                class="button button--small" disabled title="초안 복원 기능 연동 예정">이어서 수정</button>{% endif %}
+                            <button type="button" class="button button--small button--danger" data-action="delete-draft"
+                                data-draft-code="{{ draft.board_draft_code }}">초안 삭제</button>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4">조건에 맞는 임시저장 글이 없습니다.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if total_page > 1 %}
+    <nav class="pagination" aria-label="목록 페이지">
+        {% if page > 1 %}<a class="button button--small"
+            href="/mypage/drafts?keyword={{ keyword|urlencode }}&amp;board_type={{ board_type }}&amp;draft_type={{ draft_type }}&amp;sort={{ sort }}&amp;page={{ page - 1 }}">이전</a>{%
+        else %}<button type="button" disabled>이전</button>{% endif %}
+        {% for n in range(1, total_page + 1) %}
+        <a class="button button--small {% if n == page %}button--primary{% endif %}"
+            href="/mypage/drafts?keyword={{ keyword|urlencode }}&amp;board_type={{ board_type }}&amp;draft_type={{ draft_type }}&amp;sort={{ sort }}&amp;page={{ n }}"
+            {% if n==page %}aria-current="page" {% endif %}>{{ n }}</a>
+        {% endfor %}
+        {% if page < total_page %}<a class="button button--small"
+            href="/mypage/drafts?keyword={{ keyword|urlencode }}&amp;board_type={{ board_type }}&amp;draft_type={{ draft_type }}&amp;sort={{ sort }}&amp;page={{ page + 1 }}">
+            다음</a>{% else %}<button type="button" disabled>다음</button>{% endif %}
+    </nav>
+    {% endif %}
 
-
-<p class="message ">수정 초안 삭제는 기존 게시글을 삭제하지 않습니다. 초안 저장·복원 방식은 기존 ERD 범위에서 개발 검토입니다.</p>
+    <p class="message">수정 초안 삭제는 기존 게시글을 삭제하지 않습니다. 초안 이어서 작성·수정 기능은 게시판 연동 예정입니다.</p>
 </div>
-<!-- 마이페이지 · 임시저장 글 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+<!-- 마이페이지 · 임시저장 글 화면 종료 -->
 {% endblock %}
 
 {% block js %}
