@@ -28,6 +28,8 @@ FLOWER{% endblock %} {% block css %}
     </p>
   </section>
 
+
+  <!-- 여기는 완료한 내여행에서 선택을 하던해야함... -->
   <!-- 여기는 아직 미 제작입니다... -->
   <section class="content-card">
     <h2>새 게시글</h2>
@@ -57,6 +59,7 @@ FLOWER{% endblock %} {% block css %}
         name="board_title"
         type="text"
         placeholder="제목을 입력해 주세요"
+        required
       />
     </div>
     <div class="field">
@@ -77,6 +80,7 @@ FLOWER{% endblock %} {% block css %}
         name="board_content"
         rows="5"
         placeholder="여행 이야기를 들려주세요."
+        required
       ></textarea>
     </div>
     <div class="field">
