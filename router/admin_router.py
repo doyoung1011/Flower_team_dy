@@ -1,17 +1,24 @@
-"""admin 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음."""
+"""관리자 화면 반환, 회원·게시판·문의·FAQ·여행지 관리 및 Elasticsearch 동기화."""
 from pathlib import Path
-from fastapi import APIRouter, Request, Depends, Form, UploadFile, File
+from fastapi import APIRouter, Request, Depends, Form, UploadFile, File, HTTPException
 from fastapi.templating import Jinja2Templates
 
-from config import DATABASE_URL
-from sqlalchemy import URL, text
+from config import DATABASE_URL, ELASTIC_ENDPOINT, OPENAI_API_KEY, ES_INDEX
+from sqlalchemy import text
 from sqlmodel import create_engine, Session
 
-from datetime import date, timedelta, datetime
+from datetime import date, datetime
 from dateutil.relativedelta import relativedelta
+
+from sqlalchemy.exc import SQLAlchemyError
 
 import shutil
 import uuid
+
+from openai import OpenAI, OpenAIError
+
+from elasticsearch import Elasticsearch, ApiError, TransportError
+es = Elasticsearch(ELASTIC_ENDPOINT)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
@@ -47,7 +54,6 @@ def admin_dashboard_index(
         from users
     ''')
     users_cnt = session.execute(sql_users_cnt).mappings().fetchone()
-    # print(users)
 
     today = date.today()
     oneMonth = today - relativedelta(months=1) 
@@ -86,7 +92,6 @@ def admin_dashboard_index(
         'oneMonth': oneMonth,
         'posts_page_view' : posts_page_view
     }).mappings().fetchall()
-    print(posts)
 
     sql_places_cnt = text('''
         select count(*) as placesCnt
@@ -171,15 +176,9 @@ def admin_support_list(
     session: Session = Depends(get_session),
     ticketsPage: int = 1):
 
-    # print(request.query_params.get('query', ''))
-    # print(request.query_params.get('status', '전체'))
-    # print(request.query_params.get('sort', '최신순'))
-
     query = request.query_params.get('query', '')
     status = request.query_params.get('status', '전체')
     sort = request.query_params.get('sort', '최신순')
-
-    print(query)
 
     if ticketsPage < 1:
         ticketsPage = 1
@@ -250,8 +249,6 @@ def admin_support_detail(
     support_code: int,
     session: Session = Depends(get_session)):
 
-    # print("support_code : ", support_code)
-
     sql_support_detail = text('''
         select * from support_tickets as st
         join users as u
@@ -262,8 +259,6 @@ def admin_support_detail(
     support_detail = session.execute(sql_support_detail, {
         'support_code' : support_code
     }).mappings().fetchone()
-
-    # print(support_detail)
 
     return templates.TemplateResponse(request, "pages/admin/support/detail.html", {
         'support_detail' : support_detail
@@ -304,10 +299,6 @@ async def admin_support_answered(
         'result' : 'success'
     }
 
-# @router.get('/admin/test/answer')
-# def test_answer(request: Request):
-#     return templates.TemplateResponse(request=request, name="pages/admin/support/answered.html")
-
 @router.get("/admin/members")
 def admin_members_list(
     request: Request,
@@ -317,8 +308,6 @@ def admin_members_list(
     query = request.query_params.get('query', '')
     status = request.query_params.get('status', '전체')
     sort = request.query_params.get('sort', '오름차순')
-
-    print(query)
 
     if membersPage < 1:
         membersPage = 1
@@ -387,8 +376,6 @@ def admin_members_detail(
     user_code: int,
     session: Session = Depends(get_session)):
 
-    print('user_code : ', user_code)
-
     sql_member_detail = text('''
         select * from users
         where user_code = :user_code
@@ -398,25 +385,17 @@ def admin_members_detail(
         'user_code' : user_code
     }).mappings().fetchone()
 
-    # print(member_detail)
-    # print(member_detail['user_email'])
     if member_detail['user_email'] != '' :
         email = member_detail['user_email']
 
         email_id = email.split('@')[0]
         email_domain = email.split('@')[1]
-        # print(email_id[3:])
-        # print(len(email_id[3:]))
-        # print(email_domain)
 
         id_masking = ''
         for i in range(len(email_id[3:])) :
             id_masking += '*'
 
-        # print(id_masking)
-
         id_result = f'{email_id[:3]}{id_masking}@{email_domain}'
-        # print(id_result)
 
     if member_detail['user_phone'] != '' :
         phone = member_detail['user_phone']
@@ -820,8 +799,6 @@ def admin_boards_detail(
     board_code: int,
     session: Session = Depends(get_session)
 ):
-    print("board_code : ", board_code)
-
     sql_detail = text('''
         select * from board_posts as bp
         join board_reports as br
@@ -855,7 +832,6 @@ async def admin_board_reports_status(
     session: Session = Depends(get_session)
 ):
     data = await request.json()
-    print(data)
 
     report_code = data.get('reportCode')
 
@@ -881,7 +857,6 @@ async def admin_board_reports_status(
     session: Session = Depends(get_session)
 ):
     data = await request.json()
-    print(data)
 
     report_code = data.get('reportCode')
 
@@ -909,9 +884,6 @@ def admin_faq_list(
 
     query = request.query_params.get('query', '')
     sort = request.query_params.get('sort', '최신순')
-
-    # print(query)
-    # print(sort)
 
     if sort == '오래된 순':
         faq_sort = 'asc'
@@ -979,8 +951,6 @@ async def admin_faq_write_insert(
 
     faq_title = data.get('faqTitle', '')
     faq_answer = data.get('faqAnswer', '')
-
-    print(data)
     
     sql_write_insert = text('''
         insert into faq
@@ -1030,8 +1000,6 @@ def admin_faq_edit(
     faq_code:int,
     session: Session = Depends(get_session)
     ):
-
-    print('faq_code : ', faq_code)
 
     sql_faqs = text('''
         select * from faq
@@ -1155,8 +1123,6 @@ def admin_travel_detail(
     session: Session = Depends(get_session)
     ):
 
-    print('place_code: int : ', place_code)
-
     sql_travel_detail = text('''
         select * 
         from travel_places
@@ -1175,6 +1141,7 @@ def admin_travel_detail(
 def admin_travel_write(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/travel/write.html")
 
+# 여행지 추가
 @router.post('/admin/travel/add')
 async def admin_travel_add(
     placeTitle: str = Form(),
@@ -1191,12 +1158,72 @@ async def admin_travel_add(
 ):
 
     # 필수 입력값 검증
-    if placeTitle.strip() == '' or placeRegion.strip() == '':
+    if placeTitle.strip() == '' :
         return {
             'result' : 'fail',
-            'msg' : '여행지명과 지역을 입력해주세요.'
+            'msg' : '여행지명을 입력해주세요.'
+        }
+    
+    if placeRegion.strip() == '':
+        return {
+            'result' : 'fail',
+            'msg' : '지역을 입력해주세요.'
         }
 
+    # if placeLongitude is None or placeLatitude is None :
+    #     return {
+    #         'result' : 'fail',
+    #         'msg': '경도와 위도는 모두 입력하거나 모두 비워주세요.'
+    #     }
+
+    # # 변경 전
+    # not (placeLongitude is not None and placeLatitude is not None)
+
+    # or 
+
+    # not (placeLongitude is None and placeLatitude is None)
+
+    # 변경
+    if (placeLongitude is None or placeLatitude is None) and (placeLongitude is not None or placeLatitude is not None) :
+        return {
+            'result' : 'fail',
+            'msg': '경도와 위도는 모두 입력하거나 모두 비워주세요.'
+        }   
+
+    if placeLongitude == 0 or placeLatitude == 0 :
+        return {
+            'result' : 'fail',
+            'msg': '경도와 위도에는 0을 입력할 수 없습니다.'
+        }   
+    
+    if placeLongitude is not None :
+        if not (-180 <= placeLongitude <= 180) :
+            return {
+                'result' : 'fail',
+                'msg' : '경도는 -180 ~ 180 사이의 범위를 입력해주세요.'
+            }
+
+    if placeLatitude is not None :
+        if not (-90 <= placeLatitude <= 90) :
+            return {
+                'result' : 'fail',
+                'msg' : '위도는 -90 ~ 90 사이의 범위를 입력해주세요.'
+            }
+
+    if placePublic not in [0, 1] :
+        return {
+            'result' : 'fail',
+            'msg' : '공개 여부는 공개/비공개 중에서만 선택해주세요.'
+        }
+
+    content_types = [12, 14, 15, 28, 32, 38, 39]
+
+    if placeContentType not in content_types :
+        return {
+            'result' : 'fail',
+            'msg' : '올바른 관광 유형을 선택해주세요.'
+        }
+        
     # 이미지 저장 경로 설정
     BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -1207,6 +1234,25 @@ async def admin_travel_add(
 
     # 이미지 첨부 시 파일 저장
     if placeFile != None:
+
+        # suffix로 파일 확장자 가져오기 (.jpeg)
+        file_set = ['.jpg', '.png', '.jpeg']
+        file_set_check = Path(placeFile.filename).suffix.lower()
+
+        if file_set_check not in file_set :
+            return {
+                'result' : 'fail',
+                'msg' : "'.jpg', '.png', '.jpeg' 만 첨부 가능합니다."
+            }
+
+        # 5MB 이상 일 경우 첨부 불가 로직 
+        file_size = 5 * 1024 * 1024
+
+        if placeFile.size is None or placeFile.size > file_size or placeFile.size == 0 :
+          return {
+                'result' : 'fail',
+                'msg' : '파일 용량을 확인해주세요. (1Byte ~ 5MB)'
+            }
 
         FILENAME_ORIG = Path(placeFile.filename).name
         FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
@@ -1246,33 +1292,249 @@ async def admin_travel_add(
         )
     ''')
 
-    session.execute(sql_place_add, {
-        'place_region' : placeRegion,
-        'place_title' : placeTitle,
-        'place_content' : placeIntro,
-        'place_image' : place_image,
-        'place_longitude' : placeLongitude,
-        'place_latitude' : placeLatitude,
-        'place_info' : placeInfo,
-        'place_content_type_id' : placeContentType,
-        'place_private' : placePublic,
-        'place_address' : placeAddr
-    })
+    try:
 
-    session.commit()
+        # raise SQLAlchemyError('MariaDB 강제 오류 테스트')
+        result = session.execute(sql_place_add, {
+            'place_region' : placeRegion,
+            'place_title' : placeTitle,
+            'place_content' : placeIntro,
+            'place_image' : place_image,
+            'place_longitude' : placeLongitude,
+            'place_latitude' : placeLatitude,
+            'place_info' : placeInfo,
+            'place_content_type_id' : placeContentType,
+            'place_private' : placePublic,
+            'place_address' : placeAddr
+        })
+
+        place_code = result.lastrowid
+        # print(place_code)
+        # print(type(place_code))
+        # print(result.rowcount)
+
+        session.commit()
+        # session.rollback()
+    except SQLAlchemyError as e :
+        session.rollback()
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 등록 중 데이터베이스 오류가 발생했습니다. 등록 상태를 확인해주세요.'
+        )
+
+    
+    try :
+        response = es_place_index(place_code)
+
+        if response is not None and response['result'] == 'created':
+            return {
+                'result': 'success',
+                'msg': '여행지 등록이 완료되었습니다.'
+            }
+       
+    except (SQLAlchemyError, OpenAIError, ApiError, TransportError) as e :
+        print('오류가 발생했습니다 : ', type(e).__name__)
 
     return {
-        'result' : 'success',
-        'msg' : '여행지 등록이 완료되었습니다.'
+        'result' : 'partial',
+        'msg' : '여행지는 등록되었으나 검색 데이터 동기화에 문제가 발생했습니다.',
+        'place_code' : place_code
     }
+
+
+def es_place_document(place_code: int):
+    with Session(engine) as session :
+        sql = text('''
+            select *
+            from travel_places
+            where place_code = :place_code
+        ''')
+
+        place = session.execute(sql, {
+            'place_code' : place_code
+        }).mappings().fetchone()
+
+        if place is None :
+            return None
+
+        # print('-'*30)
+        # print(place)
+        # print(type(place))
+
+        # print('-'*30)
+        document = dict(place)
+        # print('document : ', document)
+        # print('document_type : ', type(document))
+
+        longitude = document['place_longitude']
+        latitude = document['place_latitude']
+
+        if longitude == None or longitude == 0 :
+            document['place_longitude'] = None
+        else :
+            document['place_longitude'] = float(longitude)
+
+        if latitude == None or latitude == 0 :
+            document['place_latitude'] = None
+        else :
+            document['place_latitude'] = float(latitude)
+
+        if document['place_longitude'] is not None and document['place_latitude'] is not None :
+            document['place_location'] = {
+                'lon' : document['place_longitude'],
+                'lat' : document['place_latitude']
+            }
+        else :
+            document['place_location'] = None
+
+        # print('-'*30)
+        # print('최종 document : ', document)
+        # print(type(document['place_longitude']))
+        # print(type(document['place_latitude']))
+
+        return document
+
+def es_place_embedding(document: dict):
+
+    content_types = {
+        12:'관광지', 
+        14:'문화시설', 
+        15:'축제공연행사', 
+        28:'레포츠', 
+        32:'숙박', 
+        38:'쇼핑', 
+        39:'음식점'
+    }
+
+    place = document
+
+    type_id = place['place_content_type_id']
+    type_name = content_types.get(type_id, '기타')
+
+    content = (
+        f"여행지명: {place['place_title'] or ''}\n"
+        f"지역: {place['place_region'] or ''}\n"
+        f"유형: {type_name}\n"
+        f"주소: {place['place_address'] or ''}\n"
+        f"소개: {place['place_content'] or ''}\n"
+        f"이용정보: {place['place_info'] or ''}\n"
+    )
+
+    client = OpenAI(api_key=OPENAI_API_KEY)
+
+    # raise OpenAIError('OpenAI 강제 오류 테스트')
+
+    result = client.embeddings.create(
+        model='text-embedding-3-small',
+        input=content,
+        encoding_format='float',
+        dimensions=768
+    )
+
+    embedding = result.data[0].embedding
+
+    # print('임베딩 자료형 : ', type(embedding))
+    # print('임베딩 차원 : ', len(embedding))
+    # print('임베딩 일부 : ', embedding[:5])
+    # print('임베딩 요소 자료형 : ', type(embedding[0]))
+
+    return embedding
+
+def es_place_index(place_code: int):
+    document = es_place_document(place_code)
+
+    if document is None :
+        return None
+
+    embedding = es_place_embedding(document)
+
+    document['embedding'] = embedding
+
+    # print('-'*30)
+    # print(document)
+    # print(embedding[:5])
+
+    # print('문서 자료형 : ', type(document))
+    # print('문서 필드 개수 : ', len(document))
+    # print('문서 필드 목록 : ', document.keys())
+    # print('여행지 PK : ', document['place_code'])
+    # print('임베딩 차원 : ', len(document['embedding']))
+    # print('임베딩 일부 : ', document['embedding'][:5])
+
+    # raise TransportError('Elasticsearch 강제 오류 테스트')
+
+    response = es.index(
+        index=ES_INDEX,
+        id=document['place_code'],
+        document=document,
+        refresh='wait_for',
+        op_type='create'
+    )
+
+    return response
+
+def es_place_update(place_code: int):
+
+    # 기존 1번 ~ 101번 가상 데이터 코드 제외
+    # [가상] 여행지 100건 및 휴먼교육센터는 ES 동기화 대상에서 제외
+    if 1 <= place_code <= 101 :
+        return {
+            'result' : 'skipped',
+            'msg' : f'{place_code}번 코드는 Elasticsearch 동기화 제외 대상입니다.'
+        }
+
+    document = es_place_document(place_code)
+
+    if document is None :
+        return None
+
+    embedding = es_place_embedding(document)
+
+    document['embedding'] = embedding
+
+    response = es.index(
+        index=ES_INDEX,
+        id=document['place_code'],
+        document=document,
+        refresh='wait_for'
+    )
+
+    return response
+
+def es_place_private_update(place_code: int, place_private: int):
+
+    if 1 <= place_code <= 101 :
+        return {
+            'result' : 'skipped',
+            'msg' : f'{place_code}번 코드는 Elasticsearch 동기화 제외 대상입니다.'
+        }
+
+    isElastic = es.exists(
+        index=ES_INDEX,
+        id=place_code
+    )
+
+    if isElastic :
+        response = es.update(
+            index=ES_INDEX,
+            id=place_code,
+            doc={
+                'place_private': place_private
+            },
+            refresh='wait_for'
+        )
+
+        return response
+    else :
+        return es_place_update(place_code)
+
 
 @router.get("/admin/travel/edit")
 def admin_travel_edit(
     request: Request,
     place_code: int,
     session: Session = Depends(get_session)):
-
-    print(place_code)
 
     sql_travel = text('''
         select * from travel_places
@@ -1287,6 +1549,7 @@ def admin_travel_edit(
         'travel' : travel
     })
 
+# 수정완료
 @router.post('/admin/travel/edit/done')
 async def admin_travel_edit_done(
     placeCode: int = Form(),
@@ -1304,29 +1567,92 @@ async def admin_travel_edit_done(
     session: Session = Depends(get_session)
 ):
 
-    # 1. 기존 여행지 조회
-    sql_travel = text('''
-        select *
-        from travel_places
-        where place_code = :place_code
-    ''')
-
-    travel = session.execute(sql_travel, {
-        'place_code' : placeCode
-    }).mappings().fetchone()
-
-    if travel == None:
+    # 필수 입력값 검증
+    if placeTitle.strip() == '' :
         return {
             'result' : 'fail',
-            'msg' : '존재하지 않는 여행지입니다.'
+            'msg' : '여행지명을 입력해주세요.'
         }
-
-    # 필수 입력값 확인
-    if placeTitle.strip() == '' or placeRegion.strip() == '':
+    
+    if placeRegion.strip() == '':
         return {
             'result' : 'fail',
-            'msg' : '여행지명과 지역을 입력해주세요.'
+            'msg' : '지역을 입력해주세요.'
         }
+
+    # 변경
+    if (placeLongitude is None or placeLatitude is None) and (placeLongitude is not None or placeLatitude is not None) :
+        return {
+            'result' : 'fail',
+            'msg': '경도와 위도는 모두 입력하거나 모두 비워주세요.'
+        }   
+
+    if placeLongitude == 0 or placeLatitude == 0 :
+        return {
+            'result' : 'fail',
+            'msg': '경도와 위도에는 0을 입력할 수 없습니다.'
+        }   
+    
+    if placeLongitude is not None :
+        if not (-180 <= placeLongitude <= 180) :
+            return {
+                'result' : 'fail',
+                'msg' : '경도는 -180 ~ 180 사이의 범위를 입력해주세요.'
+            }
+
+    if placeLatitude is not None :
+        if not (-90 <= placeLatitude <= 90) :
+            return {
+                'result' : 'fail',
+                'msg' : '위도는 -90 ~ 90 사이의 범위를 입력해주세요.'
+            }
+
+    if placePublic not in [0, 1] :
+        return {
+            'result' : 'fail',
+            'msg' : '공개 여부는 공개/비공개 중에서만 선택해주세요.'
+        }
+
+    content_types = [12, 14, 15, 28, 32, 38, 39]
+
+    if placeContentType not in content_types :
+        return {
+            'result' : 'fail',
+            'msg' : '올바른 관광 유형을 선택해주세요.'
+        }
+
+    image_delete_code = [0, 1]
+
+    if imageDelete not in image_delete_code :
+        return {
+            'result' : 'fail',
+            'msg' : '잘못된 접근입니다.'
+        }
+
+    try :
+        # 1. 기존 여행지 조회
+        sql_travel = text('''
+            select *
+            from travel_places
+            where place_code = :place_code
+        ''')
+
+        travel = session.execute(sql_travel, {
+            'place_code' : placeCode
+        }).mappings().fetchone()
+
+        if travel == None:
+            return {
+                'result' : 'fail',
+                'msg' : '존재하지 않는 여행지입니다.'
+            }
+    except SQLAlchemyError as e :
+        session.rollback()
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='기존 여행지 정보를 조회하는 중 데이터베이스 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+        )
 
     # 2. 이미지 저장 경로 설정
     BASE_DIR = Path(__file__).resolve().parent.parent
@@ -1339,6 +1665,26 @@ async def admin_travel_edit_done(
 
     # 4. 새로운 이미지가 첨부된 경우
     if placeFile != None:
+
+        # suffix로 파일 확장자 가져오기 (.jpeg)
+        file_set = ['.jpg', '.png', '.jpeg']
+        file_set_check = Path(placeFile.filename).suffix.lower()
+
+        if file_set_check not in file_set :
+            return {
+                'result' : 'fail',
+                'msg' : "'.jpg', '.png', '.jpeg' 만 첨부 가능합니다."
+            }
+
+        # 이미지 파일 용량 검증 (1Byte ~ 5MB)
+        file_size = 5 * 1024 * 1024
+
+        if placeFile.size is None or placeFile.size > file_size or placeFile.size == 0 :
+          return {
+                'result' : 'fail',
+                'msg' : '파일 용량을 확인해주세요. (1Byte ~ 5MB)'
+            }
+
 
         FILENAME_ORIG = Path(placeFile.filename).name
         FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
@@ -1355,42 +1701,67 @@ async def admin_travel_edit_done(
 
         place_image = None
 
+
     # 6. 여행지 정보 수정
-    sql_place_edit = text('''
-        update travel_places
-        set
-            place_region = :place_region,
-            place_title = :place_title,
-            place_content = :place_content,
-            place_image = :place_image,
-            place_longitude = :place_longitude,
-            place_latitude = :place_latitude,
-            place_info = :place_info,
-            place_content_type_id = :place_content_type_id,
-            place_private = :place_private,
-            place_address = :place_address
-        where place_code = :place_code
-    ''')
+    try :
+        sql_place_edit = text('''
+            update travel_places
+            set
+                place_region = :place_region,
+                place_title = :place_title,
+                place_content = :place_content,
+                place_image = :place_image,
+                place_longitude = :place_longitude,
+                place_latitude = :place_latitude,
+                place_info = :place_info,
+                place_content_type_id = :place_content_type_id,
+                place_private = :place_private,
+                place_address = :place_address
+            where place_code = :place_code
+        ''')
 
-    session.execute(sql_place_edit, {
-        'place_region' : placeRegion,
-        'place_title' : placeTitle,
-        'place_content' : placeIntro,
-        'place_image' : place_image,
-        'place_longitude' : placeLongitude,
-        'place_latitude' : placeLatitude,
-        'place_info' : placeInfo,
-        'place_content_type_id' : placeContentType,
-        'place_private' : placePublic,
-        'place_address' : placeAddr,
-        'place_code' : placeCode
-    })
+        session.execute(sql_place_edit, {
+            'place_region' : placeRegion,
+            'place_title' : placeTitle,
+            'place_content' : placeIntro,
+            'place_image' : place_image,
+            'place_longitude' : placeLongitude,
+            'place_latitude' : placeLatitude,
+            'place_info' : placeInfo,
+            'place_content_type_id' : placeContentType,
+            'place_private' : placePublic,
+            'place_address' : placeAddr,
+            'place_code' : placeCode
+        })
 
-    session.commit()
+        session.commit()
+
+    except SQLAlchemyError as e :
+        session.rollback()
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 수정 중 데이터베이스 오류가 발생했습니다. 수정 상태를 확인해주세요.'
+        )       
+     
+    success_codes = ['updated', 'created', 'skipped']
+
+    try :
+        response = es_place_update(placeCode)    
+
+        if response is not None and response['result'] in success_codes :
+            return {
+                'result' : 'success',
+                'msg' : '여행지 수정이 완료되었습니다.'
+            }
+
+    except (SQLAlchemyError, OpenAIError, ApiError, TransportError) as e:
+        print('오류가 발생했습니다 : ', type(e).__name__)
 
     return {
-        'result' : 'success',
-        'msg' : '여행지 수정이 완료되었습니다.'
+        'result' : 'partial',
+        'msg' : '여행지는 수정되었으나 검색 데이터 동기화에 문제가 발생했습니다.',
+        'place_code' : placeCode
     }
 
 @router.post('/admin/travel/edit/private')
@@ -1400,51 +1771,89 @@ async def admin_travel_edit_private(
 ):
     data = await request.json()
 
-    place_code = data.get('placeCode', '')
+    try :
+        place_code = int(data.get('placeCode', ''))
+    except (ValueError, TypeError) :
+        return {
+            'result' : 'fail',
+            'msg' : '잘못된 여행지 코드입니다.'
+        }
 
-    sql_edit = text('''
-        select * from travel_places
-        where place_code = :place_code
-    ''')
+    try :
+        sql_edit = text('''
+            select * from travel_places
+            where place_code = :place_code
+        ''')
 
-    edit = session.execute(sql_edit, {
-        'place_code' : place_code
-    }).mappings().fetchone()
+        edit = session.execute(sql_edit, {
+            'place_code' : place_code
+        }).mappings().fetchone()
 
+        if edit == None :
+            return {
+                'result' : 'fail',
+                'msg' : '존재하지 않는 여행지입니다.'
+            }
+    except SQLAlchemyError as e :
+        session.rollback()
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 조회 중 데이터베이스 오류가 발생했습니다.'
+        )   
+    
     if edit['place_private'] == 0 :
-        sql_private_update = text('''
-            update travel_places
-            set place_private = 1
-            where place_code = :place_code
-        ''')
-
-        session.execute(sql_private_update, {
-            'place_code' : place_code
-        })
-
-        session.commit()
-
-        return {
-            'result' : 'success',
-            'msg' : '비공개로 변경이 완료되었습니다.'
-        }
+        place_private = 1
     else :
+        place_private = 0
+
+    try :
         sql_private_update = text('''
             update travel_places
-            set place_private = 0
+            set place_private = :place_private
             where place_code = :place_code
         ''')
 
         session.execute(sql_private_update, {
-            'place_code' : place_code
+            'place_code' : place_code,
+            'place_private' : place_private
         })
 
         session.commit()
+    except SQLAlchemyError as e :
+        session.rollback()
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='여행지 공개여부 수정 중 데이터베이스 오류가 발생했습니다.'
+        )           
 
-        return {
-            'result' : 'success',
-            'msg' : '공개로 변경이 완료되었습니다.'
-        }
+    try :
+        success_codes = ['updated', 'noop', 'skipped', 'created']
+
+        response = es_place_private_update(place_code, place_private)
+
+        if response is not None and response['result'] in success_codes :
+            if place_private == 1 :
+                return {
+                    'result' : 'success',
+                    'msg' : '비공개로 변경이 완료되었습니다.'
+                    }
+            else :
+                return {
+                    'result' : 'success',
+                    'msg' : '공개로 변경이 완료되었습니다.'
+                }
+
+    except (SQLAlchemyError, OpenAIError, ApiError, TransportError) as e :
+        print('[Elasticsearch] 오류가 발생했습니다 : ', type(e).__name__)
+
+    return {
+        'result' : 'partial',
+        'msg' : '공개 여부는 변경되었으나 검색 데이터 동기화에 문제가 발생했습니다.',
+        'place_code' : place_code,
+        'place_private' : place_private
+    }
 
 @router.get("/admin/llm")
 def admin_llm_list(request: Request):
@@ -1458,3 +1867,29 @@ def admin_llm_detail(request: Request):
 def admin_support_pending_review(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/support/pending_review.html")
 
+if __name__ == '__main__':
+    # exists = es.exists(
+    #     index=ES_INDEX,
+    #     id=48826
+    # )
+
+    # print(exists)
+
+    # if exists == True :
+    #     response = es.delete(
+    #         index=ES_INDEX,
+    #         id=48826,
+    #         refresh='wait_for'
+    #     )
+
+    #     print(response)
+    # response = es_place_update(1)
+    # response = es_place_update(101)
+    # response = es_place_update(-1)
+    # print(response)
+
+    # response = es_place_update(48831)
+
+    # print(response)
+
+    pass

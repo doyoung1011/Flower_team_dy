@@ -389,23 +389,47 @@ tbody tr:last-child td {
   align-items:center;
   justify-content:center;
   gap:4px;
-  flex-wrap:nowrap;
+  flex-wrap:wrap;
   margin-top:24px
 }
-.pagination button {
-  min-width:40px;
-  height:40px;
-  border:1px solid transparent;
-  border-radius:7px;
-  background:none;
-  font-size:.85rem
+.pagination button,
+.pagination > a:not(:has(button)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  box-sizing: border-box;
+
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+
+  color: inherit;
+  font-size: .85rem;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
 }
-.pagination button[aria-current=page] {
-  background:var(--primary);
-  color:#fff
+
+.pagination button[aria-current="page"],
+.pagination > a:not(:has(button))[aria-current="page"] {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
 }
-.pagination button:hover {
-  border-color:var(--border)
+
+.pagination button:not(:disabled):hover,
+.pagination > a:not(:has(button)):hover {
+  border-color: var(--border);
+}
+
+.pagination > a:not(:has(button)):focus-visible,
+.pagination button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 .message {
   border:1px solid #cce0d3;
