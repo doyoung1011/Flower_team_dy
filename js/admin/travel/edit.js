@@ -97,7 +97,6 @@ document.addEventListener('DOMContentLoaded', function(){
 
     })
 
-
     // 여행지 수정 저장
     savePlace.addEventListener('click', function(){
 
@@ -130,7 +129,6 @@ document.addEventListener('DOMContentLoaded', function(){
             return
         }
 
-
         const data = new FormData()
 
         data.append('placeCode', placeCode.value)
@@ -152,33 +150,58 @@ document.addEventListener('DOMContentLoaded', function(){
             data.append('placeFile', placeFile)
         }
 
+        savePlace.disabled = true
+        savePlace.textContent = '수정 처리 중...'
 
         fetch('/admin/travel/edit/done', {
             method: 'POST',
             body: data
 
         }).then(function(response){
-            return response.json()
+            return response.json().then(function(result){
 
-        }).then(function(result){
+                if(!response.ok) {
+                    if (response.status == 422) {
+                        savePlace.disabled = false
+                        savePlace.textContent = '여행지 수정'
 
-            if(result['result'] == 'success'){
+                        throw new Error('필수 입력값 및 입력 형식을 확인해주세요.')
+                    }
 
-                alert(result['msg'])
+                    throw new Error(result['detail'])
+                }
 
-                location.href = `/admin/travel/detail?place_code=${placeCode.value}`
+                return result
 
-            }else{
+            }).then(function(result){
 
-                alert(result['msg'])
+                if(result['result'] == 'success'){
+                    savePlace.textContent = '여행지 수정 완료'
 
-            }
+                    alert(result['msg'])
+                    location.href = `/admin/travel/detail?place_code=${placeCode.value}`
+                }else if(result['result'] == 'partial'){
+                    savePlace.textContent = '여행지 수정 완료 (동기화 확인 필요)'
+                    
+                    alert(result['msg'])
+                    location.href = `/admin/travel/detail?place_code=${placeCode.value}`
+                }else if(result['result'] == 'fail'){
+                    savePlace.disabled = false
+                    savePlace.textContent = '여행지 수정'
 
+                    alert(result['msg'])
+                }
+                else{
+                    throw new Error('여행지 수정 상태를 확인해주세요.')
+                }
+            })
         }).catch(function(error){
+            if(savePlace.disabled) {
 
+                savePlace.textContent = '수정 상태 확인 필요'
+            }
             console.log(error)
-            alert('여행지 수정 중 오류가 발생했습니다.')
-
+            alert(error.message)
         })
 
     })

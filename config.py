@@ -34,3 +34,5 @@ DATABASE_URL = URL.create(
     port=os.getenv('MARIADB_PORT'),
     database=os.getenv('MARIADB_DATABASE'),
 )
+
+TOUR_API_KEY = os.getenv('TOUR_API_KEY')
