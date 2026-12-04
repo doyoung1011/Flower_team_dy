@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<!-- 여행지 목록 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<!-- 여행지 목록 화면 시작 -->
 <div class="container service-page">
     <p class="breadcrumb">
         <a class="" href="/">홈</a> <span>/</span> 여행지 목록
@@ -94,10 +94,17 @@
                     {% else %}
                         <div class="image-empty">등록된 이미지가 없습니다.</div>
                     {% endif %}
-                    <button type="button" class="bookmark" aria-label="{{ place.place_title }}" aria-pressed="false"
-                        data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <button type="button"
+                        class="bookmark"
+                        aria-label="{{ place.place_title }}"
+                        aria-pressed="false"
+                        data-action="travel-bookmark"
+                        data-place-code="{{ place.place_code }}"
+                        disabled>
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M6 3h12v18l-6-4-6 4V3Z" />
-                        </svg></button>
+                        </svg>
+                    </button>
                     <span class="photo-note">분위기 이미지</span>
                 </div>
                 <div class="card-body">
@@ -107,9 +114,11 @@
                     </h3>
                     {% if place.place_content %}
                         {% if place.place_content | length > 100 %}
-                        <p class="card-description">{{ 	place.place_content[:100] }}...
-                            <a href="/travel/detail?place_code={{ place.place_code }}" style="font-weight:bold;">더보기</a>
-                        </p>
+                            <p class="card-description">{{ place.place_content[:100] }}...
+                                <a href="/travel/detail?place_code={{ place.place_code }}" style="font-weight:bold;">더보기</a>
+                            </p>
+                        {% else %}
+                            <p class="card-description">{{ place.place_content }}</p>
                         {% endif %}
                     {% else %}
                         <p class="card-description">등록된 여행지 소개가 없습니다.</p>
@@ -166,7 +175,7 @@
     </nav>
     {% endif %}
 </div>
-<!-- 여행지 목록 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+<!-- 여행지 목록 화면 종료 -->
 {% endblock %}
 
 {% block js %}
