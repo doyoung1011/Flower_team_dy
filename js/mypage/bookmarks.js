@@ -33,21 +33,53 @@ for (const button of removeButtons) {
 
         const bookmarkCode = button.dataset.bookmarkCode
         const bookmarkType = button.dataset.bookmarkType
+        const placeCode = button.dataset.targetCode
 
         if (!confirm('북마크를 해제하시겠습니까?')) {
             return
         }
 
         try {
-            const data = await postForm('/mypage/bookmarks/delete', {
-                bookmark_code: bookmarkCode,
-                bookmark_type: bookmarkType
-            })
 
-            alert(data.message)
+            // 여행지 북마크 해제
+            if (bookmarkType == 'place') {
 
-            if (data.success) {
+                const response = await fetch(
+                    `/travel/api/bookmark/delete?place_code=${placeCode}`, {
+                        method: 'DELETE'
+                    }
+                )
+
+                const result = await response.json()
+
+                if (!response.ok) {
+                    if (response.status == 422) {
+                        throw new Error('다시 시도해주세요.')
+                    }
+
+                    throw new Error(result['detail'])
+                }
+
+                if (result['result'] != 'success') {
+                    throw new Error(result['msg'])
+                }
+
+                alert(result['msg'])
                 window.location.reload()
+
+            // 게시글 북마크 해제
+            } else {
+
+                const data = await postForm('/mypage/bookmarks/delete', {
+                    bookmark_code: bookmarkCode,
+                    bookmark_type: bookmarkType
+                })
+
+                alert(data.message)
+
+                if (data.success) {
+                    window.location.reload()
+                }
             }
 
         } catch (error) {

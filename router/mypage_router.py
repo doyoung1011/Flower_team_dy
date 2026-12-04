@@ -808,17 +808,8 @@ def mypage_bookmark_delete(
     # 로그인한 회원의 고유번호
     user_code = request.session.get('user_code')
 
-    # 여행지 북마크 해제
-    if bookmark_type == 'place':
-
-        sql = text('''
-            DELETE FROM travel_bookmarks
-            WHERE travel_bookmark_code = :bookmark_code
-            AND user_code = :user_code
-        ''')
-
     # 게시글 북마크 해제
-    elif bookmark_type in ('FREE', 'REVIEW', 'PLAN'):
+    if bookmark_type in ('FREE', 'REVIEW', 'PLAN'):
 
         sql = text('''
             DELETE FROM board_bookmarks
