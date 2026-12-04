@@ -19,7 +19,8 @@ endblock %} {% block css %}
     <a class="is-active" href="/board/reviews">여행 후기</a>
     <a class="" href="/board/plans">여행계획 공유</a>
   </nav>
-
+  <!-- 검색영역 -->
+  <form action="/board/reviews" method="get">
   <div class="filter-bar board-search-bar">
     <div class="field">
       <label for="review-search">제목·여행지</label>
@@ -32,6 +33,11 @@ endblock %} {% block css %}
         value="{{ keyword }}"
       />
     </div>
+    <button type="submit" class="button button--primary" data-action="search">
+      검색
+    </button>
+    
+    </form>
     <!-- 여기도 정렬 다시 하기 -->
     <div class="field">
       <label for="review-sort">정렬</label>
@@ -43,10 +49,8 @@ endblock %} {% block css %}
       </select>
     </div>
     <!-- 검색 버튼이 아직 깡통이니 버튼도 작동시키기 -->
-    <button type="button" class="button button--primary" data-action="search">
-      검색
-    </button>
-    <!-- /board/reviews 주소로 보내서, 초기화시키기 -->
+     
+
     <button
       type="button"
       class="button"
