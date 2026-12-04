@@ -2278,6 +2278,8 @@ def board_review(
 
 # 게시글 신고하기하면 들어가는 곳입니닷 
 
+
+# 임시저장 등록- 여행후기에서
 @router.post('/review/draft')
 async def review_draft(
     request:Request,
@@ -2526,14 +2528,11 @@ def review_report(
                 location.href='/board/free/detail/{board_code}'    
                 </script>
                 '''     
-            # url=f'/board/free/detail/{board_code}',
-            # status_code=303  
             )
 
 # ==========================================
-# 임시저장등록(항목이 있을 떄 )
+# 추천 및 비추천 북마크 해제 이런거 하는곳(post로 다가)
 # ==========================================
-
 
 
 
