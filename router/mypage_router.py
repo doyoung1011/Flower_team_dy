@@ -98,6 +98,20 @@ def mypage_profile(
         LIMIT 3
     '''), {'user_code': user_code}).mappings().all()
 
+    # 최근 여행계획 조회
+    recent_plans = session.execute(text('''
+        SELECT
+            plan_code,
+            plan_title,
+            plan_is_completed,
+            plan_is_modified,
+            plan_created_at
+        FROM travel_plans
+        WHERE user_code = :user_code
+        ORDER BY plan_created_at DESC, plan_code DESC
+        LIMIT 3
+    '''), {'user_code': user_code}).mappings().all()
+
     # 북마크 목록 통합
     recent_bookmarks = []
 
@@ -118,8 +132,8 @@ def mypage_profile(
     phone = request.session.get('user_phone')
 
     # 연락처 미등록 시 기본값
-    id_result = 'NULL이다 십새끼야'
-    phone_result = 'NULL이다 십새끼야'
+    id_result = 'NULL'
+    phone_result = 'NULL'
 
     # 이메일 마스킹
     if email:
