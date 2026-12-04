@@ -106,8 +106,8 @@
                         <a class="title-button" href="/travel/detail?place_code={{ place.place_code }}">{{ place.place_title }}</a>
                     </h3>
                     {% if place.place_content %}
-                        {% if place.place_content | length > 50 %}
-                        <p class="card-description">{{ 	place.place_content[:50] }}...
+                        {% if place.place_content | length > 100 %}
+                        <p class="card-description">{{ 	place.place_content[:100] }}...
                             <a href="/travel/detail?place_code={{ place.place_code }}" style="font-weight:bold;">더보기</a>
                         </p>
                         {% endif %}

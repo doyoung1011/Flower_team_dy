@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request, Query, HTTPException
 from fastapi.templating import Jinja2Templates
 
-from config import DATABASE_URL, ELASTIC_ENDPOINT, ES_INDEX, OPENAI_API_KEY, TOUR_API_KEY
+from config import DATABASE_URL, ELASTIC_ENDPOINT, ES_INDEX, OPENAI_API_KEY, TOUR_API_KEY, KAKAO_MAP_API_KEY
 
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -20,7 +20,8 @@ from elasticsearch import helpers
 import requests
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-router = APIRouter(tags=['여행지 테스트'])
+# router = APIRouter(tags=['여행지 테스트'])
+router = APIRouter(tags=['여행지'])
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
 engine = create_engine(DATABASE_URL, echo=False)
@@ -353,7 +354,7 @@ def es_add_datas():
 
     return es_places
 
-@router.get('/travel/test/match')
+# @router.get('/travel/test/match')
 def travel_test_match(keyword: str):
     response = es.search(
         index=ES_INDEX,
@@ -370,7 +371,7 @@ def travel_test_match(keyword: str):
 
     return response.body
 
-@router.get('/travel/test/term')
+# @router.get('/travel/test/term')
 def travel_test_term(region: str):
     response = es.search(
         index=ES_INDEX,
@@ -384,7 +385,7 @@ def travel_test_term(region: str):
 
     return response.body
 
-@router.get('/travel/test/filter')
+# @router.get('/travel/test/filter')
 def travel_test_filter(keyword: str):
     response = es.search(
         index=ES_INDEX,
@@ -407,7 +408,7 @@ def travel_test_filter(keyword: str):
 
     return response.body
 
-@router.get('/travel/test/distance')
+# @router.get('/travel/test/distance')
 def travel_test_distance(
     longitude: float,
     latitude: float,
@@ -433,7 +434,7 @@ def travel_test_distance(
 
     return response.body
 
-@router.get('/travel/test/nearby')
+# @router.get('/travel/test/nearby')
 def travel_test_nearby(
     longitude: float,
     latitude: float,
@@ -470,7 +471,7 @@ def travel_test_nearby(
 
     return response.body
 
-@router.get('/travel/test/combined')
+# @router.get('/travel/test/combined')
 def travel_test_combined(
     keyword: str,
     region: str,
@@ -641,7 +642,7 @@ def travel_embedding_update(embedding_datas):
 
     return actions
 
-@router.get('/travel/test/vector')
+# @router.get('/travel/test/vector')
 def travel_test_vector(keyword: str):
     client = OpenAI(api_key=OPENAI_API_KEY)
 
@@ -671,7 +672,7 @@ def travel_test_vector(keyword: str):
 
     return response.body
 
-@router.get('/travel/test/embedding/missing')
+# @router.get('/travel/test/embedding/missing')
 def travel_test_embedding_missing():
 
     response = es.search(
@@ -691,7 +692,7 @@ def travel_test_embedding_missing():
 
     return response.body
 
-@router.get('/travel/test/vector/region')
+# @router.get('/travel/test/vector/region')
 def travel_test_vector_region(keyword: str, region: str):
     client = OpenAI(api_key=OPENAI_API_KEY)
 
@@ -722,7 +723,7 @@ def travel_test_vector_region(keyword: str, region: str):
 
     return response.body
 
-@router.get('/travel/test/vector/type')
+# @router.get('/travel/test/vector/type')
 def travel_test_vector_type(keyword: str, content_type: int):
     client = OpenAI(api_key=OPENAI_API_KEY)
 
@@ -753,7 +754,7 @@ def travel_test_vector_type(keyword: str, content_type: int):
 
     return response.body
 
-@router.get('/travel/test/vector/combined')
+# @router.get('/travel/test/vector/combined')
 def travel_test_vector_combined(
     keyword: str,
     region: str,
@@ -797,7 +798,7 @@ def travel_test_vector_combined(
 
     return response.body
 
-@router.get('/travel/test/hybrid')
+# @router.get('/travel/test/hybrid')
 def travel_test_hybrid(keyword: str):
     client = OpenAI(api_key=OPENAI_API_KEY)
 
@@ -836,7 +837,7 @@ def travel_test_hybrid(keyword: str):
 
     return response.body
 
-@router.get('/travel/test/hybrid/boost')
+# @router.get('/travel/test/hybrid/boost')
 def travel_test_hybrid_boost(
     keyword: str,
     bm25_boost: float = 1.0,
@@ -885,7 +886,7 @@ def travel_test_hybrid_boost(
 
     return response.body
 
-@router.get('/travel/test/hybrid/rrf')
+# @router.get('/travel/test/hybrid/rrf')
 def travel_test_hybrid_rrf(
     keyword: str,
     top_k: int = 5,
@@ -992,7 +993,7 @@ def travel_test_hybrid_rrf(
         'result': final_result
     }
 
-@router.get('/travel/test/hybrid/rrf/combined')
+# @router.get('/travel/test/hybrid/rrf/combined')
 def travel_test_hybrid_rrf_combined(
     keyword: str = Query(..., min_length=1, max_length=200),
     region: str | None = None,
@@ -1098,8 +1099,6 @@ def travel_hybrid_search(
 
     # 5. OpenAI 임베딩 생성
     try:
-        # raise OpenAIError("테스트용 오류")
-
         client = OpenAI(api_key=OPENAI_API_KEY)
 
         result = client.embeddings.create(
@@ -1119,8 +1118,6 @@ def travel_hybrid_search(
 
     # 6. BM25 검색
     try:
-        # raise TransportError("테스트용 오류")
-
         response_bm25 = es.search(
             index=ES_INDEX,
             query={
@@ -1465,6 +1462,12 @@ def get_tour_common(content_id: int) :
             status_code=503,
             detail='TourAPI 요청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
         )
+    except (KeyError, TypeError, IndexError) as e :
+        print('[API요청] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='TourAPI 응답 데이터를 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+        )
 
 def get_tour_intro(
     content_id: int,
@@ -1520,25 +1523,6 @@ def get_tour_intro(
                 return {}
 
             result =  response['body']['items']['item'][0]
-            # overview = {
-            #     "contentid": result['contentid'],
-            #     "contenttypeid": result['contenttypeid'],
-            #     "heritage1": result['heritage1'],
-            #     "heritage2": result['heritage2'],
-            #     "heritage3": result['heritage3'],
-            #     "infocenter": result['infocenter'],
-            #     "opendate": result['opendate'],
-            #     "restdate": result['restdate'],
-            #     "expguide": result['expguide'],
-            #     "expagerange": result['expagerange'],
-            #     "accomcount": result['accomcount'],
-            #     "useseason": result['useseason'],
-            #     "usetime": result['usetime'],
-            #     "parking": result['parking'],
-            #     "chkbabycarriage": result['chkbabycarriage'],
-            #     "chkpet": result['chkpet'],
-            #     "chkcreditcard": result['chkcreditcard']
-            # }
 
             return result
 
@@ -1548,6 +1532,12 @@ def get_tour_intro(
             status_code=503,
             detail='TourAPI 요청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
         )    
+    except (KeyError, TypeError, IndexError) as e :
+        print('[API요청] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='TourAPI 응답 데이터를 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'
+        )
 
 def format_tour_intro(
     content_type_id:int,
@@ -1555,7 +1545,6 @@ def format_tour_intro(
 ):
 
     # 1. 관광지 유형별 매핑 딕셔너리 선언
-    # intro_fields = 위에서 제공한 딕셔너리
     intro_fields = {
         # 12. 관광지
         12: {
@@ -1782,7 +1771,7 @@ def parse_travel_info(place_info:str | None) :
         '이용 안내' : place_info
     } 
 
-@router.get('/travel/test/detail')
+# @router.get('/travel/test/detail')
 def test_tour_detail():
     content_id = 2805408
     content_type_id = 39
@@ -1853,6 +1842,8 @@ def get_travel_detail(
                 # 6. save_tour_detail() 호출
                 save_tour_detail(place_code, common_data, format_data)
 
+                # 6-1. 기존 조회 트랜잭션 종료
+                # - 새로 저장된 상세정보를 재조회하기 위함
                 session.commit()
 
                 # 7. 저장된 여행지 정보 재조회
@@ -1867,9 +1858,10 @@ def get_travel_detail(
                     }
 
                 travel = dict(travel)
-
+            # 8. place_info를 딕셔너리로 변환
             travel['place_info'] = parse_travel_info(travel['place_info'])
 
+            # 9. 여행지 상세정보 반환
             return travel
         
     except SQLAlchemyError as e :
@@ -2207,6 +2199,7 @@ def travel_detail(
     return templates.TemplateResponse(request, "pages/travel/detail.html", {
         'travel_detail' : travel_detail,
         'error_message' : error_message,
+        'KAKAO_MAP_API_KEY' : KAKAO_MAP_API_KEY
     }, status_code=status_code)
 
 @router.get("/travel/places/2")
