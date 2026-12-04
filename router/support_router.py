@@ -8,8 +8,11 @@ router = APIRouter()
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
 @router.get("/support")
+# 중독예방상담센터
 def support_chat(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/support/chat.html")
+    return templates.TemplateResponse(
+        request=request, 
+        name="pages/support/chat.html")
 
 @router.get("/support/faq")
 def support_faq_list(request: Request):
