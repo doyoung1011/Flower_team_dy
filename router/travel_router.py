@@ -19,6 +19,8 @@ from elasticsearch import helpers
 
 import requests
 
+from router.admin_router import es_place_update
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 # router = APIRouter(tags=['여행지 테스트'])
 router = APIRouter(tags=['여행지'])
@@ -1021,10 +1023,30 @@ def travel_hybrid_search(
     content_type: int | None = None,
     page: int = 1,
     candidate_size: int = 50,
-    rank_constant: int = 60
+    rank_constant: int = 60,
+    sort: str = 'default',
+    district: str | None = None
 ):
     # 1. page_size = 15
     page_size = 15
+
+    # 1. 허용할 정렬값 리스트 선언
+    # - default : 기본순
+    # - name : 이름순
+    # - popular : 인기순
+    sort_list = ['default', 'name', 'popular']
+
+    # 2. 정렬값 정제
+    # - strip()을 활용한 앞뒤 공백 제거
+    sort = sort.strip()
+
+    # 3. 정렬값 유효성 검증
+    # - 허용하지 않는 정렬값인 경우 HTTP 400 예외 처리
+    if sort not in sort_list :
+        raise HTTPException(
+            status_code=400,
+            detail='정렬 조건을 정확히 입력해주세요.'
+        )
 
     # 2. content_types 딕셔너리
     content_types = {
@@ -1096,6 +1118,37 @@ def travel_hybrid_search(
             status_code=400,
             detail="관광 유형을 정확히 입력해주세요."
         )
+
+    # 시군구코드 전처리
+    # 1. district가 None이 아닌 경우
+    # 2. strip()을 활용한 공백 제거
+    # 3. 빈 문자열 또는 '전체'인 경우 None으로 변경
+    if district is not None :
+        district = district.strip()
+
+        if district == '' or district == '전체' :
+            district = None
+
+    # 지역 및 시군구 선택 조건 검증
+    # 1. district가 None이 아닌 경우
+    # 2. region이 None인 경우 HTTPException 400 발생
+    # 3. detail : 지역이 선택되지 않았습니다.
+    if district is not None :
+        if region is None :
+            raise HTTPException(
+                status_code=400,
+                detail='지역이 선택되지 않았습니다.'
+            )
+
+    # 시군구 필터 조건 추가
+    # 1. district가 None이 아닌 경우
+    # 2. filters.append() 활용
+    # 3. term 검색 조건 구성
+    # 4. place_sigungu_code에 district 값 전달
+    if district is not None :
+        filters.append({
+            'term' : {'place_sigungu_code' : district}
+        })
 
     # 5. OpenAI 임베딩 생성
     try:
@@ -1199,6 +1252,15 @@ def travel_hybrid_search(
     for place_code, score in result:
         place_codes.append(place_code)
 
+    bookmark_counts = {}
+
+    if sort == 'popular' :
+        sql_bookmark_count = text('''
+            select count(travel_bookmark_code) as bookmark_count
+            from travel_bookmarks
+            where place_code = :place_code
+        ''')
+
     sql_public = text('''
         select place_code
         from travel_places
@@ -1217,6 +1279,14 @@ def travel_hybrid_search(
 
                 if public_check is not None :
                     public_codes.append(public_check['place_code'])
+
+                    if sort == 'popular' :
+                        bookmark_count = session.execute(sql_bookmark_count, {
+                            'place_code' : place_code
+                        }).mappings().fetchone()
+
+                        bookmark_counts[place_code] = bookmark_count['bookmark_count']
+                        
     except SQLAlchemyError as e :
         print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
         raise HTTPException(
@@ -1230,6 +1300,38 @@ def travel_hybrid_search(
     for place_code, score in result :
         if place_code in public_codes :
             filtered_result.append((place_code, score))
+
+    # 정렬 조건에 따른 검색 결과 재정렬
+    # 1. 이름순 정렬 조건 확인
+    # - sort 값이 name인 경우
+    if sort == 'name' :
+        # 2. filtered_result 정렬
+        # - sorted() 활용
+        # - lambda 활용
+        # - place_datas에서 여행지명 추출
+        # - 여행지명 오름차순
+        # - 여행지명이 동일한 경우 여행지코드 오름차순
+        # - 정렬 결과를 filtered_result에 다시 저장
+        filtered_result = sorted(
+            filtered_result,
+            key=lambda x: (place_datas[x[0]]['place_title'], x[0]),
+            reverse=False
+        )
+    # 2. 인기순 정렬 조건 확인
+    # - sort 값이 popular인 경우
+    elif sort == 'popular' :
+        # 1. filtered_result 정렬
+        # - sorted() 활용
+        # - lambda 활용
+        # - bookmark_counts에서 북마크 개수 추출
+        # - 북마크 개수 내림차순
+        # - 북마크 개수가 동일한 경우 여행지코드 오름차순
+        # - 정렬 결과를 filtered_result에 다시 저장
+        filtered_result = sorted(
+            filtered_result,
+            key=lambda x: (-bookmark_counts[x[0]], x[0]),
+            reverse=False
+        )
 
     # 11. 페이지네이션 계산
     # page = 2
@@ -1280,26 +1382,238 @@ def travel_hybrid_search(
         'total_pages' : total_pages
     }
 
+def get_travel_districts(region: str):
+
+    # 1. 지역명 검증 및 전처리
+    # - strip() 활용
+    # - 빈 문자열 또는 전체인 경우 빈 리스트 반환
+    region = region.strip()
+
+    if region== '' or region == '전체' :
+        return []
+
+    # 2. 지역코드 JSON 파일 읽어오기
+    # - load_documents() 활용
+    # - tourapi_dongcode.json
+    dongcode = load_documents('tourapi_dongcode.json')
+
+    # 3. JSON 데이터 검증
+    # - isinstance() 활용
+    # - 리스트가 아니거나 비어있을 경우 HTTPException 503 발생
+    if not isinstance(dongcode, list) or len(dongcode) == 0 :
+        raise HTTPException(
+            status_code=503,
+            detail='지역코드 정보를 불러오는 중 오류가 발생했습니다.'
+        )
+
+    # 4. 전체 지역코드 데이터를 하나의 리스트로 구성
+    # - 기존 combine_datas() 코드 활용
+    # - dongCodes 리스트 선언
+    # - for문 및 extend() 활용
+    dongCodes = []
+
+    for dong in dongcode:
+        dongCodes.extend(dong['response']['body']['items']['item'])
+
+    # 5. 선택된 지역의 시군구 데이터 추출
+    # - districts 리스트 선언
+    # - dongCodes 반복문 작성
+    # - lDongRegnNm과 region 비교
+    # - 일치하는 데이터를 districts에 추가
+    districts = []
+
+    for dongCode in dongCodes :
+        if dongCode['lDongRegnNm'] == region :
+             districts.append(dongCode)
+
+    # 6. 실제 여행지가 존재하는 시군구코드 조회 SQL 작성
+    # - text() 활용
+    # - distinct 활용
+    # - 지역명 조건
+    # - 공개 여행지 조건
+    # - NULL 및 빈 문자열 제외
+    # - 가상 여행지 및 휴먼교육센터 제외
+    sql_sigungu = text('''
+        select distinct place_sigungu_code
+        from travel_places
+        where place_region = :region
+        and place_private = 0
+        and place_sigungu_code is not null 
+        and place_sigungu_code != ''
+        and place_title not like '%[가상]%'
+        and place_title not like '휴먼교육센터'
+    ''')
+
+    # 7. MariaDB 시군구코드 조회
+    # - try 블록 작성
+    # - Session(engine) 생성
+    # - session.execute() 활용
+    # - region 매개변수 전달
+    # - mappings().fetchall() 활용
+    # - 조회 결과를 district_codes에 저장
+    try:
+        with Session(engine) as session :
+            district_codes = session.execute(sql_sigungu, {
+                'region' : region
+            }).mappings().fetchall()
+
+    # 8. MariaDB 예외 처리
+    # - SQLAlchemyError 활용
+    # - 오류 로그 출력
+    # - HTTPException 503 발생
+    except SQLAlchemyError as e :
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail='데이터베이스 조회에서 오류가 발생했습니다.'
+        )
+
+    # 9. MariaDB 조회 결과에서 시군구코드만 추출
+    # - valid_codes 리스트 선언
+    # - district_codes 반복문 작성
+    # - place_sigungu_code 추출
+    # - append() 활용
+    valid_codes = []
+
+    for district_code in district_codes :
+        valid_codes.append(district_code['place_sigungu_code'])
+
+    # 10. 실제 여행지가 존재하는 시군구 데이터 추출
+    # - filtered_districts 리스트 선언
+    # - districts 반복문 작성
+    # - lDongSignguCd가 valid_codes에 존재하는지 확인
+    # - in 연산자 활용
+    # - 일치하는 딕셔너리 전체를 filtered_districts에 추가
+    filtered_districts = []
+
+    for district in districts :
+        if district['lDongSignguCd'] in valid_codes :
+            filtered_districts.append(district)
+
+    # 11. 최종 시군구 목록 구성
+    # - final_districts 리스트 선언
+    # - filtered_districts 반복문 작성
+    # - 새로운 딕셔너리 구성
+    #   district_code : lDongSignguCd
+    #   district_name : lDongSignguNm
+    # - append() 활용
+    final_districts = []
+
+    for filtered_district in filtered_districts :
+        final_districts.append({
+            'district_code' : filtered_district['lDongSignguCd'],
+            'district_name' : filtered_district['lDongSignguNm']
+        })
+
+    # 12. 시군구명 기준 오름차순 정렬
+    # - sorted() 활용
+    # - lambda 활용
+    # - district_name 기준
+    # - reverse=False
+    result = sorted(
+        final_districts,
+        key=lambda x : x['district_name'],
+        reverse=False
+    )
+
+    # 13. 최종 시군구 목록 반환
+    # - return 활용
+    return result
+
 def get_travel_list(
     keyword: str | None = None,
     region: str | None = None,
     content_type: int | None = None,
-    page: int = 1
+    page: int = 1,
+    sort: str = 'default',
+    district: str | None = None
 ):
 
     page_size = 15
+
+    # 1. 허용할 정렬값 리스트 선언
+    # - default : 기본순
+    # - name : 이름순
+    # - popular : 인기순
+    sort_list = ['default', 'name', 'popular']
+
+    # 2. 정렬값 정제
+    # - strip()을 활용한 앞뒤 공백 제거
+    sort = sort.strip()
+
+    # 3. 정렬값 유효성 검증
+    # - 허용할 정렬값 리스트에 sort가 존재하는지 확인
+    # - 존재하지 않는 경우 HTTPException 발생
+    # - status_code : 400
+    # - detail : 정렬 조건을 정확히 입력해주세요.
+    if sort not in sort_list :
+        raise HTTPException(
+            status_code=400,
+            detail='정렬 조건을 정확히 입력해주세요.'
+        )
     
+    # 시군구코드 전처리
+    # 1. district가 None이 아닌 경우
+    # 2. strip()을 활용하여 공백 제거
+    # 3. 빈 문자열 또는 '전체'인 경우 None으로 변경
+    if district is not None :
+        district = district.strip()
+
+        if district == '' or district == '전체' :
+            district = None
+
+    # 지역 및 시군구 선택 조건 검증
+
+    # 1. district가 None이 아닌 경우에만 검증
+    if district is not None :
+        # 2. region 선택 여부 검증
+        # - None, 빈 문자열, '전체' 확인
+        # - 지역이 선택되지 않았다면 HTTPException 400 발생
+        if region is None or region.strip() == '' or region.strip() == '전체' :
+            raise HTTPException(
+                status_code=400,
+                detail='지역이 선택되지 않았습니다.'
+            )
+
+        # 3. 선택한 지역의 시군구 목록 조회
+        # - get_travel_districts(region) 활용
+        # - 조회 결과를 districts에 저장
+        districts = get_travel_districts(region)
+
+        # 4. 유효한 시군구코드 목록 구성
+        # - valid_codes 리스트 선언
+        # - districts 반복문 작성
+        # - district_code 추출
+        # - append() 활용
+        valid_codes = []
+
+        for district_data in districts :
+            valid_codes.append(district_data['district_code'])
+
+        # 5. 선택한 시군구코드 검증
+        # - district가 valid_codes에 존재하지 않는 경우
+        # - not in 연산자 활용
+        # - HTTPException 400 발생
+        if district not in valid_codes :
+            raise HTTPException(
+                status_code=400,
+                detail='검증되지 않은 시군구 코드입니다.'
+            )
+
     if keyword is not None :
         keyword = keyword.strip()
 
         if keyword == "" :
             keyword = None
         else :
+
             result = travel_hybrid_search(
                 keyword,
                 region,
                 content_type,
-                page
+                page,
+                sort=sort,
+                district=district
             )
 
             return {
@@ -1349,13 +1663,53 @@ def get_travel_list(
                     detail="관광 유형을 정확히 입력해주세요."
                 )
 
+            # 시군구 필터 조건 추가
+            # 1. district가 None이 아닌 경우
+            # 2. where_sql에 시군구코드 비교 조건 추가
+            #    - place_sigungu_code
+            #    - 바인딩 매개변수 :district 활용
+            # 3. 기존 SQL 매개변수 딕셔너리에 district 추가
+            if district is not None :
+                where_sql += " and (place_sigungu_code = :district)"
+                params['district'] = district
+
+            # 정렬 조건 설정
+            # 1. 기본순 정렬 조건 변수 선언
+            order_sql = 'tp.place_code asc'
+            join_sql = ''
+
+            # 2. 이름순 정렬 조건 확인
+            if sort == 'name' :
+                order_sql = 'tp.place_title asc, tp.place_code asc'
+            # 3. 인기순 정렬 조건 확인
+            # - sort 값이 popular인 경우
+            elif sort == 'popular' :
+                # 3-1. 여행지별 북마크 개수 집계 및 JOIN
+                join_sql = '''
+                    left join (
+                        select
+                            place_code,
+                            count(travel_bookmark_code) as bookmark_count
+                        from travel_bookmarks
+                        group by
+                            place_code
+                    ) as tb on (tp.place_code = tb.place_code)
+                '''
+
+                # 3-2. 인기순 정렬 조건 설정
+                # - 북마크가 없는 경우 0으로 처리
+                # - 북마크 개수 내림차순
+                # - 여행지코드 오름차순
+                order_sql = 'ifnull(tb.bookmark_count, 0) desc, tp.place_code asc'
+
             sql_travel_places = text(f'''
-                select * 
-                from travel_places
+                select tp.* 
+                from travel_places as tp
+                {join_sql}
                 {where_sql}
                 and place_title not like '%[가상]%'
                 and place_title not like '휴먼교육센터'
-                order by place_code asc
+                order by {order_sql}
                 limit :place_page_view, :page_size
             ''')
 
@@ -1745,6 +2099,125 @@ def save_tour_detail(
             detail='여행 정보 업데이트 중 오류가 발생했습니다. 다시 시도해주세요.'
         )
 
+    # 7. Elasticsearch 여행지 정보 동기화
+        # - MariaDB에 저장된 최신 여행지 정보 활용
+    try :
+        es_place_update(place_code)
+
+    # 8. OpenAI 예외 처리
+    # - OpenAIError 활용
+    # - 오류 로그 출력
+    except OpenAIError as e :
+        print('[OpenAI] 오류가 발생했습니다 : ', type(e).__name__)
+
+    # 9. Elasticsearch 예외 처리
+    # - ApiError, TransportError 활용
+    # - 오류 로그 출력
+    except (ApiError, TransportError) as e :
+        print('[Elasticsearch] 오류가 발생했습니다 : ', type(e).__name__)
+
+    # 10. MariaDB 조회 예외 처리
+    # - SQLAlchemyError 
+    except SQLAlchemyError as e :
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+
+def sync_existing_tour_details():
+
+    # 1. 동기화 대상 여행지 조회 SQL 작성
+    # - 방금 DBeaver에서 검증한 SQL문 활용
+    # - text() 활용
+    sql_synced = text('''
+        select 
+            place_code, place_title, place_detail_synced
+        from travel_places
+        where place_detail_synced = 1
+        and place_private = 0
+        and place_title not like '%[가상]%'
+        and place_title not like '휴먼교육센터'
+        order by place_code
+    ''')
+
+    # 2. MariaDB 조회
+    # - try 블록 작성
+    # - Session(engine) 생성
+    # - session.execute() 활용
+    # - mappings().fetchall() 활용
+    # - 조회 결과를 travel_places에 저장
+    try :
+        with Session(engine) as session :
+            travel_places = session.execute(sql_synced).mappings().fetchall()
+    # 3. MariaDB 예외 처리
+    # - SQLAlchemyError 활용
+    # - 오류 로그 출력
+    # - 함수 실행 종료
+    except SQLAlchemyError as e :
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        return
+
+    # 4. 조회된 여행지 개수 출력
+    # - len() 활용
+    print('조회된 여행지 개수 : ', len(travel_places))
+
+    # 5. 동기화 성공 및 실패 건수 변수 선언
+    # - success_count = 0
+    # - fail_count = 0
+    success_count = 0
+    fail_count = 0
+
+    # 6. 조회된 여행지 반복문 작성
+    # - travel_places 활용
+    for place in travel_places :
+
+        # 6-1. 여행지코드 추출
+        # - place_code
+        place_code = place['place_code']
+
+        # 6-2. try 블록 작성
+        # - es_place_update() 호출
+        # - 반환값을 response에 저장
+        try :
+            response = es_place_update(place_code)
+
+        # 6-3. 동기화 결과 확인
+        # - None 또는 skipped 여부 확인
+        # - 성공 또는 실패 건수 증가
+            if response is not None and response['result'] in ['created', 'updated'] :
+                success_count += 1
+            else :
+                fail_count += 1
+
+        # 6-4. OpenAI 예외 처리
+        # - OpenAIError 활용
+        # - 오류 로그 출력
+        # - 실패 건수 증가
+        except OpenAIError as e :
+            print('[OpenAI] 오류가 발생했습니다 : ', place_code, type(e).__name__)
+            fail_count += 1
+
+        # 6-5. Elasticsearch 예외 처리
+        # - ApiError, TransportError 활용
+        # - 오류 로그 출력
+        # - 실패 건수 증가
+        except (ApiError, TransportError) as e :
+            print('[Elasticsearch] 오류가 발생했습니다 : ', type(e).__name__)
+            fail_count += 1
+
+        # 6-6. MariaDB 조회 예외 처리
+        # - SQLAlchemyError 활용
+        # - 오류 로그 출력
+        # - 실패 건수 증가
+        except SQLAlchemyError as e :
+            print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+            fail_count += 1
+
+    # 7. 최종 동기화 결과 출력
+    # - 전체 대상 건수
+    # - 성공 건수
+    # - 실패 건수
+    print('전체 대상 건수 : ', len(travel_places))
+    print('성공 건수 : ', success_count)
+    print('실패 건수 : ', fail_count)
+
 def parse_travel_info(place_info:str | None) :
     # 1. place_info가 None 또는 빈 문자열이면
     #    빈 딕셔너리 반환
@@ -2116,6 +2589,31 @@ def get_travel_bookmark_codes(
             status_code=503,
             detail='여행지 북마크 코드 조회 중 데이터베이스 오류가 발생했습니다. 다시 시도해주세요.'
         )
+
+# 지역별 시군구 목록 조회 API
+
+# 1. GET Router 등록
+# - /travel/api/districts
+@router.get('/travel/api/districts')
+# 2. 함수 선언
+# - travel_api_districts
+# - region: str
+def travel_api_districts(region: str) :
+
+    # 3. 시군구 목록 조회
+    # - get_travel_districts() 호출
+    # - region 전달
+    # - 반환값을 districts에 저장
+    districts = get_travel_districts(region)
+
+    # 4. 조회 결과 반환
+    # - 딕셔너리 형태
+    # - result : success
+    # - districts : 조회된 시군구 목록
+    return {
+        'result' : 'success',
+        'districts' : districts
+    }
     
 @router.get('/travel/api/list')
 def travel_api_list(
@@ -2123,13 +2621,26 @@ def travel_api_list(
     region: str | None = None,
     content_type: int | None = None,
     page: int = Query(default=1, ge=1),
+    sort: str = 'default',
+    district: str | None = None
 ):
+
+    # 1. travel_api_list() 매개변수 추가
+    # - district
+    # - 자료형 : str | None
+    # - 기본값 : None
+
+    # 2. get_travel_list() 호출 부분 수정
+    # - district 매개변수 전달
+    # - 기존 sort 전달 방식 참고
     
     return get_travel_list(
         keyword,
         region,
         content_type,
-        page
+        page,
+        sort=sort,
+        district=district
     )
 
 if __name__ == '__main__' :
@@ -2368,8 +2879,17 @@ def travel_list(
     keyword: str | None = Query(default=None, max_length=200),
     region: str | None = None,
     content_type: int | None = None,
-    page: int = Query(default=1, ge=1)
+    page: int = Query(default=1, ge=1),
+    sort: str = 'default',
+    district: str | None = None
 ):
+
+    # 1. 기존 화면 Router 매개변수 추가
+    # - district
+    # - 자료형 : str | None
+    # - 기본값 : None
+
+
     
     # 1. 오류 메시지 및 상태 코드 초기화
     error_message = None
@@ -2384,11 +2904,16 @@ def travel_list(
     }
 
     try:
+        # 2. 기존 get_travel_list() 호출 부분 수정
+        # - district 매개변수 전달
+        # - sort=sort 전달 방식 참고
         result = get_travel_list(
             keyword,
             region,
             content_type,
-            page
+            page,
+            sort=sort,
+            district=district
         )
     except HTTPException as e :
         error_message = e.detail
@@ -2414,9 +2939,11 @@ def travel_list(
         'keyword' : keyword,
         'region' : region,
         'content_type' : content_type,
+        'sort' : sort,
         'start_page' : start_page,
         'end_page' : end_page,
-        'error_message' : error_message
+        'error_message' : error_message,
+        'district' : district
     }, status_code=status_code)
 
 @router.get("/travel/detail")
