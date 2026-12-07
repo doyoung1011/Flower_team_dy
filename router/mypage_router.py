@@ -174,6 +174,7 @@ def mypage_profile(
             'recent_posts': recent_posts,
             'recent_tickets': recent_tickets,
             'recent_bookmarks': recent_bookmarks,
+            'recent_plans': recent_plans,
             'id_result': id_result,
             'phone_result': phone_result
         }
@@ -635,13 +636,161 @@ def mypage_edit_save(
 def mypage_contact(request: Request):
     return templates.TemplateResponse(request=request, name="pages/mypage/contact.html")
 
+# 내 여행계획 조회
 @router.get("/mypage/plans")
-def mypage_plans(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/plans.html")
+def mypage_plans(
+    request: Request,
+    query: str = '',
+    plan_status: str = '',
+    sort: str = 'newest',
+    session: Session = Depends(get_session)
+):
+    # 로그인한 회원의 고유번호
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return RedirectResponse(
+            url='/error/login-required',
+            status_code=303
+        )
+
+    # 검색어 앞뒤 공백 제거
+    query = query.strip()
+
+    # 여행 상태 구분
+    if plan_status not in ('', '0', '1'):
+        plan_status = ''
+
+    # 정렬 방식
+    if sort == 'oldest':
+        order_by = 'tp.plan_created_at ASC, tp.plan_code ASC'
+
+    elif sort == 'start':
+        order_by = '''
+            start_date IS NULL,
+            start_date ASC,
+            tp.plan_code ASC
+        '''
+
+    else:
+        sort = 'newest'
+        order_by = 'tp.plan_created_at DESC, tp.plan_code DESC'
+
+    # 내 여행계획 조회
+    sql = text(f'''
+        SELECT
+            tp.plan_code,
+            tp.plan_title,
+            tp.plan_is_completed,
+            tp.plan_is_modified,
+            tp.plan_created_at,
+            MIN(ts.schedule_start_time) AS start_date,
+            MAX(ts.schedule_end_time) AS end_date
+
+        FROM travel_plans tp
+
+        LEFT JOIN travel_schedules ts
+        ON tp.plan_code = ts.plan_code
+
+        WHERE tp.user_code = :user_code
+        AND tp.plan_title LIKE :query
+        AND (
+            :plan_status = ''
+            OR tp.plan_is_completed = :plan_status
+        )
+
+        GROUP BY
+            tp.plan_code,
+            tp.plan_title,
+            tp.plan_is_completed,
+            tp.plan_is_modified,
+            tp.plan_created_at
+
+        ORDER BY {order_by}
+    ''')
+
+    plans = session.execute(
+        sql,
+        {
+            'user_code': user_code,
+            'query': '%' + query + '%',
+            'plan_status': plan_status
+        }
+    ).mappings().all()
+
+    return templates.TemplateResponse(
+        request=request,
+        name='pages/mypage/plans.html',
+        context={
+            'plans': plans,
+            'query': query,
+            'plan_status': plan_status,
+            'sort': sort
+        }
+    )
 
 @router.get("/mypage/plans/detail")
 def mypage_plan_detail(request: Request):
     return templates.TemplateResponse(request=request, name="pages/mypage/plan_detail.html")
+
+# 여행 완료 처리
+@router.post('/mypage/plans/complete')
+def mypage_plan_complete(
+    request: Request,
+    plan_code: int = Form(),
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return {
+            'success': False,
+            'message': '로그인이 필요합니다.'
+        }
+
+    try:
+        sql = text('''
+            UPDATE travel_plans
+            SET plan_is_completed = 1
+            WHERE plan_code = :plan_code
+            AND user_code = :user_code
+            AND plan_is_completed = 0
+        ''')
+
+        result = session.execute(
+            sql,
+            {
+                'plan_code': plan_code,
+                'user_code': user_code
+            }
+        )
+
+        count = result.rowcount
+
+        if count != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '처리할 수 없는 여행계획입니다.'
+            }
+
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('여행 완료 처리 오류:', e)
+
+        return {
+            'success': False,
+            'message': '여행 완료 처리에 실패했습니다.'
+        }
+
+    return {
+        'success': True,
+        'message': '여행이 완료 처리되었습니다.'
+    }
 
 @router.get("/mypage/bookmarks")
 def mypage_bookmarks(
