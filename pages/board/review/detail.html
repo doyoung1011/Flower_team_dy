@@ -120,13 +120,18 @@ FLOWER{% endblock %} {% block css %}
             게시글 수정 
           </a>
 
-          <button
-            type="button"
-            class="button button--danger"
-            data-action="delete-post"
-          >
-            게시글 삭제 
-          </button>
+             <!-- 게시글 삭제 -->
+              <form
+                action="/reviews/cut/{{board.board_code}}"
+                method="POST"
+                onsubmit="return confirm('정말 게시글을 삭제하시겠습니까?');"
+              >
+
+                <button type="submit" class="button button--danger">
+                  게시글 삭제
+                </button>
+
+              </form>
 
         {% endif %}
       </div>
