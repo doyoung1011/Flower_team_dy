@@ -2,26 +2,228 @@
 // 여행지 검색, 검색 조건 초기화 및 북마크 등록·삭제 기능
 document.addEventListener('DOMContentLoaded', function() {
 
+    // 1. 시군구 선택 요소 가져오기
+    // - HTML id : district
+    const district = document.querySelector('#district')
+
+    // 2. 정렬 선택 요소 가져오기
+    // - HTML id : sort
+    const sort = document.querySelector('#sort')
+
     const keyword = document.querySelector('#place-keyword')
     const region = document.querySelector('#region')
     const contentType = document.querySelector('#type')
     const searchBtn = document.querySelector('[data-action="search"]')
     const resetBtn = document.querySelector('[data-action="reset-filter"]')
 
+    // 시군구 목록 조회 요청 번호
+    // - 변수명 : districtRequestId
+    // - 초기값 : 0
+    // - 값이 변경되므로 let 활용
+    let districtRequestId = 0
+
+    // 지역별 시군구 목록 조회 함수
+    async function loadTravelDistricts(regionValue, selectedDistrict = '') {
+        // 0-1. districtRequestId 값을 1 증가
+        districtRequestId += 1
+
+        // 0-2. 현재 요청 번호를 별도 변수에 저장
+        // - 변수명 : currentRequestId
+        // - const 활용
+        const currentRequestId = districtRequestId
+
+        // 1. 기존 시군구 option 초기화
+        // - district.innerHTML 활용
+        // - 전체 시군구 option만 남도록 구성
+        district.innerHTML = `
+            <option value="">전체 시군구</option>
+        `
+
+        // 2. 시군구 선택 항목 비활성화
+        // - district.disabled 활용
+        district.disabled = true
+
+        // 3. 지역이 선택되지 않은 경우
+        // - regionValue가 빈 문자열인지 확인
+        // - return으로 함수 종료
+        if(regionValue.trim() == '') {
+            return
+        }
+
+        // 4. 시군구 목록 API 호출
+        try {
+            // 4-1. fetch()를 활용하여 GET 요청
+            // - await 활용
+            // - region 매개변수에 regionValue 전달
+            // - encodeURIComponent() 활용
+            // - 응답을 response 변수에 저장
+
+            const encodedRegion  = encodeURIComponent(regionValue)
+
+            const response = await fetch(`/travel/api/districts?region=${encodedRegion }`, {
+                method: 'GET'
+            })
+
+            // 현재 요청이 최신 요청인지 확인
+            // - currentRequestId와 districtRequestId 비교
+            // - 서로 다른 경우 return
+            if(currentRequestId != districtRequestId) {
+                return
+            }
+
+            // 4-2. 응답 상태 확인
+            // - response.ok 활용
+            // - 정상 응답이 아닌 경우 alert() 출력 후 return
+            if(!response.ok) {
+                // if(response.status == 422) {
+                //     throw new Error('다시 시도해주세요.')
+                // }
+
+                // throw new Error(result['detail'])
+                alert('다시 시도해주세요.')
+                return
+            }
+
+            // 4-3. 응답 데이터를 JSON으로 변환
+            // - await와 response.json() 활용
+            // - data 변수에 저장
+            const data = await response.json()
+
+            if(currentRequestId != districtRequestId) {
+                return
+            }
+
+            // 4-4. 응답 데이터 확인
+            // - console.log() 활용
+            console.log('응답 데이터 : ', data)
+
+            // 5. 시군구 option 생성
+
+            // 5-1. 응답 결과 검증
+            // - data.result가 'success'인지 확인
+            // - 정상 결과가 아닌 경우 alert() 후 return
+            if (data.result != 'success' || !Array.isArray(data.districts)) {
+                alert('오류가 발생했습니다.')
+                return
+            }
+
+            // 5-2. 시군구 목록 반복문 작성
+            // - data.districts 활용
+            // - for...of 반복문 활용
+            for (const district_data of data.districts) {
+
+                // 5-3. option 태그 생성
+                // - document.createElement() 활용
+                const option = document.createElement('option')
+    
+                // 5-4. option의 value 설정
+                // - district_code 활용
+                option.value = district_data.district_code
+    
+                // 5-5. option의 표시 이름 설정
+                // - district_name 활용
+                // - textContent 활용
+                option.textContent = district_data.district_name
+    
+                // 5-6. 생성한 option을 시군구 select에 추가
+                // - district.appendChild() 활용
+                district.appendChild(option)
+            }
+
+
+            // 5-7. 시군구 선택 항목 활성화
+            // - district.disabled 활용
+            // - 시군구 목록이 존재하는 경우에만 활성화
+            if(data.districts.length > 0) {
+                district.disabled = false
+            }
+
+            // 6. 기존 시군구 선택값 복원
+
+            // 6-1. selectedDistrict가 빈 문자열이 아닌지 확인
+            if (selectedDistrict != '') {
+                // 6-2. district.value에 selectedDistrict 값 전달
+                district.value = selectedDistrict
+    
+                // 6-3. 일치하는 option이 없는 경우
+                // - district.value가 빈 문자열인지 확인
+                // - 전체 시군구 상태 유지
+                if(district.value == '') {
+                    district.value = ''
+                }
+            }
+
+        } catch (error) {
+            // 현재 요청이 최신 요청인지 확인
+            // - currentRequestId와 districtRequestId 비교
+            // - 서로 다른 경우 return
+            if(currentRequestId != districtRequestId) {
+                return
+            }
+
+            // API 호출 중 오류 발생 시 console.log() 출력
+            console.log('오류 발생 : ', error)
+
+            // 7-1. 사용자에게 시군구 조회 실패 안내
+            // - alert() 활용
+            alert('시군구 조회에 실패하였습니다.')
+
+            // 7-2. 시군구 선택 항목 초기화
+            // - 전체 시군구 option만 유지
+            district.innerHTML = `
+                <option value="">전체 시군구</option>
+            `
+            // 7-3. 시군구 선택 항목 비활성화
+            district.disabled = true
+        }
+    }
+
     function searchTravelList() {
 
         const keywordValue = keyword.value.trim()
         const regionValue = region.value
+
+        // 1. 현재 선택된 시군구 코드 가져오기
+        // - district.value 활용
+        // - districtValue 변수에 저장
+        const districtValue = district.value.trim()
+
         const contentTypeValue = contentType.value
         
+        // 2. 현재 선택된 정렬 기준 가져오기
+        // - sort.value 활용
+        // - sortValue 변수에 저장
+        const sortValue = sort.value.trim()
+
         const params = `?keyword=${encodeURIComponent(keywordValue)}`
                 + `&region=${encodeURIComponent(regionValue)}`
+                + `&district=${encodeURIComponent(districtValue)}`
                 + `&content_type=${encodeURIComponent(contentTypeValue)}`
+                + `&sort=${encodeURIComponent(sortValue)}`
                 + `&page=1`
 
         location.href = '/travel/list' + params
 
     }
+    
+    // 시도 변경 시 시군구 목록 조회 이벤트
+
+    // 1. region 요소에 addEventListener() 등록
+    // - 이벤트 종류 : change
+    // - 기존 searchBtn 이벤트 등록 방식 참고
+    region.addEventListener('change',function(){
+
+        // 2. 현재 선택된 시도명 가져오기
+        // - region.value 활용
+        // - regionValue 변수에 저장
+        const regionValue = region.value
+
+        // 3. loadTravelDistricts() 함수 호출
+        // - 첫 번째 매개변수에 regionValue 전달
+        // - 두 번째 매개변수는 전달하지 않음
+        loadTravelDistricts(regionValue)
+        
+    })
 
     searchBtn.addEventListener('click',function(){
         searchTravelList()
@@ -232,6 +434,23 @@ document.addEventListener('DOMContentLoaded', function() {
 
         }
     }
+
+    // 여행지 목록 페이지 로딩 시 시군구 초기화
+
+    // 1. 현재 선택된 시도명 가져오기
+    // - region.value 활용
+    // - regionValue 변수에 저장
+    const regionValue = region.value
+
+    // 2. 기존 시군구 선택값 가져오기
+    // - district.dataset.selectedDistrict 활용
+    // - selectedDistrict 변수에 저장
+    const selectedDistrict = district.dataset.selectedDistrict
+
+    // 3. loadTravelDistricts() 함수 호출
+    // - 첫 번째 매개변수 : regionValue
+    // - 두 번째 매개변수 : selectedDistrict
+    loadTravelDistricts(regionValue, selectedDistrict)
 
     // 11. 여행지 목록 페이지 로딩 시 북마크 초기화 함수 호출
     initTravelBookmark()
