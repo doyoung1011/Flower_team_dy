@@ -30,7 +30,7 @@ endblock %} {% block css %}
         name="review_search"
         type="search"
         placeholder="검색어를 입력해 주세요"
-        value="{{ keyword }}"
+        value="{{ review_search }}"
       />
     </div>
     <button type="submit" class="button button--primary" data-action="search">
@@ -38,8 +38,11 @@ endblock %} {% block css %}
     </button>
     
     </form>
+
+
+    <!-- 이걸로 옵션 별로 정렬을 줄꺼임 -->
     <!-- 여기도 정렬 다시 하기 -->
-    <div class="field">
+    <!-- <div class="field">
       <label for="review-sort">정렬</label>
       <select class="select" id="review-sort" name="review_sort">
         <option>최신순</option>
@@ -47,10 +50,10 @@ endblock %} {% block css %}
         <option>추천순</option>
         <option>조회순</option>
       </select>
-    </div>
+    </div> -->
     <!-- 검색 버튼이 아직 깡통이니 버튼도 작동시키기 -->
      
-
+  <!-- 검색 조건을 초기화한다. -->
     <button
       type="button"
       class="button"
@@ -127,7 +130,7 @@ endblock %} {% block css %}
 
         <button
             type="button"
-            onclick="location.href='/board/reviews?page={{ page - 1 }}&keyword={{ keyword | urlencode }}'">
+            onclick="location.href='/board/reviews?page={{ page - 1 }}&reviews_search={{ reviews_search | urlencode }}'">
             이전
         </button>
 
@@ -138,7 +141,7 @@ endblock %} {% block css %}
 
         <button
             type="button"
-            onclick="location.href='/board/reviews?page={{ num }}&keyword={{ keyword | urlencode }}'"
+            onclick="location.href='/board/reviews?page={{ num }}&reviews_search={{ reviews_search | urlencode }}'"
             {% if num == page %}aria-current="page"{% endif %}>
             {{ num }}
         </button>
@@ -150,7 +153,7 @@ endblock %} {% block css %}
 
         <button
             type="button"
-            onclick="location.href='/board/reviews?page={{ page + 1 }}&keyword={{ keyword | urlencode }}'">
+            onclick="location.href='/board/reviews?page={{ page + 1 }}&reviews_search={{ search_keyword | urlencode }}'">
             다음
         </button>
 

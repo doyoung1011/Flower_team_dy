@@ -380,7 +380,7 @@ async def board_free_draft_get(
         'result' : result
     }
     
-
+# 여기가 게시글 및 댓글 대댓글 등록하는 곳입니다
 @router.post('/free/{board_code}')
 def board_free_add(
    request: Request,
@@ -448,8 +448,92 @@ def board_free_add(
     return RedirectResponse(
         url=f'/board/free/detail/{board_code}',
         status_code=303
-    )   
-      
+    )
+
+"""
+댓글 및 대댓글 삭제로직
+원글을 지우기: feat. 사실은 지워지는게 아니라 update문으로 바뀌는 거임
+"""
+
+@router.post('/comment/delete')
+def comment_delete(
+    request: Request,
+    board_code: int = Form(...),
+    board_comment_code: int | None = Form(None),
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    # 로그인 안했으면 걸러주고
+    if user_code is None:
+        raise HTTPException(
+            detail='로그인이 필요합니다',
+            status_code=401
+        )
+
+    # 대댓글이 있는지 없는지를 췍!
+    try:
+        parent_comment_code_chk = text(
+            '''
+            select * 
+            from board_comments
+            where board_parent_comment_code=:board_comment_code 
+            '''
+        )
+        result = session.exec(
+            parent_comment_code_chk,
+            params={
+                'board_comment_code': board_comment_code
+            }
+        ).first()
+
+        # 삭제된 댓글이라고 상태값을 바꾸기 시도
+        if result:
+            sql = text('''
+                update board_comments
+                set board_comment_content='삭제된 댓글입니다.'
+                where board_comment_code=:board_comment_code 
+                and user_code=:user_code 
+            ''')
+        else:
+            sql = text(
+                '''
+                delete from board_comments
+                where board_comment_code=:board_comment_code
+                and board_code=:board_code
+                and user_code=:user_code
+                '''
+            )
+
+        result = session.exec(
+            sql,
+            params={
+                'board_code': board_code,
+                'board_comment_code': board_comment_code,
+                'user_code': user_code,
+                # 'board_parent_comment_code': board_parent_comment_code
+            }
+        )
+
+        session.commit()
+
+        # 댓글 삭제하고나서 원래 자리로 이동!
+        return RedirectResponse(
+            url=f'/board/free/detail/{board_code}',
+            status_code=303
+        )
+
+    except Exception as e:
+        session.rollback()
+        print('에러발생 수정 요망', e)
+        return RedirectResponse(
+            url=f'/board/free/detail/{board_code}',
+            status_code=303
+        )
+
+        
+    
+
     
 # ==========================================
 # 게시글 등록하기(첨부 파일은 나중에-> 첨부 파일이 들어왔으므로
@@ -806,13 +890,10 @@ async def board_draft(
     
     
 # ==========================================
-#  구분 선 입니다............
+#  구분 선 입니다............ 
 # ==========================================
     
 
-
-
-    
 #게시글 삭제: 내가 쓴 게시글에 한하여 삭제한다.    
 # 순차적으로 밑에서 부터 지우는 구조
 
@@ -1751,17 +1832,18 @@ review이런거 모여있는 곳입니다
 ## 여행 후기 게시판 리스트 라우팅
 #최신순, 오래된순, 추천 많은순, 조회순으로다가 검색도 가능해짐  
 #####################################################    
+# 여기는 여행후기가 모여 있는 곳입니다
 @router.get("/board/reviews")
 def board_reviews_list(
     request: Request,
-    keyword: str = '',
+    reviews_search: str = '',
     page: int = 1,
     session: Session = Depends(get_session)
 ):
 
     print("여행후기 접속 정상이니?")
 
-    keyword = keyword.strip()  # 혹시 모를 공백 제거
+    reviews_search = reviews_search.strip()  # 혹시 모를 공백 제거
 
     if page < 1:
         page = 1
@@ -1783,10 +1865,10 @@ def board_reviews_list(
         WHERE (bp.board_type = "REVIEW")
         AND (bp.board_private=0)
         AND (
-            :keyword = ''
+            :reviews_search = ''
             OR board_title LIKE :search_keyword
         )
-        and board_private=0
+        
         ORDER BY board_created_at desc
         LIMIT :page_start, :page_size
         '''
@@ -1796,8 +1878,8 @@ def board_reviews_list(
     result = session.exec(
         sql,
         params={
-            'keyword': keyword,
-            'search_keyword': '%' + keyword + '%',
+            'reviews_search': reviews_search,
+            'search_keyword': '%' + reviews_search + '%',
             'page_start': page_start,
             'page_size': page_size
         }
@@ -1811,7 +1893,7 @@ def board_reviews_list(
         FROM board_posts
         WHERE board_type = "REVIEW"
         AND (
-            :keyword = ''
+            :reviews_search  = ''
             OR board_title LIKE :search_keyword
             
         )
@@ -1821,8 +1903,8 @@ def board_reviews_list(
     board_fere_count = session.exec(
         sql_count,
         params={
-            'keyword': keyword,
-            'search_keyword': '%' + keyword + '%'
+            'reviews_search':reviews_search,
+            'search_keyword': '%' + reviews_search + '%'
         }
     ).scalar_one()
 
@@ -1834,7 +1916,7 @@ def board_reviews_list(
         name="pages/board/review/list.html",
         context={
             'board_reviews_list': board_reviews_list,
-            'keyword': keyword,
+            'reviews_search': reviews_search,
             'page': page,
             'total_page': total_page,
         }
@@ -1927,54 +2009,57 @@ def board_reviews_detail(
     # 댓글 및 대댓글 재귀조회
     
     reple_sql=text('''
-                   
-        with recursive comment_recu AS(
-            select 
-                bc.board_comment_code,
-                bc.board_comment_content,
-                bc.board_parent_comment_code,	
-                bc.user_code,
-                u.user_nickname,
-                bc.board_code,
-                1 as level,
-                cast(bc.board_comment_code as char(1000)) as sort_key
-                
-            from board_comments bc 
-            join users u  using(user_code )
-            where (bc.board_parent_comment_code is null) 
-            AND bc.board_code=:board_code
-            
-            union all
-            select 
-                
+        WITH RECURSIVE comment_recu AS (
+
+            -- 부모 댓글 조회
+            SELECT
                 bc.board_comment_code,
                 bc.board_comment_content,
                 bc.board_parent_comment_code,
-                
+                bc.board_comment_created_at,
                 bc.user_code,
                 u.user_nickname,
                 bc.board_code,
-                
-                cr.level +1 as level,
-                
-                concat(
-                cr.sort_key,
-                '-',
-                bc.board_comment_code
-                ) as sort_key
-                
-                from board_comments bc
-                join comment_recu cr
-                on bc.board_parent_comment_code=cr.board_comment_code
-                join users u 
-                on bc.user_code =u.user_code 
-            )
+                1 AS level,
+                CAST(bc.board_comment_code AS CHAR(1000)) AS sort_key
 
-            select * 
-            from comment_recu
-            order  by sort_key;           
-                            
-                    
+            FROM board_comments bc
+            JOIN users u USING(user_code)
+
+            WHERE bc.board_parent_comment_code IS NULL
+            AND bc.board_code = :board_code
+
+            UNION ALL
+
+            -- 대댓글 재귀 조회
+            SELECT
+                bc.board_comment_code,
+                bc.board_comment_content,
+                bc.board_parent_comment_code,
+                bc.board_comment_created_at,
+                bc.user_code,
+                u.user_nickname,
+                bc.board_code,
+                cr.level + 1 AS level,
+
+                CONCAT(
+                    cr.sort_key,
+                    '-',
+                    bc.board_comment_code
+                ) AS sort_key
+
+            FROM board_comments bc
+
+            JOIN comment_recu cr
+            ON bc.board_parent_comment_code = cr.board_comment_code
+
+            JOIN users u
+            ON bc.user_code = u.user_code
+        )
+
+        SELECT *
+        FROM comment_recu
+        ORDER BY sort_key;
     ''')
     
     reple_list=session.exec(
@@ -3440,85 +3525,3 @@ def board_review_detail_report(request: Request):
 def board_plan_detail_report(request: Request):
     return templates.TemplateResponse(request=request, name="pages/board/plan/detail_report.html")
 
-@router.get("/board/free/posts/2/report")
-def board_free_detail_2_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_2_report.html")
-
-
-
-@router.get("/board/free/posts/6/report")
-def board_free_detail_6_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/free/detail_6_report.html")
-
-
-@router.get("/board/reviews/posts/4/report")
-def board_review_detail_4_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_4_report.html")
-
-@router.get("/board/reviews/posts/5/report")
-def board_review_detail_5_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_5_report.html")
-
-@router.get("/board/reviews/posts/6/report")
-def board_review_detail_6_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_6_report.html")
-
-@router.get("/board/plans/posts/2/report")
-def board_plan_detail_2_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail_2_report.html")
-
-@router.get("/board/plans/posts/3/report")
-def board_plan_detail_3_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail_3_report.html")
-
-@router.get("/board/plans/posts/4/report")
-def board_plan_detail_4_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail_4_report.html")
-
-@router.get("/board/plans/posts/5/report")
-def board_plan_detail_5_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail_5_report.html")
-
-@router.get("/board/plans/posts/6/report")
-def board_plan_detail_6_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail_6_report.html")
-
-@router.get("/board/reviews/posts/2/itinerary")
-def board_review_itinerary_2(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/itinerary_2.html")
-
-@router.get("/board/reviews/posts/3/itinerary")
-def board_review_itinerary_3(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/itinerary_3.html")
-
-@router.get("/board/reviews/posts/4/itinerary")
-def board_review_itinerary_4(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/itinerary_4.html")
-
-@router.get("/board/reviews/posts/5/itinerary")
-def board_review_itinerary_5(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/itinerary_5.html")
-
-@router.get("/board/reviews/posts/6/itinerary")
-def board_review_itinerary_6(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/itinerary_6.html")
-
-@router.get("/board/plans/posts/2/itinerary")
-def board_plan_itinerary_2(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/itinerary_2.html")
-
-@router.get("/board/plans/posts/3/itinerary")
-def board_plan_itinerary_3(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/itinerary_3.html")
-
-@router.get("/board/plans/posts/4/itinerary")
-def board_plan_itinerary_4(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/itinerary_4.html")
-
-@router.get("/board/plans/posts/5/itinerary")
-def board_plan_itinerary_5(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/itinerary_5.html")
-
-@router.get("/board/plans/posts/6/itinerary")
-def board_plan_itinerary_6(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/itinerary_6.html")

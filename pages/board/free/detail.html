@@ -1,3 +1,4 @@
+
 {% extends "pages/layout/layout.html" %}
 
 {% block title %}게시글 상세 | FLOWER{% endblock %}
@@ -62,15 +63,15 @@
             <img
               src="{{ file.board_file }}"
               alt="첨부 이미지"
-              style="max-width: 300px;"
+              style="max-width: 320px;"
             >
 
-            <button
+            <!-- <button
               type="button"
               onclick="location.href='/download?file_name={{ file.board_file.split('/')[-1] }}'"
             >
               파일 다운받기
-            </button>
+            </button> -->
 
           </div>
 
@@ -213,33 +214,33 @@
 
     {% for comment in reple_list %}
 
-      <div
-        class="comment-item"
-        style="margin-left: {{ [((comment.level - 1) * 10), 120] | min }}px;"
-      >
+    <div
+      class="comment-item"
+      style="margin-left: {{ [((comment.level - 1) * 10), 120] | min }}px;"
+    >
 
-        <div class="comment-avatar" aria-hidden="true">
-          <i class="fa-regular fa-user"></i>
-        </div>
+      <div class="comment-avatar" aria-hidden="true">
+        <i class="fa-regular fa-user"></i>
+      </div>
 
-        {% if comment.level == 1 %}
+      {% if comment.level == 1 %}
 
-          <!-- 최상위 댓글 -->
-          <div class="comment">
+        <!-- 최상위 댓글 -->
+        <div class="comment">
 
-            <strong>{{ comment.user_nickname }}</strong>
+          <strong>{{ comment.user_nickname }}</strong>
 
-            <p>{{ comment.board_comment_content }}</p>
+          <p>{{ comment.board_comment_content }}</p>
 
-            <!-- 대댓글 작성 -->
+          {% if comment.board_comment_content != '삭제된 댓글입니다.' %}
+
+            <!-- 부모 댓글 답글 작성 -->
             <details class="comment-reply-editor">
 
               <summary aria-label="이 댓글에 답글 쓰기">
-
                 <span class="button button--small reply-toggle">
                   답글 쓰기
                 </span>
-
               </summary>
 
               <div class="reply-compose">
@@ -273,14 +274,9 @@
                   </div>
 
                   <div class="form-actions">
-
-                    <button
-                      type="submit"
-                      class="button button--primary"
-                    >
+                    <button type="submit" class="button button--primary">
                       답글 등록
                     </button>
-
                   </div>
 
                 </form>
@@ -289,68 +285,189 @@
 
             </details>
 
-          </div>
+            <!-- 부모 댓글 삭제 -->
+            <form action="/comment/delete" method="POST">
 
-        {% else %}
+              <input
+                type="hidden"
+                name="board_code"
+                value="{{ board.board_code }}"
+              >
 
-          <!-- 대댓글 -->
-          <div class="reply" style="margin-left: 30px;">
+              <input
+                type="hidden"
+                name="board_comment_code"
+                value="{{ comment.board_comment_code }}"
+              >
 
-            <strong>{{ comment.user_nickname }}</strong>
+              <input
+                type="hidden"
+                name="board_parent_comment_code"
+                value=""
+              >
 
-            <p>{{ comment.board_comment_content }}</p>
+              <button
+                type="submit"
+                class="button button--small"
+                onclick="return confirm('댓글을 삭제하시겠습니까?');"
+              >
+                삭제
+              </button>
 
-          </div>
+            </form>
 
-        {% endif %}
+          {% endif %}
 
-      </div>
+        </div>
+
+      {% else %}
+
+        <!-- 대댓글인곳 -->
+        <div class="reply" style="margin-left: 30px;">
+
+          <strong>{{ comment.user_nickname }}</strong>
+
+          <p>{{ comment.board_comment_content }}</p>
+
+          {% if comment.board_comment_content != '삭제된 댓글입니다.' %}
+
+            <!-- 대댓글에 대한 답글 작성 -->
+            <details class="comment-reply-editor">
+
+              <summary aria-label="이 답글에 답글 쓰기">
+                <span class="button button--small reply-toggle">
+                  답글 쓰기
+                </span>
+              </summary>
+
+              <div class="reply-compose">
+
+                <form
+                  action="/free/{{ board.board_code }}"
+                  method="POST"
+                >
+
+                  <input
+                    type="hidden"
+                    name="board_parent_comment_code"
+                    value="{{ comment.board_comment_code }}"
+                  >
+
+                  <div class="field">
+
+                    <label for="reply-{{ comment.board_comment_code }}">
+                      답글 입력
+                    </label>
+
+                    <textarea
+                      class="textarea"
+                      id="reply-{{ comment.board_comment_code }}"
+                      name="board_comment_content"
+                      rows="3"
+                      placeholder="이 답글에 대한 답글을 입력해 주세요."
+                      required
+                    ></textarea>
+
+                  </div>
+
+                  <div class="form-actions">
+                    <button type="submit" class="button button--primary">
+                      답글 등록
+                    </button>
+                  </div>
+
+                </form>
+
+              </div>
+
+            </details>
+
+            <!-- 대댓글 삭제 -->
+            <form action="/comment/delete" method="POST">
+
+              <input
+                type="hidden"
+                name="board_code"
+                value="{{ board.board_code }}"
+              >
+
+              <input
+                type="hidden"
+                name="board_comment_code"
+                value="{{ comment.board_comment_code }}"
+              >
+
+              <input
+                type="hidden"
+                name="board_parent_comment_code"
+                value="{{ comment.board_parent_comment_code }}"
+              >
+
+              <button
+                type="submit"
+                class="button button--small"
+                onclick="return confirm('답글을 삭제하시겠습니까?');"
+              >
+                삭제
+              </button>
+
+            </form>
+
+          {% endif %}
+
+        </div>
+
+      {% endif %}
+
+    </div>
 
     {% endfor %}
 
+  </section>
 
-    <!-- 일반 댓글 작성 -->
-    <form
-      action="/free/{{ board.board_code }}"
-      method="POST"
+
+  <!-- 일반 댓글 작성 -->
+  <form
+    action="/free/{{ board.board_code }}"
+    method="POST"
+  >
+
+    <!-- 최상위 댓글이므로 부모 댓글 코드 없음 -->
+    <input
+      type="hidden"
+      name="board_parent_comment_code"
+      value=""
     >
 
-      <!-- 최상위 댓글이므로 부모 댓글 코드 없음 -->
-      <input
-        type="hidden"
-        name="board_parent_comment_code"
-        value=""
+    <div class="field">
+
+      <label for="comment-content">
+        댓글 입력
+      </label>
+
+      <textarea
+        class="textarea"
+        id="comment-content"
+        name="board_comment_content"
+        rows="5"
+        placeholder="댓글을 입력해 주세요."
+        required
+      ></textarea>
+
+    </div>
+
+    <div class="form-actions">
+
+      <button
+        type="submit"
+        class="button button--primary"
       >
+        댓글 등록
+      </button>
 
-      <div class="field">
+    </div>
 
-        <label for="comment-content">
-          댓글 입력
-        </label>
-
-        <textarea
-          class="textarea"
-          id="comment-content"
-          name="board_comment_content"
-          rows="5"
-          placeholder="댓글을 입력해 주세요."
-          required
-        ></textarea>
-
-      </div>
-
-      <div class="form-actions">
-
-        <button
-          type="submit"
-          class="button button--primary"
-        >
-          댓글 등록
-        </button>
-
-      </div>
-
-    </form>
+  </form>
 
   </section>
 
