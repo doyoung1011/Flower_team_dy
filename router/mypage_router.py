@@ -68,13 +68,72 @@ def mypage_profile(
         LIMIT 3
     '''), {'user_code': user_code}).mappings().all()
 
+    # 여행지 북마크 조회
+    recent_travel_bookmarks = session.execute(text('''
+        SELECT
+            tp.place_code AS target_code,
+            tp.place_title AS title,
+            'place' AS bookmark_type
+        FROM travel_bookmarks tb
+        JOIN travel_places tp
+        ON tb.place_code = tp.place_code
+        WHERE tb.user_code = :user_code
+        AND tp.place_private = 0
+        ORDER BY tb.travel_bookmark_code DESC
+        LIMIT 3
+    '''), {'user_code': user_code}).mappings().all()
+
+    # 게시글 북마크 조회
+    recent_board_bookmarks = session.execute(text('''
+        SELECT
+            bp.board_code AS target_code,
+            bp.board_title AS title,
+            bp.board_type AS bookmark_type
+        FROM board_bookmarks bb
+        JOIN board_posts bp
+        ON bb.board_code = bp.board_code
+        WHERE bb.user_code = :user_code
+        AND bp.board_private = 0
+        ORDER BY bb.bookmark_code DESC
+        LIMIT 3
+    '''), {'user_code': user_code}).mappings().all()
+
+    # 최근 여행계획 조회
+    recent_plans = session.execute(text('''
+        SELECT
+            plan_code,
+            plan_title,
+            plan_is_completed,
+            plan_is_modified,
+            plan_created_at
+        FROM travel_plans
+        WHERE user_code = :user_code
+        ORDER BY plan_created_at DESC, plan_code DESC
+        LIMIT 3
+    '''), {'user_code': user_code}).mappings().all()
+
+    # 북마크 목록 통합
+    recent_bookmarks = []
+
+    for row in recent_travel_bookmarks:
+        recent_bookmarks.append(row)
+
+    for row in recent_board_bookmarks:
+        recent_bookmarks.append(row)
+
+    # 제목순 정렬
+    recent_bookmarks.sort(key=lambda row: row['title'])
+
+    # 최대 3개 표시
+    recent_bookmarks = recent_bookmarks[:3]
+
     # 로그인한 회원의 연락처 가져오기
     email = request.session.get('user_email')
     phone = request.session.get('user_phone')
 
     # 연락처 미등록 시 기본값
-    id_result = 'NULL이다 십새끼야'
-    phone_result = 'NULL이다 십새끼야'
+    id_result = 'NULL'
+    phone_result = 'NULL'
 
     # 이메일 마스킹
     if email:
@@ -114,6 +173,8 @@ def mypage_profile(
         context={
             'recent_posts': recent_posts,
             'recent_tickets': recent_tickets,
+            'recent_bookmarks': recent_bookmarks,
+            'recent_plans': recent_plans,
             'id_result': id_result,
             'phone_result': phone_result
         }
@@ -190,12 +251,14 @@ def mypage_phone_send(
     user_phone: str = Form(),
     session: Session = Depends(get_session)
 ):
+    
     if not re.fullmatch(r'010-[0-9]{4}-[0-9]{4}', user_phone):
         return {
             'success': False,
             'message': '휴대폰 번호를 확인해주세요.'
         }
 
+    # 전화번호에 - 붙이기
     phone = user_phone.replace('-', '')
 
     # 기존 회원 휴대폰번호 조회
@@ -527,11 +590,13 @@ def mypage_edit_save(
     if profile_password:
         hashed = crypt(profile_password)
 
-        sql_pw = text('''
+        sql_pw = text(
+        '''
             UPDATE users
             SET user_pw = :user_pw
             WHERE user_code = :user_code
-        ''')
+        '''
+        )
 
         session.execute(
             sql_pw,
@@ -571,17 +636,379 @@ def mypage_edit_save(
 def mypage_contact(request: Request):
     return templates.TemplateResponse(request=request, name="pages/mypage/contact.html")
 
+# 내 여행계획 조회
 @router.get("/mypage/plans")
-def mypage_plans(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/plans.html")
+def mypage_plans(
+    request: Request,
+    query: str = '',
+    plan_status: str = '',
+    sort: str = 'newest',
+    session: Session = Depends(get_session)
+):
+    # 로그인한 회원의 고유번호
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return RedirectResponse(
+            url='/error/login-required',
+            status_code=303
+        )
+
+    # 검색어 앞뒤 공백 제거
+    query = query.strip()
+
+    # 여행 상태 구분
+    if plan_status not in ('', '0', '1'):
+        plan_status = ''
+
+    # 정렬 방식
+    if sort == 'oldest':
+        order_by = 'tp.plan_created_at ASC, tp.plan_code ASC'
+
+    elif sort == 'start':
+        order_by = '''
+            start_date IS NULL,
+            start_date ASC,
+            tp.plan_code ASC
+        '''
+
+    else:
+        sort = 'newest'
+        order_by = 'tp.plan_created_at DESC, tp.plan_code DESC'
+
+    # 내 여행계획 조회
+    sql = text(f'''
+        SELECT
+            tp.plan_code,
+            tp.plan_title,
+            tp.plan_is_completed,
+            tp.plan_is_modified,
+            tp.plan_created_at,
+            MIN(ts.schedule_start_time) AS start_date,
+            MAX(ts.schedule_end_time) AS end_date
+
+        FROM travel_plans tp
+
+        LEFT JOIN travel_schedules ts
+        ON tp.plan_code = ts.plan_code
+
+        WHERE tp.user_code = :user_code
+        AND tp.plan_title LIKE :query
+        AND (
+            :plan_status = ''
+            OR tp.plan_is_completed = :plan_status
+        )
+
+        GROUP BY
+            tp.plan_code,
+            tp.plan_title,
+            tp.plan_is_completed,
+            tp.plan_is_modified,
+            tp.plan_created_at
+
+        ORDER BY {order_by}
+    ''')
+
+    plans = session.execute(
+        sql,
+        {
+            'user_code': user_code,
+            'query': '%' + query + '%',
+            'plan_status': plan_status
+        }
+    ).mappings().all()
+
+    return templates.TemplateResponse(
+        request=request,
+        name='pages/mypage/plans.html',
+        context={
+            'plans': plans,
+            'query': query,
+            'plan_status': plan_status,
+            'sort': sort
+        }
+    )
 
 @router.get("/mypage/plans/detail")
 def mypage_plan_detail(request: Request):
     return templates.TemplateResponse(request=request, name="pages/mypage/plan_detail.html")
 
+# 여행 완료 처리
+@router.post('/mypage/plans/complete')
+def mypage_plan_complete(
+    request: Request,
+    plan_code: int = Form(),
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return {
+            'success': False,
+            'message': '로그인이 필요합니다.'
+        }
+
+    try:
+        sql = text('''
+            UPDATE travel_plans
+            SET plan_is_completed = 1
+            WHERE plan_code = :plan_code
+            AND user_code = :user_code
+            AND plan_is_completed = 0
+        ''')
+
+        result = session.execute(
+            sql,
+            {
+                'plan_code': plan_code,
+                'user_code': user_code
+            }
+        )
+
+        count = result.rowcount
+
+        if count != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '처리할 수 없는 여행계획입니다.'
+            }
+
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('여행 완료 처리 오류:', e)
+
+        return {
+            'success': False,
+            'message': '여행 완료 처리에 실패했습니다.'
+        }
+
+    return {
+        'success': True,
+        'message': '여행이 완료 처리되었습니다.'
+    }
+
 @router.get("/mypage/bookmarks")
-def mypage_bookmarks(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/bookmarks.html")
+def mypage_bookmarks(
+    request: Request,
+    query: str = '',
+    bookmark_type: str = '',
+    sort: str = 'title',
+    page: int = 1,
+    session: Session = Depends(get_session)
+):
+    # 로그인한 회원의 고유번호
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return RedirectResponse(
+            url='/error/login-required',
+            status_code=303
+        )
+
+    # 검색어 앞뒤 공백 제거
+    query = query.strip()
+
+    # 허용된 북마크 유형 검사
+    if bookmark_type not in ('', 'place', 'free', 'review', 'plan'):
+        bookmark_type = ''
+
+    # 허용된 정렬 방식 검사
+    if sort not in ('title', 'newest', 'oldest'):
+        sort = 'title'
+
+    # 정렬 방식
+    if sort == 'oldest':
+        order_by = 'ASC'
+    else:
+        order_by = 'DESC'
+
+    # 북마크 목록
+    bookmarks = []
+
+    # 여행지 북마크 조회
+    if bookmark_type in ('', 'place'):
+
+        sql = text(f'''
+            SELECT
+                tb.travel_bookmark_code AS bookmark_code,
+                tp.place_code AS target_code,
+                tp.place_title AS title,
+                'place' AS bookmark_type
+
+            FROM travel_bookmarks tb
+
+            JOIN travel_places tp
+            ON tb.place_code = tp.place_code
+
+            WHERE tb.user_code = :user_code
+            AND tp.place_private = 0
+            AND tp.place_title LIKE :query
+
+            ORDER BY tb.travel_bookmark_code {order_by}
+        ''')
+
+        travel_bookmarks = session.execute(
+            sql,
+            {
+                'user_code': user_code,
+                'query': '%' + query + '%'
+            }
+        ).mappings().all()
+
+        for row in travel_bookmarks:
+            bookmarks.append(row)
+
+    # 게시글 북마크 조회
+    if bookmark_type != 'place':
+
+        if bookmark_type == 'free':
+            board_type = 'FREE'
+        elif bookmark_type == 'review':
+            board_type = 'REVIEW'
+        elif bookmark_type == 'plan':
+            board_type = 'PLAN'
+        else:
+            board_type = ''
+
+        sql = text(f'''
+            SELECT
+                bb.bookmark_code,
+                bp.board_code AS target_code,
+                bp.board_title AS title,
+                bp.board_type AS bookmark_type
+
+            FROM board_bookmarks bb
+
+            JOIN board_posts bp
+            ON bb.board_code = bp.board_code
+
+            WHERE bb.user_code = :user_code
+            AND bp.board_private = 0
+            AND bp.board_title LIKE :query
+            AND (:board_type = '' OR bp.board_type = :board_type)
+
+            ORDER BY bb.bookmark_code {order_by}
+        ''')
+
+        board_bookmarks = session.execute(
+            sql,
+            {
+                'user_code': user_code,
+                'query': '%' + query + '%',
+                'board_type': board_type
+            }
+        ).mappings().all()
+
+        for row in board_bookmarks:
+            bookmarks.append(row)
+
+    # 제목순 정렬
+    if sort == 'title':
+        bookmarks.sort(key=lambda row: row['title'])
+
+    # 페이지 설정
+    if page < 1:
+        page = 1
+
+    page_size = 10
+
+    total_count = len(bookmarks)
+
+    total_page = (
+        total_count + page_size - 1
+    ) // page_size
+
+    if total_page > 0:
+        page = min(page, total_page)
+
+    page_start = (page - 1) * page_size
+
+    bookmarks = bookmarks[
+        page_start:page_start + page_size
+    ]
+
+    return templates.TemplateResponse(
+        request=request,
+        name='pages/mypage/bookmarks.html',
+        context={
+            'bookmarks': bookmarks,
+            'query': query,
+            'bookmark_type': bookmark_type,
+            'sort': sort,
+            'page': page,
+            'total_page': total_page,
+            'total_count': total_count
+        }
+    )
+
+# 내 북마크 해제
+@router.post('/mypage/bookmarks/delete')
+def mypage_bookmark_delete(
+    request: Request,
+    bookmark_code: int = Form(),
+    bookmark_type: str = Form(),
+    session: Session = Depends(get_session)
+):
+    # 로그인한 회원의 고유번호
+    user_code = request.session.get('user_code')
+
+    # 게시글 북마크 해제
+    if bookmark_type in ('FREE', 'REVIEW', 'PLAN'):
+
+        sql = text('''
+            DELETE FROM board_bookmarks
+            WHERE bookmark_code = :bookmark_code
+            AND user_code = :user_code
+        ''')
+
+    else:
+        return {
+            'success': False,
+            'message': '잘못된 북마크 유형입니다.'
+        }
+
+    try:
+        result = session.execute(
+            sql,
+            {
+                'bookmark_code': bookmark_code,
+                'user_code': user_code
+            }
+        )
+
+        # 삭제된 북마크 개수 확인
+        count = result.rowcount
+
+        if count != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '해제할 수 없는 북마크입니다.'
+            }
+
+        # DB 저장
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('북마크 해제 오류:', e)
+
+        return {
+            'success': False,
+            'message': '북마크 해제에 실패했습니다.'
+        }
+
+    return {
+        'success': True,
+        'message': '북마크가 해제되었습니다.'
+    }
 
 @router.get("/mypage/posts")
 def mypage_posts(
@@ -856,7 +1283,7 @@ def mypage_drafts(
         board_type = ''
 
     # 허용된 초안 유형 검사
-    if draft_type not in ('', 'NEW'):
+    if draft_type not in ('', 'NEW', 'EDIT'):
         draft_type = ''
 
     # 정렬 방식
@@ -917,7 +1344,8 @@ def mypage_drafts(
             board_draft_private,
             board_draft_created_at,
             board_type,
-            board_draft_status
+            board_draft_status,
+            board_code
 
         {where_sql}
 
