@@ -140,7 +140,10 @@ def logout(
 # 약관 동의
 @router.get("/auth/terms")
 def preview_terms(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/auth/terms.html")
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/auth/terms.html"
+    )
 
 # 회원가입
 @router.get("/auth/account")

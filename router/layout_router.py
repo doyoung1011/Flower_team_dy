@@ -38,3 +38,10 @@ def preview_index(request: Request):
 @router.get("/preview/info")
 def preview_info(request: Request):
     return templates.TemplateResponse(request=request, name="pages/preview/info.html")
+
+@router.get("/preview/terms")
+def preview_terms(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/preview/terms.html"
+    )
