@@ -240,6 +240,18 @@
 .bookmark[aria-pressed=true] svg {
   fill:var(--primary)
 }
+
+/* 여행지 카드 북마크 등록 상태 */
+.bookmark[data-action="travel-bookmark"][aria-pressed="true"] .icon {
+    fill: #2563eb;
+    stroke: #2563eb;
+}
+
+/* 여행지 카드 북마크 버튼 비활성화 상태 */
+.bookmark[data-action="travel-bookmark"]:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 .card-media .photo-note {
   position:absolute;
   bottom:10px;
