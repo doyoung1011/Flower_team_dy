@@ -2,6 +2,7 @@
 board 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음.
 있긴함....  2026-12-04 날씨도 좋음 상쾌함 좋음
 """
+from fastapi import HTTPException
 from pathlib import Path
 from typing import Optional
 from fastapi import APIRouter, Request
@@ -815,7 +816,7 @@ async def board_draft(
 #게시글 삭제: 내가 쓴 게시글에 한하여 삭제한다.    
 # 순차적으로 밑에서 부터 지우는 구조
 
-@router.post('/free/{board_code}/delete')
+@router.post('/reviews/cut/{board_code}')
 def board_cut(
     request: Request,
     board_code: int,
@@ -2574,6 +2575,250 @@ def board_review_edit(
             'board_file':board_file
         }
     )
+    
+    
+# 여행 후기 게시글 수정 후 등록 라우터
+@router.post("/board/reviews/edit")
+def board_free_ADD(
+    request: Request,
+    board_code:int= Form(),
+    board_title:str = Form(),
+    board_content:str = Form(),
+    board_file: list[UploadFile] = File(default=[]),
+    board_private:int=Form(),
+    session: Session = Depends(get_session)
+
+    ):
+    user_code=request.session.get('user_code')
+        
+        #만약에 아니면 튕겨내기
+    if not user_code:
+            return RedirectResponse(
+                url='/board/free'
+            )
+            
+    #해당 글의 제목과 내용을 확인한다
+    
+    if not board_title.strip() or not board_content.strip():
+        return{
+            'error':'에러가 발생했습니다'
+        }
+        
+    # 수정할 게시글 조회하기
+    try:
+        sql_chk=text(
+            '''
+            select 
+                board_code,
+                board_content,
+                board_title
+            from 
+                board_posts
+            where 
+                board_code=:board_code
+                
+            
+            '''
+            )
+        board=session.exec(
+            sql_chk,
+            params={
+                'board_code':board_code          
+            }
+        ).mappings().fetchone()
+        
+        # 게시글 수정하는 sql
+        
+        sql_update=text('''
+                        
+        update board_posts
+        set 
+            board_content=:board_content,
+            board_title=:board_title,
+            board_private=:board_private
+            where board_code=:board_code
+            AND user_code=:user_code
+                                
+        ''')
+        
+        session.exec(
+        sql_update,
+        params={
+        'board_content':board_content,
+        'board_title':board_title,
+        'board_private': board_private,
+        'board_code':board_code,
+        'user_code':user_code,
+            
+        }  
+        )
+        
+        # 여기에다가 파일 수정 함수 추가
+        
+        '''
+        if문 같은 걸로 파일 첨부 이력이 있는 지
+        없는 지만 생각해서 체크하면 될 거같은데 모르겠다..
+        
+        '''
+        
+        # 파일이 있으면 지우고 새로 올리지 뭐...
+        
+        for file in board_file:
+            if file.filename:
+            
+                file_cut=text('''
+                    delete from board_files
+                    where board_code=:board_code                
+                ''')
+                session.exec(
+                    file_cut,
+                    params={
+                        'board_code':board_code
+                    }
+                )
+
+                
+            session.commit()
+                
+                
+        
+    except Exception as e:
+        print("*"*100)
+        print("에러가 발생했습니다",e)
+        print("*"*100)
+        
+    return RedirectResponse(
+        url=f'/board/reviews/detail/{board_code}',
+        status_code=303
+    )
+# 여행지 후기 삭제하기
+@router.post('/board/reviews/delete')
+def review_cut(
+    request: Request,
+    board_code: int,
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    if not user_code:
+        raise HTTPException(
+                    status_code=401,
+                    detail='로그인이 필요한 서비스입니다.'
+                )
+
+    try:
+        # 댓글 삭제 (자식 댓글부터 삭제)
+        sql_cut_reple = text('''
+            DELETE FROM board_comments
+            WHERE board_code = :board_code
+            AND NOT EXISTS (
+                SELECT *
+                FROM (
+                    SELECT board_parent_comment_code
+                    FROM board_comments
+                    WHERE board_parent_comment_code IS NOT NULL
+                ) AS bpc
+                WHERE bpc.board_parent_comment_code =
+                    board_comments.board_comment_code
+            )
+        ''')
+
+        while True:
+            result = session.exec(
+                sql_cut_reple,
+                params={
+                    'board_code': board_code
+                }
+            )
+
+            if result.rowcount == 0:
+                break
+
+        # 북마크 삭제
+        bookmark_cut = text('''
+            DELETE FROM board_bookmarks
+            WHERE  board_code = :board_code
+        ''')
+
+        cut_result = session.exec(
+            bookmark_cut,
+            params={
+                'board_code': board_code
+            }
+        )
+        #  디버깅용 프린트문 
+        # print("삭제된 북마크 개수:", cut_result.rowcount)
+
+        # 3. 추천 / 비추천 이력 삭제
+        reaction_cut = text('''
+            DELETE FROM board_reactions
+            WHERE board_code = :board_code
+        ''')
+
+        session.exec(
+            reaction_cut,
+            params={
+                'board_code': board_code
+            }
+        )
+        # 이미지 삭제
+        
+        img_cut=text(
+            '''
+            DELETE from board_files
+            where board_code=:board_code
+            '''
+            
+        )
+        img_cut_result=session.exec(
+            img_cut,
+            params={
+                'board_code':board_code
+            }
+        )
+        print("삭제된 이미지 개수:", img_cut_result.rowcount)
+
+        # 게시글 삭제
+        sql_cut = text('''
+            DELETE FROM board_posts
+            WHERE board_code = :board_code
+            AND user_code = :user_code
+        ''')
+
+        result = session.exec(
+            sql_cut,
+            params={
+                'board_code': board_code,
+                'user_code': user_code
+            }
+        )
+        print('삭제된 게시 글 수는 몇개일 까요오오옷', result.rowcount)
+
+        if result.rowcount == 0:
+            session.rollback()
+            print('삭제 실패...')
+            return RedirectResponse(
+                url='/board/free',
+                status_code=303
+            )
+
+        # 모든 삭제가 성공했을 때 한 번만 커밋
+        session.commit()
+
+        print('게시글 삭제 성공!')
+
+    except Exception as e:
+        session.rollback()
+        print('게시글 삭제 오류:', e)
+        
+    return HTMLResponse(
+                content=f'''
+                <script>
+                    alert('게시글 삭제가 완료되었습니다.');
+                location.href='/board/reviews'    
+                </script>
+                '''     
+            )
 
 
 
