@@ -30,6 +30,8 @@ from langgraph.graph import StateGraph, START, END
 
 from config import APIHUB_AUTH_KEY, SERVICE_KEY
 
+import json
+
 # 최종 파일 2
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -50,18 +52,27 @@ templates = Jinja2Templates(directory=str(BASE_DIR))
 @router.post('/planner/langgraph_test')
 async def langgraph_test(param: State):
     print('langgraph_test 실행 성공')
-    print(param)
+    print("param : ", param)
+    # data = param.model_dump_json()
+    # data  = await request.json()
+    # print("data : ", data)
+    # print("type(data) : ", type(data)) # type : dict
     
     graph = StateGraph(State)
     
     # graph.add_node("query_node", planner_query)
     graph.add_node("query_node", planner_require_analy)
     graph.add_node("validator", planner_validation)
-    graph.add_node("explain_node", planner_explain)
+    # graph.add_node("explain_node", planner_explain)
     
     # 1-3. Edge 연결
     
     graph.add_edge(START, "query_node")
+    # graph.add_edge("query_node", "explain_node")
+    # graph.add_edge("query_node", "print_node")
+    # graph.add_edge("explain_node", END)
+    # graph.add_edge("print_node", END)
+    # graph.add_edge("query_node", END)
 
     # 1-4. 조건부 Edge 구현
     
@@ -92,8 +103,11 @@ async def langgraph_test(param: State):
     result = await test_graph.ainvoke({
         "question": param.question,
         "condition_check": param.condition_check,
-        "additional_check": param.additional_check    
+        "additional_check": param.additional_check, 
+        "result": param.result   
     })
+    
+    print("langgraph result : ", result)
     
     return result
     
@@ -128,7 +142,7 @@ class State(BaseModel):
     # 테스트용
     question: dict[str, Any]
     condition_check: Optional[str] = None
-    additional_check: Optional[bool] = False
+    additional_check: Optional[str] = None
     # user_code: int
     # content_type_id: int
     # region_code: int
@@ -139,11 +153,11 @@ class State(BaseModel):
     # recommends: Optional[list[dict]] = []
     
     # explain: Optional[str] = "LLM 응답 없음"
-    result: dict[str, str] = Field(default_factory=dict)
+    result: dict[str, Any]
 
 class QueryResult(BaseModel):
     condition_check : Literal['OK', 'NO']
-    additional_check : Literal[True, False]
+    additional_check : Literal['OK', 'NO']
 
 # class TestResult(BaseModel):
 #     result: dict[str, Any] = {
@@ -231,10 +245,11 @@ def planner_explain(state: State):
                 """
                 LangGraph를 테스트하는 중이야.
                 결과값을 출력하는 단계의 테스트이기 때문에
-                result에 임의의 값을 넣어주면 돼.
+                받은 결과값을 그대로 주기만 하면 돼.
+                없다면 "결과값이 없습니다"를 출력해.
                 """
             ),
-            ("human", "***사용자 질문 : {question}")
+            ("human", "***사용자 질문 : {result}")
         ]
     )
     
@@ -245,7 +260,7 @@ def planner_explain(state: State):
     
     chain = prompt | model
     
-    result = chain.invoke({"question": state.question})
+    result = chain.invoke({"question": state.result})
     
     print(result)
     
@@ -254,6 +269,7 @@ def planner_explain(state: State):
     }
 
 # 2. Query Agent 연결
+
 # 3. (보류)ML Agent 연결
 # 4. Weather Agent 연결
 # 5. 검색조건 Agent 및 관광지 검색
@@ -268,12 +284,14 @@ def planner_input(request: Request):
 @router.post("/planner/require/analy")
 async def planner_require_analy(state: State):
     print("planner_require_analy 실행 성공")
+    # print("state.question : ", state.question)
 
-    # data = await request.json()
-    # print("data:", data)
-    # print("type(data):", type(data))
+    data = json.loads(state.model_dump_json())
+    print("data:", data)
+    print("type(data):", type(data))
+    print("data.question:", data['question'])
 
-    # print("js에서 가져온 입력 data:", state.question)
+    print("js에서 가져온 입력 data:", state.question)
     # print("js에서 가져온 입력 type(data):", type(state.question))
     # print("출발지:",data['start_area'])
     # print("도착지:",data['end_area'])
@@ -293,14 +311,15 @@ async def planner_require_analy(state: State):
                 "하지만, **natural-query에 값이 있다면 그걸 바탕으로 판단**해."
                 "또, 대기업, 중견기업 등의 협력사 혹은 기업 내의 팀과 다른 팀처럼"
                 "다른 Agent에게 분석한 내용을 전달까지 하는 것이 해야할 일이야."
-                "그러기 위해 추가로 필요한 정보들이나 전달받은 것들 중 모호해서 확실히 해야 할 정보들을 되물을 수 있어."
+                "그러기 위해 추가로 필요한 누락된 필수값 정보들이나 전달받은 것들 중 모호해서 확실히 해야 할 정보들을 되물을 수 있어."
                 "다만, \"알아서\"와 같이 너에게 판단을 위임하는 뉘앙스가 풍겨진다면 추가적인 질문을 하지 않아도 돼."
                 "추가적인 질문이 필요없다. 다음 단계로 넘어가 될 것 같다. 판단되면 condition_check에 'OK'를 줘. 아니라면 'NO'를 주고."
-                '이미 condition_check에 값이 들어가있는 상황이라면 위와 같이 변경하면 돼.'
+                "이미 condition_check에 값이 들어가있는 상황이라면 위와 같이 변경하면 돼."
+                "다만, 필수 입력값들과 natural-query의 값이 다르게 입력된 부분이 있다면 확인하기 위한 추가질문을 해야돼."
                 "**당부사항:자연어 같은 용어는 사용하지 않아야 돼. 일반 사용자도 이해할 수 있을 법한 어휘로."
                 "되물을 때의 질문 형식은 아래와 같아."
                 "또, 답변 형태에서 '''json()'''은 제거하고 내용물이 되는 json으로 구성해서 답해주면 좋겠어."
-                '분석된 조건은 "분석결과" 추가 질문은 "질문"이라는 key값으로 고정해.'
+                'condition_check는 "condition_check", 분석된 조건은 "분석결과" 추가 질문은 "질문"이라는 key값으로 고정해.'
                 '도착지는 "목적지"라는 key값으로 고정해.'
                 '여행기간의 형식은 "박", "일"을 key값으로 가지는 json 형태로.'
                 "여행날짜는 시작일, 종료일을 key값으로 가지는 하나의 json이 아니라 여행시작일, 여행종료일이라는 별도의 key값으로 분리해야해."
@@ -325,13 +344,39 @@ async def planner_require_analy(state: State):
     # import json
     chain = prompt | model
     # result = chain.invoke({"data": json.dumps(state.question, ensure_ascii=False)})
-    result = chain.invoke({"data": state.question})
+    result = chain.invoke({"data": data["question"]})
+    
+    
+    parsed_result = json.loads(result.content)
 
     print('결과 : ',result)
     print('-'*30)
-    print('state.result : ', state.result)
+    print("parsed_result : ", parsed_result)
+    # print('state.result : ', state.result)
+    
+    # 여기서 에러. 문자열이라 가공해줘야됨.
+    # print('condition_check : ', result.content.condition_check)
+    
+    # condition_check_start_index = result.content.find("condition_check") # index 반환
+    # condition_check_len = len("condition_check")
+    # text_slice = condition_check_start_index + condition_check_len
+    # start_slice = 4
+    # end_slice = start_slice + 2
+    # analysis_index = result.content.find("분석결과")
+    # analysis_result = result.content[analysis_index - 1:]
+    # print("condition_check_start_index : ", condition_check_start_index)
+    # print("condition_check_len : ", condition_check_len)
+    # # print(condition_check_total_len)
+    # condition_check = result.content[(text_slice + start_slice):(text_slice + end_slice)]
+    # print('condition_check:', condition_check)
+    # print('-'*30)
+    # print('result : ', result.content)
+    # # result.content = condition_check, 분석결과, 질문 모두 포함
+    # print('-'*30)
+    # print("분석결과:", analysis_result)
 
-    return result
+    return {"condition_check": parsed_result['condition_check'], "result": parsed_result}
+    # return {"result": result.content}
 
 
 @router.post("/planner/additional_data")

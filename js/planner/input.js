@@ -146,7 +146,8 @@ window.onload = () => {
         const payload = {
             question: input_data,
             condition_check: 'NO',
-            additional_check: false
+            additional_check: 'NO',
+            result: {}
         }
 
         // console.log(input_data);
@@ -165,37 +166,45 @@ window.onload = () => {
             // })
             body: JSON.stringify(payload)
 
-        }).then((res)=>{
-            if (!res.ok) throw new Error(`HTTP 오류: ${res.status}`);
-            return res.json();
         })
-        .then((data) => {
-            const parsed_data = JSON.parse(data.content);
+            .then((res) => {
+                if (!res.ok) throw new Error(`HTTP 오류: ${res.status}`);
+                return res.json();
+            }).then((data) => {
+                console.log("data : ", data);
+                console.log("typeof(data) : ", typeof (data));
+                //     console.log("data.content : ",data.content);
+                // //     console.log("data.result : ", `{${data.result}}`);
+                //     console.log("typeof(data.result) ", typeof(data.result));
 
-            console.log("응답:", parsed_data);
-            console.log("응답:", parsed_data['분석결과']);
-            console.log("응답:", typeof(parsed_data['분석결과']));
-            console.log("응답:", typeof(parsed_data));
-            // console.log("응답:", data['분석결과']['목적지']);
-            // console.log("응답:", data['분석결과']['여행시작일']);
-            // console.log("응답:", data['분석결과']['여행종료일']);
-            // console.log("응답:", data['분석결과']['여행기간']);
-            // console.log("응답:", data['분석결과']['여행인원']);
-            // console.log("응답:", data['질문']);
-            set_analy_condition(parsed_data);
-            additional_question(parsed_data);
-        })
-        .catch((err) => console.error("실패:", err));
+                const parsed_data = data.result;
+
+                // console.log("응답:", parsed_data);
+                // console.log("분석결과:", parsed_data['분석결과']);
+                //     console.log("typeof(분석결과):", typeof(parsed_data['분석결과']));
+                //     console.log("typeof(parsed_data):", typeof(parsed_data));
+                //     console.log("목적지:", data['분석결과']['목적지']);
+                //     console.log("여행시작일:", data['분석결과']['여행시작일']);
+                //     console.log("여행종료일:", data['분석결과']['여행종료일']);
+                //     console.log("여행기간:", data['분석결과']['여행기간']);
+                //     console.log("여행인원:", data['분석결과']['여행인원']);
+                //     console.log("추가질문:", data['질문']);
+                set_analy_condition(parsed_data);
+                additional_question(parsed_data);
+            }).catch((err) => console.error("실패:", err));
 
         // const data = await response.json();
-        // // console.log(data);
+        // const parsed_result = JSON.parse(data);
+        // console.log('data : ', data);
+        // console.log('typeof(data) : ', typeof(data));
+        // console.log('data.result : ', data.result);
+        // console.log('parsed_result : ', parsed_result);
+        // console.log('parsed_result.result : ', parsed_result.result);
 
         // console.log('result:', result);
 
-        // console.log('result["분석결과"]:', result["분석결과"]);
-        // console.log('result["질문"]:', result['질문']);
-
-        // return result;
+        // console.log('result["분석결과"]:', parsed_result.result["분석결과"]);
+        // console.log('result["질문"]:', parsed_result.result['질문']);
 
         // set_analy_condition();
 
@@ -210,16 +219,16 @@ window.onload = () => {
             const analy_end_date = document.getElementById('parsed-date-end');
             const analy_people = document.getElementById('parsed-people');
 
-            if (data['분석결과']['목적지'] == undefined){
+            if (data['분석결과']['목적지'] == undefined) {
                 analy_end_area.value = '미정';
             } else {
-                analy_end_area.value = data['분석결과']['목적지'];
+                analy_end_area.value = data['목적지'];
             }
-            
+
             if (data['분석결과']['여행기간']['일'] == 1) {
                 analy_duration.value = '당일치기';
-            } 
-            else if ((data['분석결과']['여행기간']['박'] == null) || (data['분석결과']['여행기간']['일'] == null)){
+            }
+            else if ((!data['분석결과']['여행기간']['박'] || !data['분석결과']['여행기간']['일']) || data['분석결과']['여행기간']['박'] == '미정' || data['분석결과']['여행기간']['일'] == '미정') {
                 analy_duration.value = '미정';
             }
             else {
@@ -227,14 +236,18 @@ window.onload = () => {
             }
             if (data['분석결과']['여행취향'] == []) {
                 analy_style.value = '미입력';
-            } 
-            else if (data['분석결과']['여행취향'] == undefined){
+            }
+            else if (data['분석결과']['여행취향'] == undefined) {
                 analy_style.value = '미입력';
             }
             else {
                 analy_style.value = data['분석결과']['여행취향'];
             }
-            analy_budget.value = `${data['분석결과']['예산']['금액']}${data['분석결과']['예산']['단위']}`;
+            if (!data['분석결과']['예산']['금액'] || !data['분석결과']['예산']['단위'] || data['분석결과']['예산']['금액'] == '미정') {
+                analy_budget.value = '미정';
+            }else {
+                analy_budget.value = `${data['분석결과']['예산']['금액']}${data['분석결과']['예산']['단위']}`;
+            }
             analy_start_date.value = data['분석결과']['여행시작일'];
             analy_end_date.value = data['분석결과']['여행종료일'];
             analy_people.value = data['분석결과']['여행인원'];
@@ -244,14 +257,14 @@ window.onload = () => {
         async function additional_question(data) {
             const question_div = document.querySelector('div .question-bubble');
             let question_line = '';
-
-            if (!data["질문"].length){
+            question_div.parentNode.hidden = false;
+            if (!data["질문"].length) {
                 question_div.parentNode.hidden = true;
-            } else{
-            for (i in data["질문"]) {
-                question_line += `<li>${data["질문"][i]}</li>`;
-            }
-            question_div.innerHTML = `
+            } else {
+                for (i in data["질문"]) {
+                    question_line += `<li>${data["질문"][i]}</li>`;
+                }
+                question_div.innerHTML = `
                 <strong> 조건 미확인/모호한 조건 · 추가 질문</strong >
                     <ul>
                         ${question_line}
