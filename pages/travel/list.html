@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<!-- 여행지 목록 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<!-- 여행지 목록 화면 시작 -->
 <div class="container service-page">
     <p class="breadcrumb">
         <a class="" href="/">홈</a> <span>/</span> 여행지 목록
@@ -36,7 +36,7 @@
                 <option value="부산광역시" {% if region == '부산광역시' %}selected{% endif %}>부산광역시</option>
                 <option value="대구광역시" {% if region == '대구광역시' %}selected{% endif %}>대구광역시</option>
                 <option value="인천광역시" {% if region == '인천광역시' %}selected{% endif %}>인천광역시</option>
-                <option value="광주광역시" {% if region == '광주광역시' %}selected{% endif %}>광주광역시</option>
+                <!-- <option value="광주광역시" {% if region == '광주광역시' %}selected{% endif %}>광주광역시</option> -->
                 <option value="대전광역시" {% if region == '대전광역시' %}selected{% endif %}>대전광역시</option>
                 <option value="울산광역시" {% if region == '울산광역시' %}selected{% endif %}>울산광역시</option>
                 <option value="세종특별자치시" {% if region == '세종특별자치시' %}selected{% endif %}>세종특별자치시</option>
@@ -44,21 +44,21 @@
                 <option value="강원특별자치도" {% if region == '강원특별자치도' %}selected{% endif %}>강원특별자치도</option>
                 <option value="충청북도" {% if region == '충청북도' %}selected{% endif %}>충청북도</option>
                 <option value="충청남도" {% if region == '충청남도' %}selected{% endif %}>충청남도</option>
+                <option value="전남광주통합특별시" {% if region == '전남광주통합특별시' %}selected{% endif %}>전남광주통합특별시</option>
                 <option value="전북특별자치도" {% if region == '전북특별자치도' %}selected{% endif %}>전북특별자치도</option>
-                <option value="전라남도" {% if region == '전라남도' %}selected{% endif %}>전라남도</option>
+                <!-- <option value="전라남도" {% if region == '전라남도' %}selected{% endif %}>전라남도</option> -->
                 <option value="경상북도" {% if region == '경상북도' %}selected{% endif %}>경상북도</option>
                 <option value="경상남도" {% if region == '경상남도' %}selected{% endif %}>경상남도</option>
                 <option value="제주특별자치도" {% if region == '제주특별자치도' %}selected{% endif %}>제주특별자치도</option>
             </select>
         </div>
-        <!-- <div class="field">
+        <div class="field">
             <label for="district">시군구</label>
-            <select class="select" id="district" name="district">
-                <option>전체 시군구</option>
-                <option>강릉시</option>
-                <option>속초시</option>
+            <select class="select" id="district" name="district"
+                data-selected-district="{{ district or '' }}" disabled>
+                <option value="">전체 시군구</option>
             </select>
-        </div> -->
+        </div>
         <div class="field">
             <label for="type">관광지 유형</label>
             <select class="select" id="type" name="type">
@@ -75,8 +75,9 @@
         <div class="field">
             <label for="sort">정렬</label>
             <select class="select" id="sort" name="sort">
-                <option>기본순</option>
-                <option>이름순</option>
+                <option value="default" {% if sort == 'default' %}selected{% endif %}>기본순</option>
+                <option value="name" {% if sort == 'name' %}selected{% endif %}>이름순</option>
+                <option value="popular" {% if sort == 'popular' %}selected{% endif %}>인기순</option>
             </select>
         </div>
         <button type="button" class="button button--primary" data-action="search">검색</button>
@@ -94,10 +95,17 @@
                     {% else %}
                         <div class="image-empty">등록된 이미지가 없습니다.</div>
                     {% endif %}
-                    <button type="button" class="bookmark" aria-label="{{ place.place_title }}" aria-pressed="false"
-                        data-action="travel-bookmark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <button type="button"
+                        class="bookmark"
+                        aria-label="{{ place.place_title }}"
+                        aria-pressed="false"
+                        data-action="travel-bookmark"
+                        data-place-code="{{ place.place_code }}"
+                        disabled>
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M6 3h12v18l-6-4-6 4V3Z" />
-                        </svg></button>
+                        </svg>
+                    </button>
                     <span class="photo-note">분위기 이미지</span>
                 </div>
                 <div class="card-body">
@@ -106,10 +114,12 @@
                         <a class="title-button" href="/travel/detail?place_code={{ place.place_code }}">{{ place.place_title }}</a>
                     </h3>
                     {% if place.place_content %}
-                        {% if place.place_content | length > 50 %}
-                        <p class="card-description">{{ 	place.place_content[:50] }}...
-                            <a href="/travel/detail?place_code={{ place.place_code }}" style="font-weight:bold;">더보기</a>
-                        </p>
+                        {% if place.place_content | length > 100 %}
+                            <p class="card-description">{{ place.place_content[:100] }}...
+                                <a href="/travel/detail?place_code={{ place.place_code }}" style="font-weight:bold;">더보기</a>
+                            </p>
+                        {% else %}
+                            <p class="card-description">{{ place.place_content }}</p>
                         {% endif %}
                     {% else %}
                         <p class="card-description">등록된 여행지 소개가 없습니다.</p>
@@ -134,39 +144,55 @@
             </div>
         {% endfor %}
     </div>
+    <!-- 페이징 링크 검색 조건 유지 -->
+
+    <!--
+    1. region 매개변수 뒤에 district 추가
+    - 기존 region 작성 방식 참고
+    - district가 None이면 빈 문자열 전달
+    - urlencode 활용
+
+    2. content_type 매개변수 뒤에 sort 추가
+    - sort가 없으면 'default' 전달
+
+    3. 기존 page 매개변수 유지
+
+    4. 처음, 이전, 페이지 번호, 다음, 마지막
+    총 5개의 페이징 링크에 동일하게 적용
+    -->
     {% if not error_message and total_pages > 0 %}
     <nav class="pagination" aria-label="목록 페이지"
         data-action="travel-pagination">
         {% if page > 1 %}
-            <a href="/travel/list?keyword={{ (keyword or '') | urlencode }}&region={{ (region or '') | urlencode }}&content_type={{ content_type or 0 }}&page=1">
+            <a href="/travel/list?keyword={{ (keyword or '') | urlencode }}&region={{ (region or '') | urlencode }}&district={{ (district or '') | urlencode }}&content_type={{ content_type or 0 }}&sort={{ (sort or 'default') }}&page=1">
                 처음
             </a>
         {% endif %}
         {% if start_page > 1 %}
-            <a href="/travel/list?keyword={{ (keyword or '') | urlencode }}&region={{ (region or '') | urlencode }}&content_type={{ content_type or 0 }}&page={{ start_page - 1 }}">
+            <a href="/travel/list?keyword={{ (keyword or '') | urlencode }}&region={{ (region or '') | urlencode }}&district={{ (district or '') | urlencode }}&content_type={{ content_type or 0 }}&sort={{ (sort or 'default') }}&page={{ start_page - 1 }}">
                 이전
             </a>
         {% endif %}
         {% for p in range(start_page, end_page +1) %}
-            <a href="/travel/list?keyword={{ (keyword or '') | urlencode }}&region={{ (region or '') | urlencode }}&content_type={{ content_type or 0 }}&page={{ p }}" 
+            <a href="/travel/list?keyword={{ (keyword or '') | urlencode }}&region={{ (region or '') | urlencode }}&district={{ (district or '') | urlencode }}&content_type={{ content_type or 0 }}&sort={{ (sort or 'default') }}&page={{ p }}" 
             {% if p == page %}aria-current="page"{% endif %}>
                 {{ p }}
             </a>
         {% endfor %}
         {% if end_page < total_pages %}
-            <a href="/travel/list?keyword={{ (keyword or '') | urlencode }}&region={{ (region or '') | urlencode }}&content_type={{ content_type or 0 }}&page={{ end_page + 1 }}">
+            <a href="/travel/list?keyword={{ (keyword or '') | urlencode }}&region={{ (region or '') | urlencode }}&district={{ (district or '') | urlencode }}&content_type={{ content_type or 0 }}&sort={{ (sort or 'default') }}&page={{ end_page + 1 }}">
                 다음
             </a>
         {% endif %}
         {% if page < total_pages %}
-            <a href="/travel/list?keyword={{ (keyword or '') | urlencode }}&region={{ (region or '') | urlencode }}&content_type={{ content_type or 0 }}&page={{ total_pages }}">
+            <a href="/travel/list?keyword={{ (keyword or '') | urlencode }}&region={{ (region or '') | urlencode }}&district={{ (district or '') | urlencode }}&content_type={{ content_type or 0 }}&sort={{ (sort or 'default') }}&page={{ total_pages }}">
                 마지막
             </a>
         {% endif %}
     </nav>
     {% endif %}
 </div>
-<!-- 여행지 목록 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+<!-- 여행지 목록 화면 종료 -->
 {% endblock %}
 
 {% block js %}

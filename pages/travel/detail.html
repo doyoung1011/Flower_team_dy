@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<!-- 여행지 상세정보 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<!-- 여행지 상세정보 화면 시작 -->
 <div class="container service-page">
     {% if error_message %}
     <div class="travel-empty">
@@ -33,16 +33,13 @@
             {% else %}
             <div class="image-empty">등록된 이미지가 없습니다.</div>
             {% endif %}
-            <figure class="map-placeholder" aria-label="지도 위치 표시용 정적 예시">
-                <div class="map-water">
-                </div>
-                <div class="map-road">
-                </div>
-                <span class="map-pin pin-a">1</span>
-                <span class="map-pin pin-b">2</span>
-                <span class="map-pin pin-c">3</span>
-                <figcaption>지도·경로 표시 영역 · Kakao 지도 연동 예정</figcaption>
-            </figure>
+            <!-- 카카오 지도 출력 영역 -->
+            <div id="travel-map"
+                class="travel-map"
+                data-latitude="{{ travel_detail.place_latitude }}"
+                data-longitude="{{ travel_detail.place_longitude }}"
+                data-title="{{ travel_detail.place_title }}">
+            </div>
         </div>
         <div class="content-card">
             <p class="card-region">{{ travel_detail.place_region }}</p>
@@ -61,7 +58,15 @@
                 {% endfor %}
             </dl>
             <div class="form-actions action-group-balanced action-group--4">
-                <button type="button" class="button " data-action="travel-bookmark">북마크</button>
+                <button
+                    type="button"
+                    class="button"
+                    data-action="travel-bookmark"
+                    aria-pressed="false"
+                    disabled
+                >
+                    북마크
+                </button>
                 <a class="button button--primary" href="/planner">이 여행지로 일정 추천받기</a>
                 <a class="button" href="/board/reviews">여행 후기 보기</a>
                 <a class="button" href="/board/plans">여행 계획 공유 보기</a>
@@ -73,9 +78,12 @@
         <a class="button" href="/travel/list">여행지 목록으로</a>
     </div>
 </div>
-<!-- 여행지 상세정보 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+<!-- 여행지 상세정보 화면 종료 -->
 {% endblock %}
 
 {% block js %}
+{% if not error_message %}
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey={{ KAKAO_MAP_API_KEY }}"></script>
+{% endif %}
 <script src="/js/travel/detail.js" defer></script>
 {% endblock %}

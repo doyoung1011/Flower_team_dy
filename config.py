@@ -36,3 +36,5 @@ DATABASE_URL = URL.create(
 )
 
 TOUR_API_KEY = os.getenv('TOUR_API_KEY')
+
+KAKAO_MAP_API_KEY = os.getenv('KAKAO_MAP_API_KEY')
