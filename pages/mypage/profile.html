@@ -96,9 +96,20 @@
             <ul class="dashboard-records">
                 {% for post in recent_posts %}
                 <li>
-                    <div>{% if post.board_type == 'FREE' %}<a href="/board/free/detail/{{ post.board_code }}">{{
-                            post.board_title }}</a>{% else %}<span>{{ post.board_title }}</span>{% endif %}</div><span
-                        class="record-type">{% if post.board_type == 'FREE' %}자유게시판{% elif post.board_type == 'REVIEW'
+                    <div>
+                        {% if post.board_type == 'FREE' %}
+                        <a href="/board/free/detail/{{ post.board_code }}">
+                            {{ post.board_title }}
+                        </a>
+                        {% elif post.board_type == 'REVIEW' %}
+                        <a href="/board/reviews/detail/{{ post.board_code }}">
+                            {{ post.board_title }}
+                        </a>
+                        {% else %}
+                        <span>{{ post.board_title }}</span>
+                        {% endif %}
+                    </div>
+                    <span class="record-type">{% if post.board_type == 'FREE' %}자유게시판{% elif post.board_type == 'REVIEW'
                         %}여행 후기{% elif post.board_type == 'PLAN' %}계획 공유{% else %}{{ post.board_type }}{% endif %}{% if
                         post.board_private == 1 %} · 비공개{% endif %}</span>
                 </li>

@@ -113,7 +113,14 @@
 
             {% endif %}
 
-            <a class="text-link" href="{% if comment.board_type == 'FREE' %}/board/free/detail/{{ comment.board_code }}{% elif comment.board_type == 'REVIEW' %}/board/reviews/detail?board_code={{ comment.board_code }}{% elif comment.board_type == 'PLAN' %}/board/plans/detail?board_code={{ comment.board_code }}{% else %}#{% endif %}">
+            <a class="text-link" 
+            href="{% if comment.board_type == 'FREE' %}
+            /board/free/detail/{{ comment.board_code }}
+            {% elif comment.board_type == 'REVIEW' %}
+            /board/reviews/detail/{{ comment.board_code }}
+            {% elif comment.board_type == 'PLAN' %}
+            /board/reviews/detail/{{ comment.board_code }}
+            {% else %}#{% endif %}">
                 {{ comment.board_title }}
             </a>
 
@@ -125,7 +132,14 @@
 
         <div class="form-actions">
 
-            <a class="button button--primary" href="{% if comment.board_type == 'FREE' %}/board/free/detail/{{ comment.board_code }}{% elif comment.board_type == 'REVIEW' %}/board/reviews/detail?board_code={{ comment.board_code }}{% elif comment.board_type == 'PLAN' %}/board/plans/detail?board_code={{ comment.board_code }}{% else %}#{% endif %}">
+            <a class="button button--primary" 
+            href="{% if comment.board_type == 'FREE' %}
+            /board/free/detail/{{ comment.board_code }}
+            {% elif comment.board_type == 'REVIEW' %}
+            /board/reviews/detail/{{ comment.board_code }}
+            {% elif comment.board_type == 'PLAN' %}
+            /board/reviews/detail/{{ comment.board_code }}
+            {% else %}#{% endif %}">
                 원문 보기
             </a>
 
