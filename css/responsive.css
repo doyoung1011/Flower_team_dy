@@ -29,7 +29,7 @@
   .card-body,.post-body {
     padding:18px
   }
-  .quick-links button {
+  .quick-links a {
     padding:0 24px
   }
 }
@@ -74,7 +74,7 @@
   .hero-search {
     margin-inline:24px
   }
-  .quick-links button {
+  .quick-links a {
     padding:0 20px;
     font-size:.8rem
   }
@@ -214,7 +214,7 @@
     display:grid;
     grid-template-columns:repeat(3,minmax(0,1fr))
   }
-  .quick-links button {
+  .quick-links a {
     flex-direction:column;
     gap:7px;
     padding:0 6px;
@@ -428,7 +428,7 @@
   .quick-links {
     grid-template-columns:repeat(4,minmax(0,1fr))
   }
-  .quick-links button {
+  .quick-links a {
     font-size:.65rem;
     letter-spacing:-.02em
   }
@@ -449,7 +449,7 @@
   }
 }
 @media(max-width:600px) {
-  .quick-links button {
+  .quick-links a {
     font-size:.7rem
   }
   .brand-assets {
@@ -464,7 +464,7 @@
 }
 /* 최종 터치 영역 및 작은 화면 보정 */
 @media(max-width:600px) {
-  .quick-links button {
+  .quick-links a {
     font-size:.7rem
   }
   .search-tabs .tab {
@@ -483,4 +483,13 @@
   .brand-assets img:last-child {
     width:80px
   }
+}
+/* 메인페이지 모바일 카드 여백 보정 */
+@media(max-width:600px) {
+    .home-content .main-card-title,
+    .home-content .post-body h3,
+    .home-content .card-description,
+    .home-content .post-excerpt {
+        min-height: 0;
+    }
 }

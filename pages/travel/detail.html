@@ -67,9 +67,9 @@
                 >
                     북마크
                 </button>
-                <a class="button button--primary" href="/planner">이 여행지로 일정 추천받기</a>
-                <a class="button" href="/board/reviews">여행 후기 보기</a>
-                <a class="button" href="/board/plans">여행 계획 공유 보기</a>
+                <a class="button button--primary" href="/planner?place_code={{ travel_detail.place_code }}">이 여행지로 일정 추천받기</a>
+                <a class="button" href="/board/reviews?reviews_place_code={{ travel_detail.place_code }}">여행 후기 보기</a>
+                <a class="button" href="/board/plans?place_code={{ travel_detail.place_code }}">여행 계획 공유 보기</a>
             </div>
         </div>
     </div>
