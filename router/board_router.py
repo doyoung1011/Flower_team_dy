@@ -1839,15 +1839,18 @@ review이런거 모여있는 곳입니다
 # 페이징 작업은 다시해야됨
 @router.get("/board/reviews")
 def board_reviews_list(
-    request: Request,
-    reviews_search: str = '',
-    reviews_place_code: int | None = None,
+    request: Request, 
+    reviews_search: str = '', # 이거는 검색할 때 쓸것.
+    # reviews_place_code: int | None = None,
     page: int = 1,
     session: Session = Depends(get_session)
 ):
 
     print("여행후기 접속 정상이니?")
-
+    """
+    페이징은 추후에 수정 예정입니다
+    """
+    
     reviews_search = reviews_search.strip()  # 혹시 모를 공백 제거
 
     if page < 1:
@@ -1873,11 +1876,7 @@ def board_reviews_list(
             :reviews_search = ''
             OR board_title LIKE :search_keyword
         )
-        
-        AND(
-            :reviews_place_code IS NULL
-            OR bp.reviews_place_code = :reviews_place_code
-        )
+ 
         
         ORDER BY board_created_at desc
         LIMIT :page_start, :page_size
@@ -1890,7 +1889,7 @@ def board_reviews_list(
         params={
             'reviews_search': reviews_search,
             'search_keyword': '%' + reviews_search + '%',
-            'reviews_place_code':reviews_place_code,
+            # 'reviews_place_code':reviews_place_code,
             'page_start': page_start,
             'page_size': page_size
         }
@@ -1908,10 +1907,7 @@ def board_reviews_list(
             :reviews_search = ''
             OR board_title LIKE :search_keyword
         )
-        AND (
-            :reviews_place_code IS NULL
-            OR reviews_place_code = :reviews_place_code
-        )
+      
     ''')
 
     board_fere_count = session.exec(
@@ -1919,7 +1915,7 @@ def board_reviews_list(
         params={
             'reviews_search':reviews_search,
             'search_keyword': '%' + reviews_search + '%',
-            'reviews_place_code':reviews_place_code
+            # 'reviews_place_code':reviews_place_code
         }
     ).scalar_one()
 
@@ -1932,7 +1928,7 @@ def board_reviews_list(
         context={
             'board_reviews_list': board_reviews_list,
             'reviews_search': reviews_search,
-            'reviews_place_code':reviews_place_code,
+            # 'reviews_place_code':reviews_place_code,
             'page': page,
             'total_page': total_page,
         }
