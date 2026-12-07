@@ -54,7 +54,7 @@
   gap:0;
   padding:28px 0 4px
 }
-.quick-links button {
+.quick-links a {
   display:flex;
   align-items:center;
   justify-content:center;
@@ -67,13 +67,13 @@
   font-size:.87rem;
   font-weight:650
 }
-.quick-links button:last-child {
+.quick-links a:last-child {
   border:0
 }
 .quick-links .icon {
   color:var(--primary)
 }
-.quick-links button:hover {
+.quick-links a:hover {
   color:var(--primary)
 }
 .popular {
@@ -130,4 +130,112 @@
 }
 .main-card-title {
   font-size:1.12rem
+}
+
+
+/* 메인페이지 게시글 이미지 영역 */
+.post-media {
+    position: relative;
+    aspect-ratio: 1.95;
+    overflow: hidden;
+    background: #eef2ee;
+}
+
+/* 메인페이지 게시글 이미지 */
+.post-media > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 350ms ease;
+}
+
+/* 메인페이지 게시글 이미지 hover 효과 */
+.post-card:hover .post-media > img {
+    transform: scale(1.035);
+}
+
+/* 메인페이지 게시글 참고 이미지 안내 */
+.post-body .photo-note {
+    font-size: 0.75rem;
+    color: #64748b;
+    margin: 4px 0;
+}
+
+/* 메인페이지 공통 이미지 미등록 */
+.post-image-empty {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #f5f5f5;
+    color: #777;
+    font-size: 14px;
+}
+
+/* 메인페이지 여행 후기 이미지 비율 조정 */
+.home-reviews .post-media,
+.home-plans .post-media {
+    aspect-ratio: 1.35;
+}
+
+/* 메인페이지 카드 세로 정렬 */
+.home-content .travel-card,
+.home-content .post-card {
+    display: flex;
+    flex-direction: column;
+}
+
+/* 메인페이지 카드 본문 영역 확장 */
+.home-content .card-body,
+.home-content .post-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+/* 메인페이지 카드 이미지 영역 크기 유지 */
+.home-content .card-media,
+.home-content .post-media {
+    flex-shrink: 0;
+}
+
+/* 메인페이지 카드 제목 최대 2줄 */
+.home-content .main-card-title,
+.home-content .post-body h3 {
+    line-height: 1.55;
+    min-height: 3.1em;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+/* 메인페이지 카드 소개 및 본문 최대 3줄 */
+.home-content .card-description,
+.home-content .post-excerpt {
+    line-height: 1.65;
+    min-height: 4.95em;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    margin-bottom: 18px;
+}
+
+/* 메인페이지 게시글 작성자 닉네임 */
+.home-content .post-author {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* 메인페이지 카드 하단 요소 정렬 */
+.home-content .card-actions,
+.home-content .post-meta {
+    margin-top: auto;
 }

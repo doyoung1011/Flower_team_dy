@@ -42,6 +42,8 @@ async def login_check(request: Request, call_next):
         or path == '/assets'
         or path.startswith('/assets/')
         or path == '/favicon.ico'
+        or path == '/preview/info'
+        or path == '/preview/terms'
         # 스웨거용 경로
         or path == '/docs'
         or path == '/openapi.json'

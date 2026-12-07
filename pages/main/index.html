@@ -7,9 +7,10 @@
 {% endblock %}
 
 {% block content %}
-<!-- 메인 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<!-- 메인페이지 화면 시작 -->
 <div class="home-content">
     <div class="container">
+        <!-- 메인페이지 통합 검색 영역 -->
         <section class="hero" aria-label="여행 통합 검색">
             <div class="hero-scene">
                 <div class="hero-content">
@@ -19,15 +20,23 @@
                 <span class="hero-caption">설악산 · 여행 풍경</span>
             </div>
             <div class="hero-search">
-                <section class="search-panel" aria-label="통합 검색 여행지 선택 상태" data-search-mode="place">
-                    <!-- 탭 클릭 및 패널 교체는 추후 JavaScript로 연결합니다. 현재는 선택 상태별 정적 예시입니다. -->
+                <section class="search-panel" aria-label="통합 검색">
+                    <!-- 메인페이지 검색 유형 선택 -->
                     <div class="search-tabs" role="tablist" aria-label="검색 유형">
-                        <button type="button" class="tab is-active" role="tab" id="main-place-tab" aria-selected="true"
+                        <button type="button" class="tab is-active" role="tab" id="main-place-tab"
+                            data-tab="travel" aria-selected="true"
                             aria-controls="main-place-panel">여행지</button>
-                        <button type="button" class="tab " role="tab" id="main-post-tab" aria-selected="false"
-                            tabindex="-1">여행 후기·계획</button>
-                        <a href="/planner" class="tab " role="tab" id="main-ai-tab" aria-selected="false"
-                            tabindex="-1">AI 여행플래너</a>
+
+                        <button type="button" class="tab" role="tab" id="main-review-tab"
+                            data-tab="reviews" aria-selected="false"
+                            aria-controls="main-place-panel" tabindex="-1">여행 후기</button>
+
+                        <button type="button" class="tab" role="tab" id="main-plan-tab"
+                            data-tab="plans" aria-selected="false"
+                            aria-controls="main-place-panel" tabindex="-1">여행 계획</button>
+
+                        <a href="/planner" class="tab" id="main-ai-tab"
+                            data-tab="planner">AI 여행플래너</a>
                     </div>
                     <div id="main-place-panel" role="tabpanel" aria-labelledby="main-place-tab">
                         <label class="visually-hidden" for="main-query">검색어</label>
@@ -38,7 +47,7 @@
                                     <path d="m16 16 4 4" />
                                 </svg>
                                 <input class="input" type="search" id="main-query" name="keyword"
-                                    placeholder="여행지·지역 검색">
+                                    placeholder="보고싶은 여행지를 입력해주세요.">
                             </label>
                             <button type="button" class="button button--primary">검색</button>
                         </div>
@@ -47,6 +56,7 @@
                 </section>
             </div>
         </section>
+        <!-- 주요 서비스 바로가기 영역 -->
         <nav class="quick-links" aria-label="여행 바로가기">
             <a href="/board/reviews">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -70,7 +80,9 @@
                     <rect x="14" y="14" width="7" height="7" rx="1" />
                 </svg>1·2차 프로젝트</a>
         </nav>
-        <section class="section popular">
+        <!-- 인기 여행지 영역 -->
+        <section class="section popular"
+        data-is-login="{{ 'true' if request.session.get('isLogin') is sameas true else 'false' }}">
             <div class="section-head">
                 <div>
                     <h2>지금, 떠나고 싶은 곳</h2>
@@ -83,12 +95,23 @@
                 </a>
             </div>
             <div class="travel-grid">
+                {% for place in popular_places %}
                 <article class="travel-card" data-component="travel-card">
                     <div class="card-media">
-                        <img src="/assets/images/travel/coast.jpg" alt="강릉 안목해변의 분위기를 표현한 해변 예시 사진" width="700"
-                            height="425" loading="lazy">
-                        <span class="photo-note">분위기 이미지</span>
-                        <button type="button" class="bookmark" aria-label="강릉 안목해변 북마크" aria-pressed="false">
+                        {% if place.place_image %}
+                            <img src="{{ place.place_image }}" alt="{{ place.place_title }}"
+                                width="700" height="425" loading="lazy">
+                        {% else %}
+                            <div class="post-image-empty">
+                                <span>등록된 이미지 없음</span>
+                            </div>
+                        {% endif %}
+                        <button type="button" class="bookmark"
+                            aria-label="{{ place.place_title }} 북마크"
+                            aria-pressed="false"
+                            data-action="travel-bookmark"
+                            data-place-code="{{ place.place_code }}"
+                            disabled>
                             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M6 3h12v18l-6-4-6 4V3Z" />
                             </svg>
@@ -99,174 +122,33 @@
                             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
                                 <circle cx="12" cy="10" r="2.5" />
-                            </svg>강원특별자치도 · 강릉시
+                            </svg>{{ place.place_region }}
                         </p>
                         <h3 class="main-card-title">
-                            <a class="title-button" href="/travel/detail">강릉 안목해변</a>
+                            <a class="title-button" href="/travel/detail?place_code={{ place.place_code }}">{{ place.place_title }}</a>
                         </h3>
-                        <p class="card-description">바다와 커피 향 사이, 여유로운 산책을 즐겨보세요.</p>
+                        {% if place.place_content %}
+                            <p class="card-description">
+                                {{ place.place_content[:100] }}{% if place.place_content|length > 100 %}...{% endif %}
+                            </p>
+                        {% else %}
+                            <p class="card-description">등록된 여행지 소개가 없습니다.</p>
+                        {% endif %}
                         <div class="card-actions">
-                            <a href="/travel/detail" class="button button--small">여행지 보기</a>
-                            <a href="/planner" class="button button--small button--accent">이 여행지로 일정 추천받기</a>
-                            <a href="/board/reviews" class="button button--small">여행 후기 보기</a>
-                            <a href="/board/plans" class="button button--small">여행 계획 보기</a>
+                            <a href="/travel/detail?place_code={{ place.place_code }}" class="button button--small">여행지 보기</a>
+                            <a href="/planner?place_code={{ place.place_code }}" class="button button--small button--accent">이 여행지로 일정 추천받기</a>
+                            <a href="/board/reviews?reviews_place_code={{ place.place_code }}" class="button button--small">여행 후기 보기</a>
+                            <a href="/board/plans?place_code={{ place.place_code }}" class="button button--small">여행 계획 보기</a>
                         </div>
                     </div>
                 </article>
-                <article class="travel-card" data-component="travel-card">
-                    <div class="card-media">
-                        <img src="/assets/images/travel/forest.jpg" alt="제주 사려니숲길의 분위기를 표현한 숲 예시 사진" width="700"
-                            height="425" loading="lazy">
-                        <span class="photo-note">분위기 이미지</span>
-                        <button type="button" class="bookmark" aria-label="제주 사려니숲길 북마크" aria-pressed="false">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M6 3h12v18l-6-4-6 4V3Z" />
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="card-body">
-                        <p class="card-region">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
-                                <circle cx="12" cy="10" r="2.5" />
-                            </svg>제주특별자치도 · 제주시
-                        </p>
-                        <h3 class="main-card-title">
-                            <a class="title-button" href="/travel/places/2">제주 사려니숲길</a>
-                        </h3>
-                        <p class="card-description">푸른 숲을 따라 천천히 걷는 나만의 휴식 시간.</p>
-                        <div class="card-actions">
-                            <a href="/travel/places/2" class="button button--small">여행지 보기</a>
-                            <a href="/planner" class="button button--small button--accent">이 여행지로 일정 추천받기</a>
-                            <a href="/board/reviews" class="button button--small">여행 후기 보기</a>
-                            <a href="/board/plans" class="button button--small">여행 계획 보기</a>
-                        </div>
-                    </div>
-                </article>
-                <article class="travel-card" data-component="travel-card">
-                    <div class="card-media">
-                        <img src="/assets/images/travel/lake.jpg" alt="속초 영랑호의 분위기를 표현한 호수 예시 사진" width="700"
-                            height="425" loading="lazy">
-                        <span class="photo-note">분위기 이미지</span>
-                        <button type="button" class="bookmark" aria-label="속초 영랑호 북마크" aria-pressed="false">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M6 3h12v18l-6-4-6 4V3Z" />
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="card-body">
-                        <p class="card-region">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
-                                <circle cx="12" cy="10" r="2.5" />
-                            </svg>강원특별자치도 · 속초시
-                        </p>
-                        <h3 class="main-card-title">
-                            <a class="title-button" href="/travel/places/3">속초 영랑호</a>
-                        </h3>
-                        <p class="card-description">고요한 호수와 산책길에서 마주하는 작은 쉼표.</p>
-                        <div class="card-actions">
-                            <a href="/travel/places/3" class="button button--small">여행지 보기</a>
-                            <a href="/planner" class="button button--small button--accent">이 여행지로 일정 추천받기</a>
-                            <a href="/board/reviews" class="button button--small">여행 후기 보기</a>
-                            <a href="/board/plans" class="button button--small">여행 계획 보기</a>
-                        </div>
-                    </div>
-                </article>
-                <article class="travel-card" data-component="travel-card">
-                    <div class="card-media">
-                        <img src="/assets/images/travel/seoul.jpg" alt="서울 북촌한옥마을의 분위기를 표현한 도시 예시 사진" width="700"
-                            height="425" loading="lazy">
-                        <span class="photo-note">분위기 이미지</span>
-                        <button type="button" class="bookmark" aria-label="서울 북촌한옥마을 북마크" aria-pressed="false">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M6 3h12v18l-6-4-6 4V3Z" />
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="card-body">
-                        <p class="card-region">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
-                                <circle cx="12" cy="10" r="2.5" />
-                            </svg>서울특별시 · 종로구
-                        </p>
-                        <h3 class="main-card-title">
-                            <a class="title-button" href="/travel/places/4">서울 북촌한옥마을</a>
-                        </h3>
-                        <p class="card-description">골목마다 다른 풍경, 도심 속에서 만나는 느린 여행.</p>
-                        <div class="card-actions">
-                            <a href="/travel/places/4" class="button button--small">여행지 보기</a>
-                            <a href="/planner" class="button button--small button--accent">이 여행지로 일정 추천받기</a>
-                            <a href="/board/reviews" class="button button--small">여행 후기 보기</a>
-                            <a href="/board/plans" class="button button--small">여행 계획 보기</a>
-                        </div>
-                    </div>
-                </article>
-                <article class="travel-card" data-component="travel-card">
-                    <div class="card-media">
-                        <img src="/assets/images/travel/mountain.jpg" alt="설악산 국립공원의 분위기를 표현한 산 예시 사진" width="700"
-                            height="425" loading="lazy">
-                        <span class="photo-note">분위기 이미지</span>
-                        <button type="button" class="bookmark" aria-label="설악산 국립공원 북마크" aria-pressed="false">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M6 3h12v18l-6-4-6 4V3Z" />
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="card-body">
-                        <p class="card-region">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
-                                <circle cx="12" cy="10" r="2.5" />
-                            </svg>강원특별자치도 · 속초시
-                        </p>
-                        <h3 class="main-card-title">
-                            <a class="title-button" href="/travel/places/5">설악산 국립공원</a>
-                        </h3>
-                        <p class="card-description">계절의 색을 가까이에서 만나는 산과 능선.</p>
-                        <div class="card-actions">
-                            <a href="/travel/places/5" class="button button--small">여행지 보기</a>
-                            <a href="/planner" class="button button--small button--accent">이 여행지로 일정 추천받기</a>
-                            <a href="/board/reviews" class="button button--small">여행 후기 보기</a>
-                            <a href="/board/plans" class="button button--small">여행 계획 보기</a>
-                        </div>
-                    </div>
-                </article>
-                <article class="travel-card" data-component="travel-card">
-                    <div class="card-media">
-                        <img src="/assets/images/travel/ocean.jpg" alt="부산 해운대해수욕장의 분위기를 표현한 해변 예시 사진" width="700"
-                            height="425" loading="lazy">
-                        <span class="photo-note">분위기 이미지</span>
-                        <button type="button" class="bookmark" aria-label="부산 해운대해수욕장 북마크" aria-pressed="false">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M6 3h12v18l-6-4-6 4V3Z" />
-                            </svg>
-                        </button>
-                    </div>
-                    <div class="card-body">
-                        <p class="card-region">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
-                                <circle cx="12" cy="10" r="2.5" />
-                            </svg>부산광역시 · 해운대구
-                        </p>
-                        <h3 class="main-card-title">
-                            <a class="title-button" href="/travel/places/6">부산 해운대해수욕장</a>
-                        </h3>
-                        <p class="card-description">탁 트인 바다를 곁에 두고 시작하는 새로운 하루.</p>
-                        <div class="card-actions">
-                            <a href="/travel/places/6" class="button button--small">여행지 보기</a>
-                            <a href="/planner" class="button button--small button--accent">이 여행지로 일정 추천받기</a>
-                            <a href="/board/reviews" class="button button--small">여행 후기 보기</a>
-                            <a href="/board/plans" class="button button--small">여행 계획 보기</a>
-                        </div>
-                    </div>
-                </article>
+                {% else %}
+                    <p>등록된 인기 여행지가 없습니다.</p>
+                {% endfor %}
             </div>
-            <p class="illustrative-notice">디자인 검토용 예시 데이터입니다. 사진은 여행지의 분위기를 표현한 이미지이며 실제 장소와 다를 수 있습니다.</p>
         </section>
     </div>
+    <!-- 인기 여행 후기 영역 -->
     <section class="section home-reviews">
         <div class="container">
             <div class="section-head">
@@ -281,90 +163,60 @@
                 </a>
             </div>
             <div class="post-grid">
+                {% for review in popular_reviews %}
                 <article class="post-card" data-component="post-card">
-                    <img src="/assets/images/travel/coast.jpg" alt="여행 후기의 분위기를 보여주는 예시 사진" width="700" height="359"
-                        loading="lazy">
+                    <div class="post-media">
+                        {% if review.review_image %}
+                            <img src="{{ review.review_image }}" alt="{{ review.board_title }} 관련 이미지"
+                                width="700" height="359" loading="lazy">
+                        {% else %}
+                            <div class="post-image-empty">
+                                <span>등록된 이미지 없음</span>
+                            </div>
+                        {% endif %}
+                    </div>
                     <div class="post-body">
-                        <span class="status ">여행 후기</span>
+                        <span class="status">여행 후기</span>
+
+                        {% if review.image_type == 'PLACE' %}
+                            <p class="photo-note">연결된 여행지의 참고 이미지입니다.</p>
+                        {% endif %}
+
                         <h3>
-                            <a class="title-button" href="/board/reviews/detail">강릉에서 보낸 여유로운 2박 3일</a>
+                            <a class="title-button" href="/board/reviews/detail/{{ review.board_code }}">{{ review.board_title }}</a>
                         </h3>
-                        <p class="post-excerpt">커피 한 잔, 바다 한 조각. 서두르지 않아서 더 좋았던 여행.</p>
+                        {% if review.board_content %}
+                            <p class="post-excerpt">
+                                {{ review.board_content[:100] }}{% if review.board_content|length > 100 %}...{% endif %}
+                            </p>
+                        {% else %}
+                            <p class="post-excerpt">등록된 여행 후기 내용이 없습니다.</p>
+                        {% endif %}
                         <div class="post-meta">
-                            <span class="post-author">여행하는 봄</span>
-                            <span aria-label="추천 24">
+                            <span class="post-author">{{ review.user_nickname }}</span>
+                            <span aria-label="추천 {{ review.board_up_count }}">
                                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>24</span>
-                            <span aria-label="비추천 1">
+                                </svg>{{review.board_up_count}}</span>
+                            <span aria-label="비추천 {{ review.board_down_count }}">
                                 <svg class="icon dislike" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>1</span>
-                            <span aria-label="조회수 328">
+                                </svg>{{review.board_down_count}}</span>
+                            <span aria-label="조회수 {{ review.board_view_count }}">
                                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
                                     <circle cx="12" cy="12" r="3" />
-                                </svg>328</span>
+                                </svg>{{review.board_view_count}}</span>
                         </div>
                     </div>
                 </article>
-                <article class="post-card" data-component="post-card">
-                    <img src="/assets/images/travel/forest.jpg" alt="여행 후기의 분위기를 보여주는 예시 사진" width="700" height="359"
-                        loading="lazy">
-                    <div class="post-body">
-                        <span class="status ">여행 후기</span>
-                        <h3>
-                            <a class="title-button" href="/board/reviews/posts/2">숲에서 찾은, 나만의 제주</a>
-                        </h3>
-                        <p class="post-excerpt">초록빛 길을 따라 걸으며 온전히 쉬어간 며칠의 기록.</p>
-                        <div class="post-meta">
-                            <span class="post-author">초록산책</span>
-                            <span aria-label="추천 18">
-                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>18</span>
-                            <span aria-label="비추천 0">
-                                <svg class="icon dislike" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>0</span>
-                            <span aria-label="조회수 216">
-                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
-                                    <circle cx="12" cy="12" r="3" />
-                                </svg>216</span>
-                        </div>
-                    </div>
-                </article>
-                <article class="post-card" data-component="post-card">
-                    <img src="/assets/images/travel/lake.jpg" alt="여행 후기의 분위기를 보여주는 예시 사진" width="700" height="359"
-                        loading="lazy">
-                    <div class="post-body">
-                        <span class="status ">여행 후기</span>
-                        <h3>
-                            <a class="title-button" href="/board/reviews/posts/3">호수 곁에서 보내는 느린 하루</a>
-                        </h3>
-                        <p class="post-excerpt">걷고 쉬고 바라보는 것만으로 충분했던 주말.</p>
-                        <div class="post-meta">
-                            <span class="post-author">느린걸음</span>
-                            <span aria-label="추천 12">
-                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>12</span>
-                            <span aria-label="비추천 0">
-                                <svg class="icon dislike" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>0</span>
-                            <span aria-label="조회수 184">
-                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
-                                    <circle cx="12" cy="12" r="3" />
-                                </svg>184</span>
-                        </div>
-                    </div>
-                </article>
+                {% else %}
+                    <p>등록된 여행 후기가 없습니다.</p>
+                {% endfor %}
             </div>
         </div>
     </section>
+    	<!-- 인기 여행계획 공유 영역 -->
     <div class="container">
         <section class="section home-plans">
             <div class="section-head">
@@ -379,89 +231,61 @@
                 </a>
             </div>
             <div class="post-grid">
+                {% for plan in popular_plans %}
                 <article class="post-card" data-component="post-card">
-                    <img src="/assets/images/travel/ocean.jpg" alt="여행계획 공유의 분위기를 보여주는 예시 사진" width="700" height="359"
-                        loading="lazy">
+                    <div class="post-media">
+                        {% if plan.plan_image %}
+                            <img src="{{ plan.plan_image }}" alt="{{ plan.board_title }} 관련 이미지"
+                                width="700" height="359" loading="lazy">
+                        {% else %}
+                            <div class="post-image-empty">
+                                <span>등록된 이미지 없음</span>
+                            </div>
+                        {% endif %}
+                    </div>
                     <div class="post-body">
                         <span class="status status--neutral">여행계획 공유</span>
+
+                        {% if plan.image_type == 'PLACE' %}
+                            <p class="photo-note">연결된 여행지의 참고 이미지입니다.</p>
+                        {% endif %}
+
                         <h3>
-                            <a class="title-button" href="/board/plans/posts/2">제주 자연관광 중심 3박 4일</a>
+                            <a class="title-button" href="/board/plans/detail/{{ plan.board_code }}">{{ plan.board_title }}</a>
                         </h3>
-                        <p class="post-excerpt">숲과 바다를 번갈아 만나는 여유로운 여행계획.</p>
+
+                        {% if plan.board_content %}
+                            <p class="post-excerpt">
+                                {{ plan.board_content[:100] }}{% if plan.board_content|length > 100 %}...{% endif %}
+                            </p>
+                        {% else %}
+                            <p class="post-excerpt">등록된 여행 계획 내용이 없습니다.</p>
+                        {% endif %}
+
                         <div class="post-meta">
-                            <span class="post-author">제주를걷다</span>
-                            <span aria-label="추천 31">
+                            <span class="post-author">{{ plan.user_nickname }}</span>
+                            <span aria-label="추천 {{ plan.board_up_count }}">
                                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>31</span>
-                            <span aria-label="비추천 1">
+                                </svg>{{ plan.board_up_count }}</span>
+                            <span aria-label="비추천 {{ plan.board_down_count }}">
                                 <svg class="icon dislike" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>1</span>
-                            <span aria-label="조회수 402">
+                                </svg>{{ plan.board_down_count }}</span>
+                            <span aria-label="조회수 {{ plan.board_view_count }}">
                                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                     <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
                                     <circle cx="12" cy="12" r="3" />
-                                </svg>402</span>
+                                </svg>{{ plan.board_view_count }}</span>
                         </div>
                     </div>
                 </article>
-                <article class="post-card" data-component="post-card">
-                    <img src="/assets/images/travel/coast.jpg" alt="여행계획 공유의 분위기를 보여주는 예시 사진" width="700" height="359"
-                        loading="lazy">
-                    <div class="post-body">
-                        <span class="status status--neutral">여행계획 공유</span>
-                        <h3>
-                            <a class="title-button" href="/board/plans/detail">강릉 바다와 커피, 2박 3일</a>
-                        </h3>
-                        <p class="post-excerpt">안목에서 시작해 바다를 따라 떠나는 동해 여행.</p>
-                        <div class="post-meta">
-                            <span class="post-author">여행하는 봄</span>
-                            <span aria-label="추천 22">
-                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>22</span>
-                            <span aria-label="비추천 0">
-                                <svg class="icon dislike" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>0</span>
-                            <span aria-label="조회수 287">
-                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
-                                    <circle cx="12" cy="12" r="3" />
-                                </svg>287</span>
-                        </div>
-                    </div>
-                </article>
-                <article class="post-card" data-component="post-card">
-                    <img src="/assets/images/travel/seoul.jpg" alt="여행계획 공유의 분위기를 보여주는 예시 사진" width="700" height="359"
-                        loading="lazy">
-                    <div class="post-body">
-                        <span class="status status--neutral">여행계획 공유</span>
-                        <h3>
-                            <a class="title-button" href="/board/plans/posts/3">서울 골목을 걷는 주말 여행</a>
-                        </h3>
-                        <p class="post-excerpt">대중교통으로 떠나는 도심 속 작은 발견들.</p>
-                        <div class="post-meta">
-                            <span class="post-author">도시여행자</span>
-                            <span aria-label="추천 16">
-                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>16</span>
-                            <span aria-label="비추천 0">
-                                <svg class="icon dislike" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M8 10V21H4V10h4Zm0 0 5-8c3 0 2 5 1 7h5c2 0 2 2 1 5l-2 7H8" />
-                                </svg>0</span>
-                            <span aria-label="조회수 193">
-                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
-                                    <circle cx="12" cy="12" r="3" />
-                                </svg>193</span>
-                        </div>
-                    </div>
-                </article>
+                {% else %}
+                    <p>등록된 여행계획이 없습니다.</p>
+                {% endfor %}
             </div>
         </section>
+        <!-- 이전 프로젝트 연계 광고 배너 -->
         <aside class="ad-banner" aria-label="프로젝트 연계 광고 배너">
             <div class="ad-copy">
                 <p class="eyebrow">프로젝트 안내</p>
@@ -478,7 +302,7 @@
         </aside>
     </div>
 </div>
-<!-- 메인 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+<!-- 메인페이지 화면 종료 -->
 {% endblock %}
 
 {% block js %}
