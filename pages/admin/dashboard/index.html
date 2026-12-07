@@ -83,9 +83,13 @@
                 {% endif %}
     
                 {% for i in range(1, tickets_total_page + 1) %}
-                    <a href="/admin?ticketsPage={{ i }}&postsPage={{ postsPage }}&reportsPage={{ reportsPage }}#support_view">
-                        <button type="button" {% if i == ticketsPage %} aria-current="page"{% endif %}>{{ i }}</button>
-                    </a>
+                    {% if i <= 2 or i >= tickets_total_page - 1 or (i >= postsPage - 2 and i <= postsPage + 2) %}
+                        <a href="/admin?ticketsPage={{ i }}&postsPage={{ postsPage }}&reportsPage={{ reportsPage }}#support_view">
+                            <button type="button" {% if i == ticketsPage %} aria-current="page"{% endif %}>{{ i }}</button>
+                        </a>
+                    {% elif i == 3 or i == postsPage + 3 %}
+                        <span>...</span>
+                    {% endif %}
                 {% endfor %}
     
                 {% if ticketsPage < tickets_total_page %}
@@ -156,9 +160,13 @@
                 {% endif %}
     
                 {% for i in range(1, posts_total_page + 1) %}
-                    <a href="/admin?ticketsPage={{ ticketsPage }}&postsPage={{ i }}&reportsPage={{ reportsPage }}#posts_view">
-                        <button type="button" {% if i == postsPage %} aria-current="page"{% endif %}>{{ i }}</button>
-                    </a>
+                    {% if i <= 2 or i >= posts_total_page - 1 or (i >= postsPage - 2 and i <= postsPage + 2) %}
+                        <a href="/admin?ticketsPage={{ ticketsPage }}&postsPage={{ i }}&reportsPage={{ reportsPage }}#posts_view">
+                            <button type="button" {% if i == postsPage %} aria-current="page"{% endif %}>{{ i }}</button>
+                        </a>
+                    {% elif i == 3 or i == postsPage + 3 %}
+                        <span>...</span>
+                    {% endif %}
                 {% endfor %}
     
                 {% if postsPage < posts_total_page %}
@@ -211,9 +219,13 @@
                 {% endif %}
     
                 {% for i in range(1, reports_total_page + 1) %}
-                    <a href="/admin?ticketsPage={{ ticketsPage }}&postsPage={{ postsPage  }}&reportsPage={{ i }}#reports_view">
-                        <button type="button" {% if i == reportsPage %} aria-current="page"{% endif %}>{{ i }}</button>
-                    </a>
+                    {% if i <= 2 or i >= reports_total_page - 1 or (i >= postsPage - 2 and i <= postsPage + 2) %}
+                        <a href="/admin?ticketsPage={{ ticketsPage }}&postsPage={{ postsPage  }}&reportsPage={{ i }}#reports_view">
+                            <button type="button" {% if i == reportsPage %} aria-current="page"{% endif %}>{{ i }}</button>
+                        </a>
+                    {% elif i == 3 or i == postsPage + 3 %}
+                        <span>...</span>
+                    {% endif %}
                 {% endfor %}
     
                 {% if reportsPage < reports_total_page %}
