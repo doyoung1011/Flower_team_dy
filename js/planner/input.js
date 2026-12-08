@@ -148,7 +148,8 @@ window.onload = () => {
             condition_check: 'NO',
             additional_check: 'NO',
             result: {},
-            // additional_answer: {}
+            additional_query: {'질문':[]},
+            // additional_answer: []
         }
 
         // console.log(input_data);
@@ -178,7 +179,11 @@ window.onload = () => {
                 //     console.log("data.content : ",data.content);
                 // //     console.log("data.result : ", `{${data.result}}`);
 
-                const parsed_data = data['query_node']['result'];
+                if (data['query_node'] == undefined){
+                    const parsed_data = data['addtional_query']['result'];
+                } else {
+                    const parsed_data = data['query_node']['result'];
+                }    
 
                 // console.log("응답:", parsed_data);
                 // console.log("분석결과:", parsed_data['분석결과']);
