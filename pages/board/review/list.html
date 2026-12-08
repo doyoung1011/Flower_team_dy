@@ -22,12 +22,12 @@
     <a class="" href="/board/plans">여행계획 공유</a>
   </nav>
 
-  <!-- 검색영역 -->
+  <!-- 검색 및 정렬 영역 -->
   <form action="/board/reviews" method="get">
     <div class="filter-bar board-search-bar">
+
       <div class="field">
         <label for="review-search">제목·여행지</label>
-        <!-- 수정 1: name 끝 공백 제거 -->
         <input
           class="input"
           id="review-search"
@@ -37,9 +37,25 @@
           value="{{ reviews_search }}"
         />
       </div>
+
+      <!-- 정렬 영역 -->
+       <!-- 잠시 주석처리해둠 -->
+      <div class="field">
+        <label for="review-sort">정렬</label>
+        <!-- 이거는 걍 테스트용 코드였음 -->
+        <!-- <p>현재 정렬값: {{ review_sort }}</p> -->
+        <select class="select" id="review-sort" name="review_sort">
+          <option value="newest" {% if review_sort == 'newest' %}selected{% endif %}>최신순</option>
+          <option value="oldest" {% if review_sort == 'oldest' %}selected{% endif %}>오래된 순</option>
+          <option value="추천순" {% if review_sort == '추천순' %}selected{% endif %}>추천순</option>
+          <option value="조회순" {% if review_sort == '조회순' %}selected{% endif %}>조회순</option>
+        </select>
+      </div>
+
       <button type="submit" class="button button--primary" data-action="search">
         검색
       </button>
+
       <button
         type="button"
         class="button"
@@ -47,8 +63,8 @@
       >
         검색 조건 초기화
       </button>
+
     </div>
-  <!-- 수정 2: form 태그를 div 바깥에서 닫음 -->
   </form>
 
   <!-- 게시글 목록 -->
@@ -67,6 +83,7 @@
           <th scope="col">조회수</th>
         </tr>
       </thead>
+
       <tbody>
         {% for post in board_reviews_list %}
         <tr>
@@ -85,46 +102,49 @@
         <tr>
           <td colspan="6">조회된 게시글이 없습니다.</td>
         </tr>
-        
         {% endfor %}
       </tbody>
     </table>
   </div>
 
-  <!-- 페이지네이션 코드입니다 -->
+  <!-- 페이지네이션 -->
   {% if total_page > 1 %}
   <nav class="pagination" aria-label="목록 페이지">
+
     <!-- 이전 버튼 -->
     {% if page > 1 %}
-  
-    <button
-      type="button"
-      onclick="location.href='/board/reviews?page={{ page - 1 }}&reviews_search={{ reviews_search | urlencode }}&reviews_place_code={{reviews_place_code}}'">
-      이전
-    </button>
+      <a href="/board/reviews?page={{ page - 1 }}&reviews_search={{ reviews_search | urlencode }}&review_sort={{ review_sort | urlencode }}{% if reviews_place_code is not none %}&reviews_place_code={{ reviews_place_code }}{% endif %}">
+        <button type="button">이전</button>
+      </a>
+    {% else %}
+      <button type="button" disabled>이전</button>
     {% endif %}
 
     <!-- 페이지 번호 -->
-    {% for num in range(1, total_page + 1) %}
-    <button
-      type="button"
-      onclick="location.href='/board/reviews?page={{ num }}&reviews_search={{ reviews_search | urlencode }}'"
-      {% if num == page %}aria-current="page"{% endif %}>
-      {{ num }}
-    </button>
+    {% for i in range(1, total_page + 1) %}
+      {% if i <= 2 or i >= total_page - 1 or (i >= page - 2 and i <= page + 2) %}
+        <a href="/board/reviews?page={{ i }}&reviews_search={{ reviews_search | urlencode }}&review_sort={{ review_sort | urlencode }}{% if reviews_place_code is not none %}&reviews_place_code={{ reviews_place_code }}{% endif %}">
+          <button type="button" {% if i == page %}aria-current="page"{% endif %}>
+            {{ i }}
+          </button>
+        </a>
+      {% elif i == 3 or i == page + 3 %}
+        <span>...</span>
+      {% endif %}
     {% endfor %}
 
     <!-- 다음 버튼 -->
     {% if page < total_page %}
-
-    <button
-      type="button"
-      onclick="location.href='/board/reviews?page={{ page + 1 }}&reviews_search={{ reviews_search | urlencode }}'">
-      다음
-    </button>
+      <a href="/board/reviews?page={{ page + 1 }}&reviews_search={{ reviews_search | urlencode }}&review_sort={{ review_sort | urlencode }}{% if reviews_place_code is not none %}&reviews_place_code={{ reviews_place_code }}{% endif %}">
+        <button type="button">다음</button>
+      </a>
+    {% else %}
+      <button type="button" disabled>다음</button>
     {% endif %}
+
   </nav>
   {% endif %}
+
 </div>
 {% endblock %}
 
