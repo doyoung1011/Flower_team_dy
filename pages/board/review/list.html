@@ -1,8 +1,11 @@
-{% extends "pages/layout/layout.html" %} {% block title %}여행 후기 | FLOWER{%
-endblock %} {% block css %}
+{% extends "pages/layout/layout.html" %}
+{% block title %}여행 후기 | FLOWER{% endblock %}
+
+{% block css %}
 <link rel="stylesheet" href="/css/board/pages.css" />
-{% endblock %} {% block content %}
-<!-- 여행 후기 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+{% endblock %}
+
+{% block content %}
 <div class="container service-page">
   <p class="breadcrumb"><a class="" href="/">홈</a> <span>/</span> 여행 후기</p>
   <div class="page-title">
@@ -10,61 +13,46 @@ endblock %} {% block css %}
       <h1>여행 후기</h1>
       <p>실제로 다녀온 여행의 이야기를 만나보세요.</p>
     </div>
-    <a class="button button--primary" href="/mypage/plans"
-      >완료한 여행에서 후기 작성</a
-    >
+    <a class="button button--primary" href="/mypage/plans">완료한 여행에서 후기 작성</a>
   </div>
+
   <nav class="page-tabs" aria-label="화면 분류">
     <a class="" href="/travel/list">여행지</a>
     <a class="is-active" href="/board/reviews">여행 후기</a>
     <a class="" href="/board/plans">여행계획 공유</a>
   </nav>
+
   <!-- 검색영역 -->
   <form action="/board/reviews" method="get">
-  <div class="filter-bar board-search-bar">
-    <div class="field">
-      <label for="review-search">제목·여행지</label>
-      <input
-        class="input"
-        id="review-search"
-        name="review_search"
-        type="search"
-        placeholder="검색어를 입력해 주세요"
-        value="{{ review_search }}"
-      />
+    <div class="filter-bar board-search-bar">
+      <div class="field">
+        <label for="review-search">제목·여행지</label>
+        <!-- 수정 1: name 끝 공백 제거 -->
+        <input
+          class="input"
+          id="review-search"
+          name="reviews_search"
+          type="search"
+          placeholder="검색어를 입력해 주세요"
+          value="{{ reviews_search }}"
+        />
+      </div>
+      <button type="submit" class="button button--primary" data-action="search">
+        검색
+      </button>
+      <button
+        type="button"
+        class="button"
+        onclick="location.href = '/board/reviews'"
+      >
+        검색 조건 초기화
+      </button>
     </div>
-    <button type="submit" class="button button--primary" data-action="search">
-      검색
-    </button>
-    
-    </form>
+  <!-- 수정 2: form 태그를 div 바깥에서 닫음 -->
+  </form>
 
-
-    <!-- 이걸로 옵션 별로 정렬을 줄꺼임 -->
-    <!-- 여기도 정렬 다시 하기 -->
-    <!-- <div class="field">
-      <label for="review-sort">정렬</label>
-      <select class="select" id="review-sort" name="review_sort">
-        <option>최신순</option>
-        <option>오래된 순</option>
-        <option>추천순</option>
-        <option>조회순</option>
-      </select>
-    </div> -->
-    <!-- 검색 버튼이 아직 깡통이니 버튼도 작동시키기 -->
-     
-  <!-- 검색 조건을 초기화한다. -->
-    <button
-      type="button"
-      class="button"
-      onclick="location.href = '/board/reviews'"
-    >
-      검색 조건 초기화
-    </button>
-  </div>
   <!-- 게시글 목록 -->
   <div class="table-scroll">
-    
     <table>
       <caption class="visually-hidden">
         제목 · 작성자 · 작성일 · 추천 · 비추천 · 조회수 목록 예시
@@ -80,91 +68,66 @@ endblock %} {% block css %}
         </tr>
       </thead>
       <tbody>
-
         {% for post in board_reviews_list %}
         <tr>
-
-                    <!-- 게시글 제목 -->
-                    <td>
-                        <a
-                            class="table-link"
-                            href="/board/reviews/detail/{{ post.board_code }}">
-                            {{ post.board_title }}
-                        </a>
-                    </td>
-
-                    <!-- 게시글 작성자 -->
-                    <td>{{ post.user_nickname }}</td>
-
-                    <!-- 게시글 작성일 -->
-                    <td>{{ post.board_created_at }}</td>
-
-                    <!-- 추천 -->
-                    <td>{{ post.board_up_count }}</td>
-
-                    <!-- 비추천 -->
-                    <td>{{ post.board_down_count }}</td>
-
-                    <!-- 조회수 -->
-                    <td>{{ post.board_view_count }}</td>
-
-                </tr>
-              {% else %}
-              <tr>
-                    <td colspan="6">
-                        조회된 게시글이 없습니다.
-                    </td>
-                </tr>
+          <td>
+            <a class="table-link" href="/board/reviews/detail/{{ post.board_code }}">
+              {{ post.board_title }}
+            </a>
+          </td>
+          <td>{{ post.user_nickname }}</td>
+          <td>{{ post.board_created_at }}</td>
+          <td>{{ post.board_up_count }}</td>
+          <td>{{ post.board_down_count }}</td>
+          <td>{{ post.board_view_count }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6">조회된 게시글이 없습니다.</td>
+        </tr>
         
+        {% endfor %}
       </tbody>
-      {% endfor%}
     </table>
   </div>
- <!-- 페이지네이션 -->
-    {% if total_page > 1 %}
 
-    <nav class="pagination" aria-label="목록 페이지">
-
-        <!-- 이전 버튼 -->
-        {% if page > 1 %}
-
-        <button
-            type="button"
-            onclick="location.href='/board/reviews?page={{ page - 1 }}&reviews_search={{ reviews_search | urlencode }}'">
-            이전
-        </button>
-
-        {% endif %}
-
-        <!-- 페이지 번호 -->
-        {% for num in range(1, total_page + 1) %}
-
-        <button
-            type="button"
-            onclick="location.href='/board/reviews?page={{ num }}&reviews_search={{ reviews_search | urlencode }}'"
-            {% if num == page %}aria-current="page"{% endif %}>
-            {{ num }}
-        </button>
-
-        {% endfor %}
-
-        <!-- 다음 버튼 -->
-        {% if page < total_page %}
-
-        <button
-            type="button"
-            onclick="location.href='/board/reviews?page={{ page + 1 }}&reviews_search={{ search_keyword | urlencode }}'">
-            다음
-        </button>
-
-        {% endif %}
-
-    </nav>
-
+  <!-- 페이지네이션 코드입니다 -->
+  {% if total_page > 1 %}
+  <nav class="pagination" aria-label="목록 페이지">
+    <!-- 이전 버튼 -->
+    {% if page > 1 %}
+  
+    <button
+      type="button"
+      onclick="location.href='/board/reviews?page={{ page - 1 }}&reviews_search={{ reviews_search | urlencode }}&reviews_place_code={{reviews_place_code}}'">
+      이전
+    </button>
     {% endif %}
 
+    <!-- 페이지 번호 -->
+    {% for num in range(1, total_page + 1) %}
+    <button
+      type="button"
+      onclick="location.href='/board/reviews?page={{ num }}&reviews_search={{ reviews_search | urlencode }}'"
+      {% if num == page %}aria-current="page"{% endif %}>
+      {{ num }}
+    </button>
+    {% endfor %}
+
+    <!-- 다음 버튼 -->
+    {% if page < total_page %}
+
+    <button
+      type="button"
+      onclick="location.href='/board/reviews?page={{ page + 1 }}&reviews_search={{ reviews_search | urlencode }}'">
+      다음
+    </button>
+    {% endif %}
+  </nav>
+  {% endif %}
 </div>
-<!-- 여행 후기 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
-{% endblock %} {% block js %}
+{% endblock %}
+
+{% block js %}
 <script src="/js/board/review/list.js" defer></script>
 {% endblock %}
