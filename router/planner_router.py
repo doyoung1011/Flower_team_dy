@@ -168,8 +168,8 @@ class State(BaseModel):
 
     # explain: Optional[str] = "LLM 응답 없음"
     result: dict[str, Any]
-
-    # additional_answer: dict[str, Any]
+    
+    additional_query : dict[str, list[str]] = None
 
 
 class QueryResult(BaseModel):
@@ -280,7 +280,7 @@ def planner_addtional_query(state: State):
                 "이미 condition_check에 값이 들어가있는 상황이라면 위와 같이 변경하면 돼."
                 "또, 판단 하에 이 정도면 충분한 정보를 얻은 것 같다 싶으면 additional_check에 'OK'를 줘. 아니라면 'NO'를 주고."
                 "**당부사항:자연어 같은 용어는 사용하지 않아야 돼. 일반 사용자도 이해할 수 있을 법한 어휘로."
-                "되물을 때의 질문 형식은 아래와 같아. '질문'이란 key값을 가진 dict 타입으로 value에 질문 내용을 배열 형태로 담아주면 좋을 것 같아."
+                "되물을 때의 질문 형식은 아래와 같아. 전달받았던 'result'라는 key값을 가진 dict에 '질문'이란 key값을 가진 dict 타입으로 value에 질문 내용을 배열 형태로 담아주면 좋을 것 같아."
                 """
                         질문 Agent · 조건 미확인 상태 예시
                             여행 시작일은 언제인가요?
@@ -304,8 +304,8 @@ def planner_addtional_query(state: State):
 
     parsed_result = json.loads(result.content)
     print('parsed_result : ', parsed_result)
-    print('질문 : ', parsed_result['질문'])
-    return {'result': parsed_result['질문']}
+    print('질문 : ', parsed_result['result']['질문'])
+    return {'result': parsed_result}
 
 
 # 3. (보류)ML Agent 연결
