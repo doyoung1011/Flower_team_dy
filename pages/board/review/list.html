@@ -85,20 +85,21 @@
         <tr>
           <td colspan="6">조회된 게시글이 없습니다.</td>
         </tr>
-        <!-- 수정 3: endfor를 tbody 안쪽으로 이동 -->
+        
         {% endfor %}
       </tbody>
     </table>
   </div>
 
-  <!-- 페이지네이션 -->
+  <!-- 페이지네이션 코드입니다 -->
   {% if total_page > 1 %}
   <nav class="pagination" aria-label="목록 페이지">
     <!-- 이전 버튼 -->
     {% if page > 1 %}
+  
     <button
       type="button"
-      onclick="location.href='/board/reviews?page={{ page - 1 }}&reviews_search={{ reviews_search | urlencode }}'">
+      onclick="location.href='/board/reviews?page={{ page - 1 }}&reviews_search={{ reviews_search | urlencode }}&reviews_place_code={{reviews_place_code}}'">
       이전
     </button>
     {% endif %}

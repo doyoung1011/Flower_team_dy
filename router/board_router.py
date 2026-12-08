@@ -2040,6 +2040,7 @@ def board_reviews_list(
 ):
 
     print("여행후기 접속 정상이니?")
+    reviews_search = reviews_search.strip()  # 혹시 모를 공백 제거
     """
     페이징은 추후에 수정 예정입니다
     """
@@ -2075,7 +2076,7 @@ def board_reviews_list(
         'search_keyword': '%' + reviews_search + '%'
     }
     
-    # reviews_place_code이게 없지 않을 떄 조회를 할 꺼다.
+    # reviews_place_code가 있을 때, 조회를 할 꺼다.
     if reviews_place_code is not None :
         sql = text('''
             select 
@@ -2106,9 +2107,29 @@ def board_reviews_list(
             params['region'] = '%' + (result['place_region'] or '') + '%'
             params['title'] = '%' + (result['place_title'] or '') + '%'
             params['addr'] = '%' + (result['place_address'] or '') + '%'
-        
     
-    reviews_search = reviews_search.strip()  # 혹시 모를 공백 제거
+    # 힌트
+    # 목록 SQL
+    # 실제 화면에 보여줄 게시글을 가져온다.
+    # 여행지 조건이 있으면 해당 여행지 관련 후기만 가져온다. -> 이거는 수행됨
+
+
+    # COUNT SQL
+    # 화면에 보여줄 게시글이 총 몇 개인지 계산한다.
+    # 여기서도 목록 SQL과 동일한 검색 조건을 적용해야 한다.
+    # 그래야 실제 게시글 개수와 페이지 수가 일치한다.
+    
+    
+    # where_and가 비어 있다면?
+    # → 전체 여행후기 기준으로 조회
+
+    # where_and에 조건이 들어 있다면?
+    # → 해당 여행지 조건을 포함해서 조회
+    
+    # where_and가 없으면 빈 문자열이라 아무런 일도 일어나지 않는다.
+    
+    
+    
     
     # 페이지가 1보다 작으면 1로 설정
     if page < 1:
@@ -2168,6 +2189,9 @@ def board_reviews_list(
     sql_count = text(f'''
         SELECT COUNT(board_code) AS board_free_count
         FROM board_posts as bp
+        JOIN users AS u
+                ON bp.user_code = u.user_code
+                
         WHERE bp.board_type = "REVIEW"
         AND bp.board_private = 0
         AND (
@@ -2190,7 +2214,7 @@ def board_reviews_list(
 
     # 전체 페이지 수 계산
     total_page = (board_fere_count + page_size - 1) // page_size
-
+ 
     return templates.TemplateResponse(
         request=request,
         name="pages/board/review/list.html",
@@ -2200,9 +2224,14 @@ def board_reviews_list(
             'reviews_place_code':reviews_place_code,
             'page': page,
             'total_page': total_page,
+            
+            
         }
     )
-# 여행지별로 나오는 리뷰 모음집 라우터 따로 빼기
+# 여행지별로 나오는 리뷰 모음집 라우터 따로 빼기-> 성공
+# 그렇다면 where 조건에 따라서 달라지는 페이징을 적용한다면
+# 그렇다면, 전체 목록을 보여주는거랑, 일부를 보여주는 거를 구분해서
+# 페이징을 구현할 수 있다는 의미임.
 
 
 
@@ -3695,6 +3724,7 @@ def review_bookmark(
 
 
 
+
    
     
 
@@ -3704,11 +3734,28 @@ def review_bookmark(
 # 하단에 여행 계획 공유 코드 삽입
 # ==========================================      
         
+# 여행 계획 공유 게시판 라우팅 작업까지만 수행하는걸로 이거하면 
+# 여행 계획 공유에서 나온 리스트가 쭉~나온다
+@router.get("/board/plans")
+def board_plan_list(
+    request: Request
+    ):
+    
+    print("여행계획 공유 접속 정상이니?")
+    
+    return templates.TemplateResponse(
+        request=request, 
+        name="pages/board/plan/list.html")
+
+
 
        
     
+#여행 계획 작성하는 곳입니다. 
     
-    
+@router.get("/board/plans/write")
+def board_plan_write(request: Request):
+    return templates.TemplateResponse(request=request, name="pages/board/plan/write.html")
 
     
     
@@ -3775,17 +3822,19 @@ def review_bookmark(
 #     return templates.TemplateResponse(request=request, name="pages/board/review/detail.html")
 
 
+
+"""
+
+여기에 있는건 아직 안만든 친구들입니다...
+
+"""
+
+
 @router.get("/board/reviews/itinerary")
 def board_review_itinerary(request: Request):
     return templates.TemplateResponse(request=request, name="pages/board/review/itinerary.html")
 
-@router.get("/board/plans")
-def board_plan_list(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/list.html")
 
-@router.get("/board/plans/write")
-def board_plan_write(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/write.html")
 
 @router.get("/board/plans/detail")
 def board_plan_detail(request: Request):
