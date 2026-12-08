@@ -217,6 +217,13 @@ def signup(
             'message': '닉네임을 입력해주세요.'
         }
 
+    # 닉네임 띄어쓰기 검사
+    if re.search(r'\s', user_nickname):
+        return {
+            'success': False,
+            'message': '닉네임에는 공백을 사용할 수 없습니다.'
+        }
+
     # 비밀번호 공백 검사
     if not user_pw:
         return {

@@ -27,3 +27,50 @@
 .signup-verification:has(#verify-by-email:checked) .signup-verification__panel--email { display:block; }
 .signup-verification__code { margin-top:16px; }
 @media(max-width:600px) { .signup-verification__methods { gap:8px; } .signup-verification__methods label { padding:10px 6px; font-size:.9rem; } .signup-verification__code .input-with-action { flex-wrap:wrap; } .signup-verification__code .input-with-action .input { min-width:0; flex:1 1 100%; } }
+
+
+/* 추천 이력 버전 선택 */
+.history-version-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.history-version-form .field {
+    width: 100%;
+}
+
+/* 회원정보 수정 입력 항목 간격 */
+#profile-edit-form > .field {
+    margin-bottom: 16px;
+    gap: 8px;
+}
+
+/* 변경할 수 없는 아이디 */
+#profile-id[readonly] {
+    background-color: #f3f5f4;
+    color: #66736e;
+}
+
+/* 닉네임 오류 메시지 */
+#nickname-feedback {
+    color: #dc2626;
+    font-size: 13px;
+    margin: 0;
+    min-height: 0;
+}
+
+#nickname-feedback:empty {
+    display: none;
+}
+
+/* 오류가 발생한 닉네임 입력칸 */
+#nickname.input-error {
+    border-color: #dc2626;
+}
+
+/* 회원정보 수정 공통 메시지 간격 */
+#profile-edit-feedback {
+    margin-top: 12px;
+}

@@ -122,18 +122,32 @@
             <div class="dashboard-section-heading">
                 <h2>최근 추천·변경 이력</h2><a class="text-link" href="/mypage/history">전체 보기</a>
             </div>
-            <p class="dashboard-plan-caption">강릉 바다와 커피, 2박 3일</p>
             <ul class="dashboard-records">
+                {% for history in recent_histories %}
                 <li>
-                    <div><a href="/mypage/history">V2 · 2일차 오전 일정 수정</a>
-                        <p>2026.11.13 · 부분 수정</p>
+                    <div>
+                        <a href="/mypage/history?plan_code={{ history.plan_code }}&history_version={{ history.history_version }}">
+                            {{ history.plan_title }}
+                        </a>
+                        <p>
+                            V{{ history.history_version }} ·
+
+                            {% if history.history_type == 'INITIAL_SAVE' %}
+                                최초 저장
+                            {% elif history.history_type == 'USER_EDIT' %}
+                                사용자 수정
+                            {% else %}
+                                {{ history.history_type }}
+                            {% endif %}
+                        </p>
+                        <p>
+                            {{ history.history_created_at }}
+                        </p>
                     </div>
                 </li>
-                <li>
-                    <div><a href="/mypage/history">V1 · 최초 AI 추천 원본</a>
-                        <p>2026.11.13 · 최초 선택</p>
-                    </div>
-                </li>
+                {% else %}
+                <li>등록된 추천·변경 이력이 없습니다.</li>
+                {% endfor %}
             </ul>
         </section>
         <section class="content-card dashboard-preview">
