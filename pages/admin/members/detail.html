@@ -21,9 +21,11 @@
             <dl class="info-list">
                 <dt>회원 상태</dt>
                 {% if member_detail['user_status'] == 'ACTIVE' %}
-                <dd>정상</dd>
+                    <dd>정상</dd>
                 {% elif member_detail['user_status'] == 'SUSPENDED' %}
-                <dd>이용 제한</dd>
+                    <dd>이용 제한</dd>
+                {% else %}
+                    <dd>-</dd>
                 {% endif %}
                 <dt>이메일</dt>
                 <dd>{{ id_result }}</dd>
@@ -33,6 +35,9 @@
             <div class="field">
                 <label for="user-state">이용 상태</label>
                 <select class="select" id="user-state" name="user_state">
+                    {% if  member_detail['user_status'] != 'ACTIVE' and member_detail['user_status'] != 'SUSPENDED'%}
+                    <option value="" selected disabled>상태를 선택해 주세요.</option>
+                    {% endif %}
                     <option {% if member_detail['user_status'] == 'ACTIVE' %}selected{% endif %}>
                         정상
                     </option>
@@ -84,7 +89,7 @@
                                 {% endif %}
                             </td>
 
-                            <td>{{ report['history_reason'] }}</td>
+                            <td>{{ report['history_reason'] or '-' }}</td>
                         </tr>
                         {% else %}
                         <tr>

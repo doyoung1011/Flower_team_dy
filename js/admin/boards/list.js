@@ -1,5 +1,5 @@
-// 관리자 · 게시판 관리 화면 이벤트 연결 예정
-// 실제 처리·DOM 조작·데이터 요청은 구현하지 않았습니다.
+// 관리자 게시글 및 신고 관리 목록 화면 이벤트 처리
+// 검색, 필터 초기화, 게시글 공개·비공개·삭제 API 요청
 document.addEventListener('DOMContentLoaded', function() {
 
     const searchPosts = document.querySelector('[data-action="search-posts"]')
@@ -34,6 +34,8 @@ document.addEventListener('DOMContentLoaded', function() {
         })
 
         const hidePost = document.querySelector('[data-action="hide-post"]')
+        const unhidePost = document.querySelector('[data-action="unhide-post"]')
+        const deletePost = document.querySelector('[data-action="delete-post"]')
 
         hidePost.addEventListener('click', function(){
 
@@ -58,6 +60,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 'boardCodes': boardCodes
             }
 
+            hidePost.disabled = true
+            unhidePost.disabled = true
+            deletePost.disabled = true
+
             fetch('/admin/boards/posts/update', {
                 method: 'POST',
                 headers: {
@@ -67,6 +73,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
             }).then(function(response){
 
+                if(!response.ok) {
+                    if (response.status == 422) {
+                        throw new Error('다시 시도해주세요.')
+                    }
+
+                    throw new Error('HTTP 오류 : ' + response.status)
+                }
+
                 return response.json()
 
             }).then(function(result){
@@ -75,14 +89,19 @@ document.addEventListener('DOMContentLoaded', function() {
                     alert('선택한 게시글이 비공개 처리되었습니다.')
                     location.reload()
                 }else{
-                    alert(result['message'])
+                    alert(result['msg'])
                 }
 
+            }).catch(function(error){
+                console.error(error)
+                alert('게시글 비공개 처리 중 오류가 발생했습니다. 다시 시도해주세요.')
+            }).finally(function(){
+                hidePost.disabled = false
+                unhidePost.disabled = false
+                deletePost.disabled = false
             })
 
         })
-
-        const unhidePost = document.querySelector('[data-action="unhide-post"]')
 
         unhidePost.addEventListener('click', function(){
 
@@ -107,6 +126,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 'boardCodes': boardCodes
             }
 
+            hidePost.disabled = true
+            unhidePost.disabled = true
+            deletePost.disabled = true
+
             fetch('/admin/boards/posts/unhide', {
                 method: 'POST',
                 headers: {
@@ -116,6 +139,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
             }).then(function(response){
 
+                if(!response.ok) {
+                    if (response.status == 422) {
+                        throw new Error('다시 시도해주세요.')
+                    }
+
+                    throw new Error('HTTP 오류 : ' + response.status)
+                }
+
                 return response.json()
 
             }).then(function(result){
@@ -124,14 +155,21 @@ document.addEventListener('DOMContentLoaded', function() {
                     alert('선택한 게시글이 공개 처리되었습니다.')
                     location.reload()
                 }else{
-                    alert(result['message'])
+                    alert(result['msg'])
                 }
 
+            }).catch(function(error){
+                console.error(error)
+                alert('게시글 공개 처리 중 오류가 발생했습니다. 다시 시도해주세요.')
+            }).finally(function(){
+                hidePost.disabled = false
+                unhidePost.disabled = false
+                deletePost.disabled = false
             })
 
         })
         
-        const deletePost = document.querySelector('[data-action="delete-post"]')
+        
 
         deletePost.addEventListener('click', function(){
 
@@ -156,6 +194,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 'boardCodes': boardCodes
             }
 
+            hidePost.disabled = true
+            unhidePost.disabled = true
+            deletePost.disabled = true
+
             fetch('/admin/boards/posts/delete', {
                 method: 'POST',
                 headers: {
@@ -165,6 +207,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
             }).then(function(response){
 
+                if(!response.ok) {
+                    if (response.status == 422) {
+                        throw new Error('다시 시도해주세요.')
+                    }
+
+                    throw new Error('HTTP 오류 : ' + response.status)
+                }
+
                 return response.json()
 
             }).then(function(result){
@@ -173,9 +223,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     alert('선택한 게시글이 삭제 처리되었습니다.')
                     location.reload()
                 }else{
-                    alert(result['message'])
+                    alert(result['msg'])
                 }
 
+            }).catch(function(error){
+                console.error(error)
+                alert('게시글 삭제 처리 중 오류가 발생했습니다. 다시 시도해주세요.')
+            }).finally(function(){
+                hidePost.disabled = false
+                unhidePost.disabled = false
+                deletePost.disabled = false
             })
 
         })
@@ -215,20 +272,5 @@ document.addEventListener('DOMContentLoaded', function() {
         })
 
         
-    }
-    const urlParams = new URLSearchParams(window.location.search)
-    const board_code = urlParams.get('board_code')
-    const backBtn = document.querySelector('[data-action="back-post"]')
-
-    if(backBtn != null) {
-        backBtn.hidden = true
-
-        if(board_code != null && board_code != '') {
-            backBtn.hidden = false
-
-            backBtn.addEventListener('click', function(){
-                location.href = `/admin/boards/detail?board_code=${board_code}`
-            })
-        }
     }
 })

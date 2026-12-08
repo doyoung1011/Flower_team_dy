@@ -1,80 +1,63 @@
 {% extends "pages/layout/admin_layout.html" %}
 
-{% block title %}관리자 게시글·신고 상세 | FLOWER{% endblock %}
+{% block title %}관리자 게시글 상세 | FLOWER{% endblock %}
 
 {% block css %}
 <link rel="stylesheet" href="/css/admin/pages.css">
 {% endblock %}
 
 {% block content %}
-<!-- 관리자 게시글·신고 상세 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<!-- 관리자 게시글 상세 화면 시작 -->
 <div data-admin-section="boards">
     <div class="admin-page">
         <div class="page-title">
             <div>
-                <h1>게시글·신고 상세</h1>
+                <h1>게시글 상세</h1>
             </div>
         </div>
         <section class="content-card ">
-            <h2>{{ report_detail['board_title'] }}</h2>
-            {% if report_detail['board_type'] == 'FREE' %}
+            <h2>{{ board_detail['board_title'] }}</h2>
+            {% if board_detail['board_type'] == 'FREE' %}
                 {% set board_type = '자유게시판' %}
-            {% elif report_detail['board_type'] == 'REVIEW' %}
+                {% set board_path = 'free' %}
+            {% elif board_detail['board_type'] == 'REVIEW' %}
                 {% set board_type = '여행 후기' %}
-            {% elif report_detail['board_type'] == 'PLAN' %}
+                {% set board_path = 'reviews' %}
+            {% elif board_detail['board_type'] == 'PLAN' %}
                 {% set board_type = '계획 공유' %}
-            {% endif %}
-            {% if report_detail['board_private'] == 0%}
-            <p>작성자: {{ report_detail['user_nickname'] }} · {{ board_type }} · 공개</p>
+                {% set board_path = 'plans' %}
             {% else %}
-            <p>작성자: {{ report_detail['user_nickname'] }} · {{ board_type }} · 비공개</p>
+                {% set board_type = '기타' %}
+                {% set board_path = '' %}
             {% endif %}
-            <p>{{ report_detail['board_content'] }}</p>
-            <img class="detail-photo" src="/assets/images/travel/ocean.jpg" alt="첨부 이미지 예시" width="900" height="450">
-            <a class="button" href="/board/free/detail/{{ report_detail['board_code'] }}">사용자 화면의 원문 보기</a>
-        </section>
-        <section class="content-card ">
-            <h2>신고 내역</h2>
-            <div class="table-scroll">
-                <table>
-                    <caption class="visually-hidden">접수일 · 신고 사유 · 내용 · 처리 상태 목록 예시</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">접수일</th>
-                            <th scope="col">신고 사유</th>
-                            <th scope="col">내용</th>
-                            <th scope="col">처리 상태</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for report in reports %}
-                        <tr>
-                            <td>{{ report['board_report_created_at'] }}</td>
-                            <td>광고·스팸(수정예정)</td>
-                            <td>{{ report['report_reason'] }}</td>
-                            {% if report['board_report_status'] == 0 %}
-                            <td>처리 전</td>
-                            {% else %}
-                            <td>처리 완료</td>
-                            {% endif %}
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            <div class="form-actions action-group-balanced action-group--3">
-                <a class="button" href="/admin/boards?tab=reports">신고 목록으로</a>
-                <a class="button button--danger" href="/admin/boards?tab=posts&postsPage=1&query={{ report_detail['board_title'] | urlencode }}&boardType=전체&status=전체&sort=최신순&board_code={{ report_detail['board_code'] }}">해당 게시글 관리로</a>
-                <input type="hidden" value="{{ report_detail['report_code'] }}" data-action="report-code">
-                <button type="button" class="button button--accent" data-action="ready-post">처리 전으로 변경</button>
-                <button type="button" class="button button--primary" data-action="done-post">처리 완료로 변경</button>
-            </div>
+            {% if board_detail['board_private'] == 0%}
+            <p>작성자: {{ board_detail['user_nickname'] }} · {{ board_type }} · 공개</p>
+            {% elif board_detail['board_private'] == 1  %}
+            <p>작성자: {{ board_detail['user_nickname'] }} · {{ board_type }} · 비공개</p>
+            {% else %}
+            <p>작성자: {{ board_detail['user_nickname'] }} · {{ board_type }} · -</p>
+            {% endif %}
+            <p>{{ board_detail['board_content'] }}</p>
+            {% if board_files %}
+                {% for file in board_files %}
+                    <img class="detail-photo"
+                        src="{{ file['board_file'] }}"
+                        alt="게시글 첨부 이미지"
+                        width="900"
+                        height="450">
+                {% endfor %}
+            {% endif %}
+            {% if  board_detail['board_private'] == 0 and board_path != '' %}
+                <a class="button" href="/board/{{ board_path }}/detail/{{ board_detail['board_code'] }}">사용자 화면의 원문 보기</a>
+            {% endif %}
+            <a class="button" href="/admin/boards?tab=posts">
+                게시글 목록으로
+            </a>
         </section>
     </div>
 </div>
-<!-- 관리자 게시글·신고 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
+<!-- 관리자 게시글 상세 화면 종료 -->
 {% endblock %}
 
 {% block js %}
-<script src="/js/admin/boards/detail.js" defer></script>
 {% endblock %}
