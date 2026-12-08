@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<!-- 마이페이지 · 추천 이력 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<!-- 마이페이지 · 추천 이력 화면 시작 -->
 <div class="container service-page">
     <p class="breadcrumb">
         <a class="" href="/">홈</a> <span>/</span> 추천 이력
@@ -26,20 +26,37 @@
         <a class="is-active" href="/mypage/history">추천 이력</a>
         <a class="" href="/mypage/tickets">내 문의</a>
     </nav>
-    <div class="filter-bar account-query-bar">
-        <div class="field"><label for="my-history-query">여행계획 제목</label><input class="input" type="search"
-                id="my-history-query" name="query" placeholder="검색어를 입력해 주세요"></div>
-        <div class="field"><label for="my-history-sort">정렬</label><select class="select" id="my-history-sort"
-                name="my-history-sort">
-                <option>최신순</option>
-                <option>오래된 순</option>
-            </select></div><button type="button" class="button button--primary" data-action="search">검색</button><button
-            type="button" class="button" data-action="reset-filter">검색 조건 초기화</button>
-    </div>
+    <form method="get" action="/mypage/history"
+        class="filter-bar account-query-bar">
+
+        <div class="field">
+            <label for="my-history-query">여행계획 제목</label>
+            <input class="input" type="search"
+                id="my-history-query" name="query"
+                value="{{ query }}"
+                placeholder="검색어를 입력해 주세요">
+        </div>
+
+        <div class="field">
+            <label for="my-history-sort">정렬</label>
+            <select class="select" id="my-history-sort" name="sort">
+                <option value="newest" {% if sort=='newest' %}selected{% endif %}>
+                    최신순
+                </option>
+                <option value="oldest" {% if sort=='oldest' %}selected{% endif %}>
+                    오래된 순
+                </option>
+            </select>
+        </div>
+
+        <button type="submit" class="button button--primary">검색</button>
+        <a class="button" href="/mypage/history">검색 조건 초기화</a>
+
+    </form>
 
     <div class="table-scroll">
         <table>
-            <caption class="visually-hidden">저장한 계획 · 최초 저장일 · 관리 목록 예시</caption>
+            <caption class="visually-hidden">저장한 계획 · 최초 저장일 · 관리 목록</caption>
             <thead>
                 <tr>
                     <th scope="col">저장한 계획</th>
@@ -48,47 +65,63 @@
                 </tr>
             </thead>
             <tbody>
+                {% for plan in plans %}
                 <tr>
-                    <td>강릉 바다와 커피, 2박 3일</td>
-                    <td>2026.11.13</td>
                     <td>
-                        <button type="button" class="button button--small" data-action="show-history">최초 추천본·변경이력
-                            보기</button>
+                        {{ plan.plan_title }}
+                    </td>
+                    <td>
+                        {{ plan.plan_created_at.strftime('%Y.%m.%d') }}
+                    </td>
+                    <td>
+                        <a class="button button--small"
+                            href="/mypage/history?plan_code={{ plan.plan_code }}">
+                            최초 추천본·변경이력 보기
+                        </a>
                     </td>
                 </tr>
+                {% else %}
                 <tr>
-                    <td>제주 자연관광 3박 4일</td>
-                    <td>2026.11.13</td>
-                    <td>
-                        <button type="button" class="button button--small" data-action="show-history">최초 추천본·변경이력
-                            보기</button>
-                    </td>
+                    <td colspan="3">등록된 여행계획이 없습니다.</td>
                 </tr>
-                <tr>
-                    <td>서울 골목을 걷는 주말</td>
-                    <td>2026.11.13</td>
-                    <td>
-                        <button type="button" class="button button--small" data-action="show-history">최초 추천본·변경이력
-                            보기</button>
-                    </td>
-                </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>
-    <section class="content-card ">
-        <h2>강릉 바다와 커피, 2박 3일 · 변경이력</h2>
-        <div class="field">
-            <label for="history-version">버전 선택</label>
-            <select class="select" id="history-version" name="history_version">
-                <option>V1 · 최초 AI 추천 원본</option>
-                <option>V2 · 2일차 오전 일정 수정</option>
-                <option>현재 저장 상태</option>
-            </select>
-        </div>
+    {% if selected_plan %}
+    <section class="content-card">
+        <h2>{{ selected_plan.plan_title }} · 변경이력</h2>
+        <form method="get" action="/mypage/history" class="history-version-form">
+            <input type="hidden" name="plan_code"
+                value="{{ selected_plan.plan_code }}">
+            <div class="field">
+                <label for="history-version">버전 선택</label>
+                <select class="select" id="history-version"
+                    name="history_version">
+                    {% for history in histories %}
+                    <option value="{{ history.history_version }}"
+                        {% if history_version == history.history_version %}selected{% endif %}>
+
+                        V{{ history.history_version }} ·
+
+                        {% if history.history_type == 'INITIAL_SAVE' %}
+                            최초 저장
+                        {% elif history.history_type == 'USER_EDIT' %}
+                            사용자 수정
+                        {% else %}
+                            {{ history.history_type }}
+                        {% endif %}
+
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="button">조회</button>
+        </form>
         <p class="field-help">저장한 본인 계획의 이력입니다. 미선택 추천안과 전체 실행 이력은 포함하지 않습니다.</p>
         <div class="table-scroll">
             <table>
-                <caption class="visually-hidden">버전 · 일시 · 유형 · 내용 목록 예시</caption>
+                <caption class="visually-hidden">버전 · 일시 · 유형 · 내용 목록</caption>
                 <thead>
                     <tr>
                         <th scope="col">버전</th>
@@ -98,38 +131,117 @@
                     </tr>
                 </thead>
                 <tbody>
+                    {% for history in histories %}
                     <tr>
-                        <td>V1</td>
-                        <td>2026.11.13 10:00</td>
-                        <td>최초 선택</td>
-                        <td>안목해변 → 경포호 → 중앙시장</td>
+                        <td>
+                            V{{ history.history_version }}
+                        </td>
+                        <td>
+                            {{ history.history_created_at }}
+                        </td>
+                        <td>
+                            {% if history.history_type == 'INITIAL_SAVE' %}
+                                최초 저장
+                            {% elif history.history_type == 'USER_EDIT' %}
+                                사용자 수정
+                            {% else %}
+                                {{ history.history_type }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a class="button button--small"
+                                href="/mypage/history?plan_code={{ selected_plan.plan_code }}&history_version={{ history.history_version }}">
+                                상세 보기
+                            </a>
+                        </td>
                     </tr>
+                    {% else %}
                     <tr>
-                        <td>V2</td>
-                        <td>2026.11.13 14:00</td>
-                        <td>부분 수정</td>
-                        <td>둘째 날 오전을 오죽헌으로 변경</td>
+                        <td colspan="4">등록된 이력이 없습니다.</td>
                     </tr>
+                    {% endfor %}
                 </tbody>
             </table>
         </div>
+        {% if selected_history %}
         <div class="form-grid">
-            <section class="content-card ">
-                <h2>변경 전</h2>
-                <p>2일차 10:00 · 경포해변</p>
-                <p>예상 총액 400,000원</p>
+            <section class="content-card">
+                <h2>
+                    변경 전
+                </h2>
+                {% if before_data %}
+                <h3>
+                    {{ before_data.plan.plan_title }}
+                </h3>
+                {% for schedule in before_data.schedules %}
+                <p>
+                    {{ schedule.schedule_day }}일차 ·
+                    {{ schedule.schedule_order }}번째 일정
+                </p>
+                <h4>
+                    {{ schedule.schedule_title }}
+                </h4>
+                <p>
+                    시작: {{ schedule.schedule_start_time }}
+                </p>
+                <p>
+                    종료: {{ schedule.schedule_end_time }}
+                </p>
+                <p>
+                    예산: {{ "{:,}".format(schedule.schedule_budget | float | int) }}원
+                </p>
+                <p>
+                    이동수단: {{ schedule.schedule_transport }}
+                </p>
+                <hr>
+                {% endfor %}
+
+                {% else %}
+                <p>최초 저장</p>
+                {% endif %}
             </section>
-            <section class="content-card ">
+            <section class="content-card">
                 <h2>변경 후</h2>
-                <p>2일차 10:00 · 오죽헌</p>
-                <p>예상 총액 420,000원</p>
+
+                {% if after_data %}
+                <h3>{{ after_data.plan.plan_title }}</h3>
+
+                {% for schedule in after_data.schedules %}
+
+                <p>
+                    {{ schedule.schedule_day }}일차 ·
+                    {{ schedule.schedule_order }}번째 일정
+                </p>
+
+                <h4>{{ schedule.schedule_title }}</h4>
+
+                <p>
+                    시작: {{ schedule.schedule_start_time }}
+                </p>
+                <p>
+                    종료: {{ schedule.schedule_end_time }}
+                </p>
+                <p>
+                    예산: {{ "{:,}".format(schedule.schedule_budget | float | int) }}원
+                </p>
+                <p>
+                    이동수단: {{ schedule.schedule_transport }}
+                </p>
+                <hr>
+                {% endfor %}
+
+                {% else %}
+                <p>저장된 내용이 없습니다.</p>
+                {% endif %}
             </section>
         </div>
+        {% endif %}
         <div class="form-actions">
             <a class="button" href="/mypage/plans/detail">현재 저장 계획 상세로</a>
             <a class="button" href="/board/plans/write">현재 계획으로 공유 글 작성</a>
         </div>
     </section>
+    {% endif %}
 </div>
 <!-- 마이페이지 · 추천 이력 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
