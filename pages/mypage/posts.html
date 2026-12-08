@@ -84,20 +84,27 @@
                     </td>
                     <td>
                         {% if post.board_type == 'FREE' %}
-                            자유게시판
+                        자유게시판
                         {% elif post.board_type == 'REVIEW' %}
-                            여행 후기
+                        여행 후기
                         {% elif post.board_type == 'PLAN' %}
-                            여행계획 공유
+                        여행계획 공유
                         {% else %}
-                            {{ post.board_type }}
+                        {{ post.board_type }}
                         {% endif %}
                     </td>
                     <td><span class="status">{{ '비공개' if post.board_private == 1 else '공개' }}</span></td>
                     <td>
                         <div class="form-actions">
-                            {% if post.board_type == 'FREE' %}<a class="button button--small"
-                                href="/board/free/edit?board_code={{ post.board_code }}">게시글 수정</a>{% endif %}
+                            {% if post.board_type == 'FREE' %}
+                            <a class="button button--small" href="/board/free/edit?board_code={{ post.board_code }}">
+                                게시글 수정
+                            </a>
+                            {% elif post.board_type == 'REVIEW' %}
+                            <a class="button button--small" href="/board/reviews/edit?board_code={{ post.board_code }}">
+                                게시글 수정
+                            </a>
+                            {% endif %}
                             <form method="post" action="/mypage/posts/{{ post.board_code }}/visibility"
                                 data-visibility-form>
                                 <button type="submit" class="button button--small">공개/비공개 변경</button>

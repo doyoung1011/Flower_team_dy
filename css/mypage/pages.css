@@ -74,3 +74,15 @@
 #profile-edit-feedback {
     margin-top: 12px;
 }
+
+/* 여행계획 직접 수정 */
+#plan-edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+#plan-edit-form .field {
+    gap: 8px;
+}

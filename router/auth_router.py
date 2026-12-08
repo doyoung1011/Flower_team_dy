@@ -417,10 +417,6 @@ def crypt(txt):
 # print(hashed_password)
 
 
-@router.get("/auth/verification")
-def auth_verification(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/auth/verification.html")
-
 # 휴대폰 인증
 @router.get("/auth/phone")
 def auth_phone(request: Request):
@@ -1298,3 +1294,10 @@ def reset_password(
         'message': '비밀번호가 변경되었습니다.',
         'redirect': '/auth/login'
     }
+
+
+
+# 화석
+@router.get("/auth/verification")
+def auth_verification(request: Request):
+    return templates.TemplateResponse(request=request, name="pages/auth/verification.html")
