@@ -7,6 +7,8 @@ from fastapi.templating import Jinja2Templates
 from fastapi import Depends,UploadFile,File
 from fastapi.responses import JSONResponse
 from sqlmodel import Session
+from database import get_session
+from fastapi import APIRouter, Depends, Request
 from config import DATABASE_URL
 from sqlalchemy import text
 from datetime import datetime
@@ -25,16 +27,26 @@ templates = Jinja2Templates(directory=str(BASE_DIR))
 # 중독예방상담센터 조회하는 곳
 def support_chat(
     request: Request,
-    # session: Session = Depends(get_session)
-
+    session: Session = Depends(get_session)
     ):
+    
+    
     return templates.TemplateResponse(
         request=request, 
         name="pages/support/chat.html")
 
+
+
+
+# FAQ 목록 보여주는 곳인데
+# HTML에 하드 코딩 X 하고 DB로 관리를 수행함..?
 @router.get("/support/faq")
 def support_faq_list(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/support/faq_list.html")
+    return templates.TemplateResponse(
+        request=request, 
+        name="pages/support/faq_list.html"
+        )
+
 
 @router.get("/support/faq/detail")
 def support_faq_detail(request: Request):
