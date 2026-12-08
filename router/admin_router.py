@@ -240,14 +240,27 @@ def admin_support_list(
     session: Session = Depends(get_session),
     ticketsPage: int = 1):
 
-    query = request.query_params.get('query', '')
+    query = request.query_params.get('query', '').strip()
     status = request.query_params.get('status', '전체')
     sort = request.query_params.get('sort', '최신순')
 
-    if ticketsPage < 1:
-        ticketsPage = 1
+    # 1. 허용할 상태 목록 선언
+    # statusTypes : 전체, 답변 대기, 답변 완료
+    statusTypes = ['전체', '답변 대기', '답변 완료']
 
-    tickets_page_view = (ticketsPage * 5) - 5
+    # 2. 허용할 정렬 목록 선언
+    # sortTypes : 최신순, 오래된 순
+    sortTypes = ['최신순', '오래된 순']
+
+    # 3. status가 statusTypes에 포함되지 않는 경우
+        # status를 '전체'로 변경
+    if status not in statusTypes :
+        status = '전체'
+
+    # 4. sort가 sortTypes에 포함되지 않는 경우
+        # sort를 '최신순'으로 변경
+    if sort not in sortTypes :
+        sort = '최신순'
 
     if status == '답변 대기' :
         support_status = 'PENDING'
@@ -261,42 +274,79 @@ def admin_support_list(
     else:
         support_sort = 'desc'
 
-    sql_tickets = text(f'''
-        select * 
-        from support_tickets as st
-        join users as u
-        on st.user_code = u.user_code
-        where (st.support_title like :query or st.support_content like :query)
-        and (:support_status = 'ALL' or st.support_status = :support_status)
-        order by st.support_created_at {support_sort}
-        limit :tickets_page_view, 5
-    ''')
+    # 1. try문 선언
+    try :
 
-    tickets = session.execute(sql_tickets, {
-        'tickets_page_view' : tickets_page_view,
-        'query' : f'%{query}%',
-        'support_status' : support_status
-    }).mappings().fetchall()
+        # 기존 전체 데이터 개수 조회
+        sql_tickets_pending_cnt = text('''
+            select count(*) as pendingCnt
+            from support_tickets as st
+            join users as u
+            on st.user_code = u.user_code
+            where (st.support_title like :query or st.support_content like :query)
+            and (:support_status = 'ALL' or st.support_status = :support_status)
+        ''')
 
-    sql_tickets_pending_cnt = text('''
-        select count(*) as pendingCnt
-        from support_tickets as st
-        join users as u
-        on st.user_code = u.user_code
-        where (st.support_title like :query or st.support_content like :query)
-        and (:support_status = 'ALL' or st.support_status = :support_status)
-    ''')
-    tickets_cnt = session.execute(sql_tickets_pending_cnt, {
-        'query' : f'%{query}%',
-        'support_status' : support_status
-    }).mappings().fetchone()
+        tickets_cnt = session.execute(sql_tickets_pending_cnt, {
+            'query' : f'%{query}%',
+            'support_status' : support_status
+        }).mappings().fetchone()
 
-    tickets_page_count = tickets_cnt['pendingCnt']
-    tickets_total_page = int(tickets_page_count / 5)
+        # 기존 전체 페이지 수 계산
+        tickets_page_count = tickets_cnt['pendingCnt']
+        tickets_total_page = int(tickets_page_count / 5)
 
-    if tickets_page_count % 5 != 0:
-        tickets_total_page += 1
+        if tickets_page_count % 5 != 0:
+            tickets_total_page += 1
 
+        # 기존 페이지 범위 및 offset 검증
+        # 1. tickets_total_page가 0인 경우
+            # tickets_total_page를 1로 변경
+        if tickets_total_page == 0 :
+            tickets_total_page = 1
+    
+        # 2. ticketsPage가 1보다 작은 경우
+            # ticketsPage를 1로 변경
+        if ticketsPage < 1 :
+            ticketsPage = 1
+
+        # 3. ticketsPage가 tickets_total_page보다 큰 경우
+            # ticketsPage를 tickets_total_page로 변경
+        if ticketsPage > tickets_total_page :
+            ticketsPage = tickets_total_page
+
+        # 4. 최종 검증된 페이지를 기준으로 offset 계산
+        tickets_page_view = (ticketsPage * 5) - 5
+
+        # 기존 고객 문의 목록 조회
+        sql_tickets = text(f'''
+            select * 
+            from support_tickets as st
+            join users as u
+            on st.user_code = u.user_code
+            where (st.support_title like :query or st.support_content like :query)
+            and (:support_status = 'ALL' or st.support_status = :support_status)
+            order by st.support_created_at {support_sort}, st.support_code {support_sort}
+            limit :tickets_page_view, 5
+        ''')
+
+        tickets = session.execute(sql_tickets, {
+            'tickets_page_view' : tickets_page_view,
+            'query' : f'%{query}%',
+            'support_status' : support_status
+        }).mappings().fetchall()
+        
+    # 2. except SQLAlchemyError as e 활용
+    except SQLAlchemyError as e:
+        # 3. 기존 프로젝트 형식에 맞춰 오류 로그 출력
+        print('[MariaDB] 오류가 발생했습니다 : ', type(e).__name__)
+        # 4. HTTPException 반환
+        raise HTTPException(
+            status_code=503,
+            detail='고객 문의 목록 조회 중 데이터베이스 오류가 발생했습니다. 다시 시도해주세요.'
+        )
+
+    # 5. 기존 TemplateResponse 유지
     return templates.TemplateResponse(request, "pages/admin/support/list.html", {
         'tickets' : tickets,
         'tickets_page_view' : tickets_page_view,
@@ -312,6 +362,16 @@ def admin_support_detail(
     request: Request,
     support_code: int,
     session: Session = Depends(get_session)):
+
+    # 1. support_code가 1보다 작은 경우
+    if support_code < 1 :
+        # 2. raise HTTPException 활용
+        # status_code : 400
+        # detail : 유효하지 않은 문의번호입니다.
+        raise HTTPException(
+            status_code=400,
+            detail='유효하지 않은 문의번호입니다.'
+        )
 
     sql_support_detail = text('''
         select * from support_tickets as st
