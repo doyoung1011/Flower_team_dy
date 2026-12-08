@@ -140,7 +140,10 @@ def logout(
 # 약관 동의
 @router.get("/auth/terms")
 def preview_terms(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/auth/terms.html")
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/auth/terms.html"
+    )
 
 # 회원가입
 @router.get("/auth/account")
@@ -212,6 +215,13 @@ def signup(
         return {
             'success': False,
             'message': '닉네임을 입력해주세요.'
+        }
+
+    # 닉네임 띄어쓰기 검사
+    if re.search(r'\s', user_nickname):
+        return {
+            'success': False,
+            'message': '닉네임에는 공백을 사용할 수 없습니다.'
         }
 
     # 비밀번호 공백 검사

@@ -3,6 +3,8 @@
 const editForm = document.querySelector('#profile-edit-form')
 
 if (editForm) {
+    const nicknameInput = document.querySelector('#nickname')
+    const nicknameFeedback = document.querySelector('#nickname-feedback')
     const emailInput = document.querySelector('#profile-email')
     const phoneInput = document.querySelector('#profile-phone')
     const passwordInput = document.querySelector('#profile-password')
@@ -39,6 +41,11 @@ if (editForm) {
         codeInput.value = ''
         verificationFeedback.textContent = ''
     }
+
+    nicknameInput.addEventListener('input', () => {
+        nicknameFeedback.textContent = ''
+        nicknameInput.classList.remove('input-error')
+    });
 
     // 중요 정보 변경 시 기존 인증 상태 초기화
     [emailInput, phoneInput, passwordInput].forEach((input) => {
@@ -136,6 +143,18 @@ if (editForm) {
         }
         editFeedback.textContent = ''
 
+        nicknameFeedback.textContent = ''
+        nicknameInput.classList.remove('input-error')
+
+        // 닉네임 공백 검사
+        if (/\s/.test(nicknameInput.value.trim())) {
+            nicknameFeedback.textContent = '닉네임에는 공백을 사용할 수 없습니다.'
+            nicknameInput.classList.add('input-error')
+            nicknameInput.focus()
+            return
+        }
+
+        // 비밀번호 검사
         if (passwordInput.value !== passwordConfirmInput.value) {
             editFeedback.textContent = '새 비밀번호가 일치하지 않습니다.'
             return
