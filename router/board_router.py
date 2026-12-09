@@ -312,10 +312,6 @@ def board_free_write(
     
     # 만약에 임시 저장 글을 클릭했다면?
     
-    # if board_draft_code:
-    #     pass
-         
-    
     # 자유 게시판 임시 저장 글이 있는 지 확인하고 최대 5개를 보여줌
     draft_chk=text(
         '''
@@ -892,12 +888,12 @@ async def board_draft(
 # ==========================================
 #  구분 선 입니다............ 
 # ==========================================
-    
+#2026-12-09: 오류 발견 
 
 #게시글 삭제: 내가 쓴 게시글에 한하여 삭제한다.    
 # 순차적으로 밑에서 부터 지우는 구조
 
-@router.post('/reviews/cut/{board_code}')
+@router.post("/board/free/delete/{board_code}")
 def board_cut(
     request: Request,
     board_code: int,
@@ -954,7 +950,7 @@ def board_cut(
         #  디버깅용 프린트문 
         # print("삭제된 북마크 개수:", cut_result.rowcount)
 
-        # 3. 추천 / 비추천 이력 삭제
+        #  추천 / 비추천 이력 삭제
         reaction_cut = text('''
             DELETE FROM board_reactions
             WHERE board_code = :board_code
@@ -982,6 +978,22 @@ def board_cut(
             }
         )
         print("삭제된 이미지 개수:", img_cut_result.rowcount)
+        
+        # 신고이력도 지워버리기
+        
+        report_cut=text(
+            '''
+            delete from board_reports
+             WHERE board_code = :board_code 
+            '''
+            
+        )
+        report_result=session.exec(
+            report_cut,
+            params={
+                'board_code':board_code
+            }
+        )
 
         # 게시글 삭제
         sql_cut = text('''
@@ -1039,6 +1051,7 @@ def board_cut(
 # 게시글 수정에서 기존 첨부파일이 있나 없나 보여주기 ㄱㄱ
 # 그러면 수정 떄 파일을 select를 하는거임 그래서 보여주기만 하는거임
 # 2026-12-02 오늘날씨도 맑음...
+#2026-12-09: 오류 발견
 # )
 @router.get("/board/free/edit")
 def board_free_edit(
@@ -2076,13 +2089,15 @@ def board_reviews_list(
     # 만들어두고 가져다 쓰자 ㄱㄱ
    
     
-    if review_sort=='newest':
-        order_by='DESC'
-    else:
-        order_by='ASC'
+    if review_sort=='newest': # 최신순
+        order_by=' board_created_at DESC'
+    elif review_sort=='oldest': # 오래된 순 
+        order_by=' board_created_at ASC'
+    elif review_sort=='recommend': # 추천순 
+        order_by=' board_up_count DESC'
+    elif review_sort=='lookup': # 조회수 
+                order_by='board_view_count DESC'
     
-    if review_sort:
-        pass
         
     
     
@@ -2179,7 +2194,8 @@ def board_reviews_list(
         )
         {where_and}
         
-        ORDER BY board_created_at {order_by}
+        ORDER BY {order_by}
+        
         LIMIT :page_start, :page_size
         '''
     )
@@ -3114,8 +3130,10 @@ def board_free_ADD(
         url=f'/board/reviews/detail/{board_code}',
         status_code=303
     )
-# 여행지 후기 삭제하기
-@router.post('/board/reviews/delete')
+    
+    
+# 여행지 후기 삭제하기-> 원인 발견 경로가 죄다 달랐음
+@router.post("/reviews/cut/{board_code}")
 def review_cut(
     request: Request,
     board_code: int,
@@ -3200,6 +3218,23 @@ def review_cut(
             }
         )
         print("삭제된 이미지 개수:", img_cut_result.rowcount)
+        
+        # 신고이력 삭제하기
+        
+        report_cut=text(
+            '''
+            DELETE from board_reports
+            WHERE board_code = :board_code
+           
+            '''
+        )
+        report_cut_result=session.exec(
+            report_cut,
+            params={
+             'board_code': board_code,
+             'user_code': user_code   
+            }
+        )
 
         # 게시글 삭제
         sql_cut = text('''
@@ -3384,7 +3419,7 @@ async def upvote(
                     }
                 )
                 
-                msg='추천'
+                msg='추천하셨습니다'
             
         # 기존 이력이 아예 없다면?
         else:
@@ -3737,14 +3772,99 @@ def review_bookmark(
 
 북마크하고서 원래 자리로 돌아온다는 뜻 ㅇㅇ...
 '''
-   
+#여기에다가 여행지 후기 댓글 지우는 코드 삽입 
+
+"""
+여기에 여행지 후기 댓글 지우는 코드를 삽입할 예정입니다.
+"""
+
+# @router.post('/reviews/delete')
+# def reviews_delete(
+#   request: Request,
+#     board_code: int = Form(...),
+#     board_comment_code: int | None = Form(None),
+#     session: Session = Depends(get_session)
+# ):
+    
+#     user_code=request.session.get('user_code')
+#      # 로그인 안했으면 걸러주고
+#     if user_code is None:
+#         raise HTTPException(
+#             detail='로그인이 필요합니다',
+#             status_code=401
+#         )
+#          # 대댓글이 있는지 없는지를 췍!
+#     try:
+#         parent_comment_code_chk = text(
+#             '''
+#             select * 
+#             from board_comments
+#             where board_parent_comment_code=:board_comment_code 
+#             '''
+#         )
+#         result = session.exec(
+#             parent_comment_code_chk,
+#             params={
+#                 'board_comment_code': board_comment_code
+#             }
+#         ).first()
+
+#         # 삭제된 댓글이라고 상태값을 바꾸기 시도
+#         if result:
+#             sql = text('''
+#                 update board_comments
+#                 set board_comment_content='삭제된 댓글입니다.'
+#                 where board_comment_code=:board_comment_code 
+#                 and user_code=:user_code 
+#             ''')
+#         else:
+#             sql = text(
+#                 '''
+#                 delete from board_comments
+#                 where board_comment_code=:board_comment_code
+#                 and board_code=:board_code
+#                 and user_code=:user_code
+#                 '''
+#             )
+
+#         result = session.exec(
+#             sql,
+#             params={
+#                 'board_code': board_code,
+#                 'board_comment_code': board_comment_code,
+#                 'user_code': user_code,
+#                 # 'board_parent_comment_code': board_parent_comment_code
+#             }
+#         )
+
+#         session.commit()
+
+#         # 댓글 삭제하고나서 원래 자리로 이동!
+#         return RedirectResponse(
+#             url=f'/board/reviews/detail/{board_code}',
+#             status_code=303
+#         )
+
+#     except Exception as e:
+#         session.rollback()
+#         print('에러발생 수정 요망', e)
+#         return RedirectResponse(
+#             url=f'/board/reviews/detail/{board_code}',
+#             status_code=303
+#         )
+
+        
         
 
 
 
 
 
-
+    
+#연결된 여행 계획 보기 라우팅하기
+@router.get("/board/reviews/itinerary")
+def board_review_itinerary(request: Request):
+    return templates.TemplateResponse(request=request, name="pages/board/review/itinerary.html")
 
 
    
@@ -3753,27 +3873,472 @@ def review_bookmark(
     
 
 # ==========================================
-# 하단에 여행 계획 공유 코드 삽입
+# 하단에 여행 계획 공유 코드 삽입-리스트를 뿌려준다.
 # ==========================================      
         
 # 여행 계획 공유 게시판 라우팅 작업까지만 수행하는걸로 이거하면 
 # 여행 계획 공유에서 나온 리스트가 쭉~나온다
 @router.get("/board/plans")
-def board_plan_list(
-    request: Request
-    ):
+def board_plans_list(
+    request: Request, 
+    plan_search: str = '', # 이거는 검색할 때 쓸것.
+    plan_sort:str='newest', # 정렬을 하려고 노력중
+    page: int = 1,
+    session: Session = Depends(get_session)
+):
+
+    print("여행후기 접속 정상이니?")
+    print("전달받은 정렬값:", plan_sort)
+    print('@'*30)
+    plan_search = plan_search.strip()  # 혹시 모를 공백 제거
+    """
+    페이징은 추후에 수정 예정입니다
+    """
+   
+
+    # 정렬 방식
+    # 만들어두고 가져다 쓰자 ㄱㄱ
+    order_by=''
+    if plan_sort=='newest': # 최신순
+        order_by=' board_created_at DESC'
+    elif plan_sort=='oldest': # 오래된 순 
+        order_by=' board_created_at ASC'
+    elif plan_sort=='recommend': # 추천순 
+        order_by=' board_up_count DESC'
+    elif plan_sort=='lookup': # 조회수 
+                order_by='board_view_count DESC'
+                
+                
     
-    print("여행계획 공유 접속 정상이니?")
+    # 페이지가 1보다 작으면 1로 설정
+    if page < 1:
+        page = 1
+
+    # 한 페이지당 게시글은 10개로 설정
+    page_size = 10
+    page_start = (page - 1) * page_size
+    # 검색 조건에 맞는 sql문을 작성한다
     
+    # 검색용 파라미터들 모음집
+    params={
+        'plan_search': plan_search,
+        'search_keyword': '%' + plan_search + '%',
+        'page_start':page_start,
+        'page_size':page_size  
+    }
+    
+    
+    # 여행 계획 게시글을 조회한닷
+    sql=text(f'''
+        SELECT *
+        FROM board_posts AS bp
+        JOIN users AS u
+        ON bp.user_code = u.user_code
+        WHERE (bp.board_type = "PLAN")
+        AND (bp.plan_code is not null)
+        AND (bp.board_private=0)
+        AND (
+            :plan_search = ''
+            OR (
+                bp.board_title LIKE :search_keyword
+                OR bp.board_content LIKE :search_keyword
+            )
+        )
+      
+        
+        ORDER BY {order_by}
+        
+        LIMIT :page_start, :page_size
+        
+                       
+      ''')
+    result=session.execute(sql,params)
+    
+    plan_list=result.mappings().fetchall()
+    
+    # 이제는 검색 조건에 맞는 전체 게시글 수를 센다
+    
+    sql_count=text(
+        f'''
+        SELECT COUNT(board_code) AS board_plan_count
+        FROM board_posts AS bp
+        JOIN users AS u
+        ON bp.user_code = u.user_code
+        WHERE (bp.board_type = "PLAN")
+        AND (bp.plan_code is not null)
+        AND (bp.board_private=0)
+        AND (
+            :plan_search = ''
+            OR (
+                bp.board_title LIKE :search_keyword
+                OR bp.board_content LIKE :search_keyword
+            )
+        ) 
+    
+        '''
+        
+    )
+    plan_count=session.execute(
+        sql_count,
+        params
+     
+    ).scalar_one() #첫 번째 값을 꺼내 반환한다는 뜻
+    
+    # 전체 페이지 수 계산
+    total_page = (plan_count + page_size - 1) // page_size
+    
+    print("정렬값:", repr(plan_sort))
+    print("HTML 전달 직전:", repr(plan_sort)) 
+
+   
     return templates.TemplateResponse(
-        request=request, 
-        name="pages/board/plan/list.html")
-
-
-
-       
+        request=request,
+        name="pages/board/plan/list.html",
+        context={
+            'plan_list': plan_list,
+            'plan_search': plan_search,
+            'page': page,
+            'total_page': total_page,
+            'plan_sort':plan_sort             
+        }
+    )
     
-#여행 계획 작성하는 곳입니다. 
+# 여행 계획 공유에 달린 댓글 제거하는 로직입니다.
+@router.post('/plan/comment/cut')
+def comment_cutcutcut(
+   request: Request,
+    board_code: int = Form(...),
+    board_comment_code: int | None = Form(None),
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+    
+     # 로그인 안했으면 걸러주고
+    if user_code is None:
+        raise HTTPException(
+            detail='로그인이 필요합니다',
+            status_code=401
+        )
+        
+     # 대댓글 여부 검사
+    try:
+        parent_comment_code_chk = text(
+            '''
+            select * 
+            from board_comments
+            where board_parent_comment_code=:board_comment_code 
+            '''
+        )
+        result = session.exec(
+            parent_comment_code_chk,
+            params={
+                'board_comment_code': board_comment_code
+            }
+        ).first()
+
+        # 삭제된 댓글이라고 상태값을 바꿔치기 함
+        if result:
+            sql = text('''
+                update board_comments
+                set board_comment_content='삭제된 댓글입니다.'
+                where board_comment_code=:board_comment_code 
+                and user_code=:user_code 
+            ''')
+        else:
+            sql = text(
+                '''
+                delete from board_comments
+                where board_comment_code=:board_comment_code
+                and board_code=:board_code
+                and user_code=:user_code
+                '''
+            )
+
+        result = session.exec(
+            sql,
+            params={
+                'board_code': board_code,
+                'board_comment_code': board_comment_code,
+                'user_code': user_code,
+                
+            }
+        )
+
+        session.commit()
+    # 댓글 삭제하고 나서 원래 자리로 이동함
+    
+        return RedirectResponse(
+                url=f'/board/plans/detail/{board_code}',
+                status_code=303
+            )
+    except Exception as e:
+        session.rollback()
+        print('에러발생 수정 요망', e)
+        return RedirectResponse(
+            url=f'/board/plans/detail/{board_code}',
+            status_code=303
+        )
+
+# 여행 계획 공유 상세 라우터 path경로 써야함
+
+@router.get('/board/plans/detail/{board_code}')
+def board_plans_detail(
+    request: Request,
+    board_code:int,
+    session: Session = Depends(get_session)
+    ):
+    print("잘 접속되었는지?")
+    
+    user_code=request.session.get('user_code')
+    
+    if not user_code:
+        RedirectResponse(
+            url='/board/plans',
+            status_code=303
+        )
+    
+     # 게시글까지 조회하는 코드    
+    sql=text('''
+            SELECT 
+            b.board_code,
+            b.board_title,
+            u.user_code,      
+            u.user_nickname,
+            b.board_content ,
+            b.board_up_count,
+            b.board_down_count,
+            b.board_private,
+            b.board_type,
+            b.board_view_count,
+            b.board_updated_at,
+            b.board_created_at,
+            b.plan_code
+           
+            FROM board_posts b
+            JOIN users u ON b.user_code = u.user_code
+            where b.board_code=:board_code
+            and b.board_type="PLAN"         
+             ''')
+    board=session.execute(
+        sql,{
+            'board_code':board_code
+        }
+    ).mappings().first()
+    
+    if not board:
+        return RedirectResponse(
+            url='/board/plans',
+            status_code=303
+        )
+    
+    print(board)
+    
+    # 파일 조회하는 부분
+    file_sql=text(
+        '''
+        select *
+        from board_files
+        where board_code=:board_code
+        '''
+        )
+    
+    board_file=session.exec(
+        file_sql,
+        params={
+            
+            'board_code':board_code
+        }
+    ).mappings().fetchall()
+    
+    
+    # 북마크 이력 조회
+    
+    bookmark=text('''
+            select * from board_bookmarks
+            where user_code=:user_code
+            and board_code=:board_code       
+                  
+            ''')
+    result=None
+    
+    if user_code:
+        result=session.exec(
+            bookmark,
+            params={
+                'user_code':user_code,
+                'board_code':board_code
+                
+            }
+        ).mappings().first()
+    
+    if result:
+        print('bookmark있구만')
+    else:
+        print('북마크 이력 미존재') 
+    
+    # 댓글 및 대댓글 재귀조회
+    
+    reple_sql=text('''
+                   
+        with recursive comment_recu AS(
+            select 
+                bc.board_comment_code,
+                bc.board_comment_content,
+                bc.board_parent_comment_code,	
+                bc.user_code,
+                u.user_nickname,
+                bc.board_code,
+                1 as level,
+                cast(bc.board_comment_code as char(1000)) as sort_key
+                
+            from board_comments bc 
+            join users u  using(user_code )
+            where (bc.board_parent_comment_code is null) 
+            AND bc.board_code=:board_code
+            
+            union all
+            select 
+                
+                bc.board_comment_code,
+                bc.board_comment_content,
+                bc.board_parent_comment_code,
+                
+                bc.user_code,
+                u.user_nickname,
+                bc.board_code,
+                
+                cr.level +1 as level,
+                
+                concat(
+                cr.sort_key,
+                '-',
+                bc.board_comment_code
+                ) as sort_key
+                
+                from board_comments bc
+                join comment_recu cr
+                on bc.board_parent_comment_code=cr.board_comment_code
+                join users u 
+                on bc.user_code =u.user_code 
+            )
+
+            select * 
+            from comment_recu
+            order  by sort_key;           
+                            
+                    
+    ''')
+    
+    reple_list=session.execute(
+        reple_sql,
+        {'board_code':board_code}
+    ).mappings().fetchall()
+    
+    #  조회수 증가
+        
+    view_count_up=text(
+            '''
+            update board_posts
+            set board_view_count=board_view_count+1
+            where board_code=:board_code
+            
+            '''
+            
+        )
+    
+    session.exec(
+        view_count_up,
+        params={'board_code':board_code}
+    )
+    session.commit()
+    
+    # 대댓글 목록도 담아서 보여줘야함
+    return templates.TemplateResponse(
+        request=request,
+        context={
+            'board':board,
+            'reple_list':reple_list,
+            'bookmark': bool(result),
+            'board_file':board_file
+            }, 
+        name="pages/board/plan/detail.html"
+        )
+# 댓글 작성 및 대댓글 
+@router.post('/plan/comment/{board_code}') 
+def plan_board_comment(
+   request: Request,
+   board_code:int,
+   board_comment_content:str=Form(),
+   board_parent_comment_code:int | None = Form(None),
+   session: Session = Depends(get_session)
+):
+    
+    user_code=request.session.get('user_code')
+    
+    # 대댓글인 경우 부모댓글 확인 절차
+    
+    if board_parent_comment_code is not None:
+        parent_comment_code=text('''
+        
+        select board_comment_code
+        from board_comments
+        where board_comment_code=:board_comment_code
+        and board_code=:board_code 
+        ''')
+    # 해당 게시물에 대한 댓글인지 확인한다.
+    
+        parent=session.exec(
+        parent_comment_code,
+        params={
+            'board_comment_code':board_parent_comment_code,
+            'board_code':board_code
+            
+        }
+        
+        )
+    
+        if not parent:
+            print('에러에러에러에러 코딩코딩코딩코딩')
+        
+    sql=text('''
+             
+        insert into board_comments(
+            board_comment_content,
+            board_parent_comment_code,
+            board_code,
+            user_code
+        )
+        VALUES(
+        :board_comment_content,
+        :board_parent_comment_code,
+        :board_code,
+        :user_code 
+        )          
+             ''') 
+    
+    session.exec(
+        sql,
+        params={
+        'board_comment_content':board_comment_content,
+        'board_parent_comment_code':board_parent_comment_code,
+        'board_code':board_code,
+        'user_code':user_code    
+        }
+    )
+    
+    session.commit()
+    # 댓글 등록후 다시 해당게시글로 이동
+    return RedirectResponse(
+        url=f'/board/plans/detail/{board_code}',
+        status_code=303
+    )  
+    
+
+ 
+    
+    
+
+# 여행 계획작성...
     
 @router.get("/board/plans/write")
 def board_plan_write(request: Request):
@@ -3781,6 +4346,31 @@ def board_plan_write(request: Request):
 
     
     
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@router.get("/board/plans/itinerary")
+def board_plan_itinerary(request: Request):
+    return templates.TemplateResponse(request=request, name="pages/board/plan/itinerary.html")
+
+       
+    
+#여행 계획 작성하는 곳입니다. 
     
 
 
@@ -3852,10 +4442,6 @@ def board_plan_write(request: Request):
 """
 
 
-@router.get("/board/reviews/itinerary")
-def board_review_itinerary(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/itinerary.html")
-
 
 
 @router.get("/board/plans/detail")
@@ -3865,10 +4451,6 @@ def board_plan_detail(request: Request):
 @router.get("/board/plans/edit")
 def board_plan_edit(request: Request):
     return templates.TemplateResponse(request=request, name="pages/board/plan/edit.html")
-
-@router.get("/board/plans/itinerary")
-def board_plan_itinerary(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/itinerary.html")
 
 
 
