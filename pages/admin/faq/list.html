@@ -46,7 +46,7 @@
                     {% for faq in faqs %}
                     <tr>
                         <td>
-                            <a class="table-link" href="/admin/faq/edit?faq_code={{ faq['faq_code'] }}">{{ faq['faq_title'] }}</a>
+                            <a class="table-link" href="/admin/faq/detail?faq_code={{ faq['faq_code'] }}">{{ faq['faq_title'] }}</a>
                         </td>
                         <td>
                             <div class="row faq-admin-actions"><a class="button button--small"
@@ -56,6 +56,12 @@
                                     data-faq-id="{{ faq['faq_code'] }}">FAQ 삭제
                                 </button>
                             </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="2" style="text-align: center;">
+                            조회된 FAQ 내역이 없습니다.
                         </td>
                     </tr>
                     {% endfor %}

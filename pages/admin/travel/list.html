@@ -73,6 +73,12 @@
                             </div>
                         </td>
                     </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center;">
+                            조회된 여행지 내역이 없습니다.
+                        </td>
+                    </tr>
                     {% endfor %}
                 </tbody>
             </table>
