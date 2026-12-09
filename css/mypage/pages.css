@@ -86,3 +86,56 @@
 #plan-edit-form .field {
     gap: 8px;
 }
+
+/* 회원 탈퇴 영역 */
+.withdraw-card {
+    margin-top: 24px;
+}
+
+/* 회원 탈퇴 안내 문구 */
+.withdraw-card > .field-help {
+    margin-bottom: 16px;
+}
+
+/* 회원 탈퇴 입력 폼 */
+#withdraw-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* 비밀번호 입력 영역 */
+#withdraw-form .field {
+    gap: 8px;
+}
+
+/* 회원 탈퇴 오류 메시지 */
+#withdraw-feedback {
+    color: #dc2626;
+    font-size: 13px;
+    margin: 0;
+}
+
+#withdraw-feedback:empty {
+    display: none;
+}
+
+/* 비밀번호 포커스 테두리 */
+#withdraw-password:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+/* 대시보드 회원정보 관리 버튼 */
+.profile-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.profile-actions > .button {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: .82rem;
+}

@@ -95,6 +95,13 @@ def login(
             "message": "아이디 또는 비밀번호가 올바르지 않습니다."
         }
 
+    # 탈퇴 회원 확인
+    if user["user_status"] == "WITHDRAWN":
+        return {
+            "success": False,
+            "message": "탈퇴한 계정입니다."
+        }
+
     # 회원 상태 확인
     if user["user_status"] != "ACTIVE":
         return {

@@ -202,6 +202,83 @@ def mypage_profile(
         }
     )
 
+# 랜덤 닉네임 변경
+@router.post('/mypage/nickname/random')
+def mypage_random_nickname(
+    request: Request,
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return {
+            'success': False,
+            'message': '로그인이 필요합니다.'
+        }
+
+    # 닉네임 생성에 사용할 문자 배열
+    characters = list(
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+        'abcdefghijklmnopqrstuvwxyz'
+        '가나다라마바사아자차카타파하'
+        '0123456789'
+    )
+
+    # 랜덤 닉네임 길이
+    nickname_length = random.randint(4, 10)
+
+    nickname = ''
+
+    # 랜덤 문자 추출
+    for i in range(nickname_length):
+        index = random.randint(0, len(characters) - 1)
+        nickname += characters[index]
+
+    try:
+        sql = text('''
+            UPDATE users
+            SET user_nickname = :user_nickname
+            WHERE user_code = :user_code
+            AND user_status = 'ACTIVE'
+        ''')
+
+        result = session.execute(
+            sql,
+            {
+                'user_nickname': nickname,
+                'user_code': user_code
+            }
+        )
+
+        if result.rowcount != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '닉네임을 변경할 수 없습니다.'
+            }
+
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('랜덤 닉네임 변경 오류:', e)
+
+        return {
+            'success': False,
+            'message': '닉네임 변경에 실패했습니다.'
+        }
+
+    # 세션 닉네임 갱신
+    request.session['user_nickname'] = nickname
+
+    return {
+        'success': True,
+        'nickname': nickname,
+        'message': '랜덤 닉네임이 지정되었습니다.'
+    }
+
 # 인증 어쩌고 저쩌고
 @router.get("/mypage/verify")
 def mypage_verify(request: Request):
@@ -659,6 +736,115 @@ def mypage_edit_save(
         'success': True,
         'message': '회원정보가 수정되었습니다.',
         'redirect': '/mypage'
+    }
+
+# 회원 탈퇴
+@router.post('/mypage/withdraw')
+def mypage_withdraw(
+    request: Request,
+    password: str = Form(),
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    try:
+        # 현재 회원정보 조회
+        sql = text('''
+            SELECT user_pw, user_status
+            FROM users
+            WHERE user_code = :user_code
+            FOR UPDATE
+        ''')
+
+        user = session.execute(
+            sql,
+            {'user_code': user_code}
+        ).mappings().first()
+
+        # 회원정보 확인
+        if user is None:
+            return {
+                'success': False,
+                'message': '회원정보를 찾을 수 없습니다.'
+            }
+
+        # 현재 회원 상태 확인
+        if user['user_status'] != 'ACTIVE':
+            return {
+                'success': False,
+                'message': '탈퇴할 수 없는 계정입니다.'
+            }
+
+        # 현재 비밀번호 확인
+        if not pw.verify(password, user['user_pw']):
+            return {
+                'success': False,
+                'message': '비밀번호가 올바르지 않습니다.'
+            }
+
+        # 회원 상태를 탈퇴로 변경
+        sql = text('''
+            UPDATE users
+            SET user_status = 'WITHDRAWN'
+            WHERE user_code = :user_code
+            AND user_status = 'ACTIVE'
+        ''')
+
+        result = session.execute(
+            sql,
+            {'user_code': user_code}
+        )
+
+        # 상태 변경 성공 여부 확인
+        if result.rowcount != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '회원 탈퇴에 실패했습니다.'
+            }
+
+        # 회원 탈퇴 이력 저장
+        sql = text('''
+            INSERT INTO user_status_history (
+                user_code,
+                history_status_before,
+                history_status_after,
+                history_reason
+            )
+            VALUES (
+                :user_code,
+                'ACTIVE',
+                'WITHDRAWN',
+                '회원 탈퇴'
+            )
+        ''')
+
+        session.execute(
+            sql,
+            {'user_code': user_code}
+        )
+
+        # DB 저장
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('회원 탈퇴 오류:', e)
+
+        return {
+            'success': False,
+            'message': '회원 탈퇴 처리에 실패했습니다.'
+        }
+
+    # 로그인 세션 초기화
+    request.session.clear()
+
+    return {
+        'success': True,
+        'message': '회원 탈퇴가 완료되었습니다.',
+        'redirect': '/'
     }
 
 # 내 여행계획 조회

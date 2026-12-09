@@ -207,5 +207,44 @@ if (editForm) {
             saveButton.disabled = false
         }
     })
+    // 회원 탈퇴 화면 요소
+    const withdrawForm = document.querySelector('#withdraw-form')
+    const withdrawPassword = document.querySelector('#withdraw-password')
+    const withdrawFeedback = document.querySelector('#withdraw-feedback')
+    const withdrawButton = document.querySelector('#withdraw-button')
+
+    // 회원 탈퇴 요청
+    if (withdrawForm) {
+        withdrawForm.addEventListener('submit', async (event) => {
+            event.preventDefault()
+
+            withdrawFeedback.textContent = ''
+
+            // 회원 탈퇴 최종 확인
+            if (!confirm('정말 회원 탈퇴를 진행하시겠습니까?')) {
+                return
+            }
+
+            withdrawButton.disabled = true
+
+            try {
+                const data = await postForm('/mypage/withdraw', {
+                    password: withdrawPassword.value
+                })
+
+                if (data.success === true) {
+                    alert(data.message)
+                    window.location.href = data.redirect || '/'
+                } else {
+                    withdrawFeedback.textContent = data.message
+                }
+
+            } catch (error) {
+                withdrawFeedback.textContent = error.message
+            } finally {
+                withdrawButton.disabled = false
+            }
+        })
+    }
 }
 
