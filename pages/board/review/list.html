@@ -47,8 +47,8 @@
         <select class="select" id="review-sort" name="review_sort">
           <option value="newest" {% if review_sort == 'newest' %}selected{% endif %}>최신순</option>
           <option value="oldest" {% if review_sort == 'oldest' %}selected{% endif %}>오래된 순</option>
-          <option value="추천순" {% if review_sort == '추천순' %}selected{% endif %}>추천순</option>
-          <option value="조회순" {% if review_sort == '조회순' %}selected{% endif %}>조회순</option>
+          <option value="recommend" {% if review_sort == 'recommend' %}selected{% endif %}>추천순</option>
+          <option value="lookup" {% if review_sort == 'lookup' %}selected{% endif %}>조회순</option>
         </select>
       </div>
 

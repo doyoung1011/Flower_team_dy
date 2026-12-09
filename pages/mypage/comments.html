@@ -31,14 +31,12 @@
         <a class="" href="/mypage/drafts">임시저장 글</a>
     </nav>
     <form class="filter-bar account-query-bar account-query-bar--filtered" method="get" action="/mypage/comments">
-
         <div class="field">
             <label for="my-comments-query">댓글·답글 내용</label>
 
             <input class="input" type="search" id="my-comments-query" name="keyword" value="{{ keyword }}"
                 placeholder="검색어를 입력해 주세요">
         </div>
-
         <div class="field">
             <label for="my-comments-board-type">게시판 유형</label>
             <select class="select" id="my-comments-board-type" name="board_type">
@@ -48,10 +46,10 @@
                 <option value="PLAN" {% if board_type == 'PLAN' %}selected{% endif %}>여행계획 공유</option>
             </select>
         </div>
-
         <div class="field">
-            <label for="my-comments-comment-type">작성 유형</label>
-
+            <label for="my-comments-comment-type">
+                작성 유형
+            </label>
             <select class="select" id="my-comments-comment-type" name="comment_type">
 
                 <option value="">전체</option>
@@ -63,10 +61,8 @@
                 <option value="reply" {% if comment_type=='reply' %}selected{% endif %}>
                     답글
                 </option>
-
             </select>
         </div>
-
         <div class="field">
             <label for="my-comments-sort">정렬</label>
 
@@ -90,13 +86,11 @@
         <a class="button" href="/mypage/comments">
             검색 조건 초기화
         </a>
-
     </form>
 
     {% for comment in comments %}
 
     <section class="content-card my-comment-entry">
-
         <div class="row">
 
             {% if comment.board_parent_comment_code is none %}
@@ -123,15 +117,11 @@
             {% else %}#{% endif %}">
                 {{ comment.board_title }}
             </a>
-
         </div>
-
         <p class="my-comment-excerpt">
             {{ comment.board_comment_content }}
         </p>
-
         <div class="form-actions">
-
             <a class="button button--primary" 
             href="{% if comment.board_type == 'FREE' %}
             /board/free/detail/{{ comment.board_code }}
@@ -142,9 +132,7 @@
             {% else %}#{% endif %}">
                 원문 보기
             </a>
-
         </div>
-
     </section>
 
     {% else %}
@@ -167,11 +155,8 @@
             {{ n }}
 
         </a>
-
         {% endfor %}
-
     </nav>
-
     {% endif %}
 </div>
 <!-- 내 댓글·답글 관리 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->

@@ -202,6 +202,83 @@ def mypage_profile(
         }
     )
 
+# 랜덤 닉네임 변경
+@router.post('/mypage/nickname/random')
+def mypage_random_nickname(
+    request: Request,
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return {
+            'success': False,
+            'message': '로그인이 필요합니다.'
+        }
+
+    # 닉네임 생성에 사용할 문자 배열
+    characters = list(
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+        'abcdefghijklmnopqrstuvwxyz'
+        '가나다라마바사아자차카타파하'
+        '0123456789'
+    )
+
+    # 랜덤 닉네임 길이
+    nickname_length = random.randint(4, 10)
+
+    nickname = ''
+
+    # 랜덤 문자 추출
+    for i in range(nickname_length):
+        index = random.randint(0, len(characters) - 1)
+        nickname += characters[index]
+
+    try:
+        sql = text('''
+            UPDATE users
+            SET user_nickname = :user_nickname
+            WHERE user_code = :user_code
+            AND user_status = 'ACTIVE'
+        ''')
+
+        result = session.execute(
+            sql,
+            {
+                'user_nickname': nickname,
+                'user_code': user_code
+            }
+        )
+
+        if result.rowcount != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '닉네임을 변경할 수 없습니다.'
+            }
+
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('랜덤 닉네임 변경 오류:', e)
+
+        return {
+            'success': False,
+            'message': '닉네임 변경에 실패했습니다.'
+        }
+
+    # 세션 닉네임 갱신
+    request.session['user_nickname'] = nickname
+
+    return {
+        'success': True,
+        'nickname': nickname,
+        'message': '랜덤 닉네임이 지정되었습니다.'
+    }
+
 # 인증 어쩌고 저쩌고
 @router.get("/mypage/verify")
 def mypage_verify(request: Request):
@@ -660,11 +737,115 @@ def mypage_edit_save(
         'message': '회원정보가 수정되었습니다.',
         'redirect': '/mypage'
     }
-    
 
-@router.get("/mypage/contact")
-def mypage_contact(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/contact.html")
+# 회원 탈퇴
+@router.post('/mypage/withdraw')
+def mypage_withdraw(
+    request: Request,
+    password: str = Form(),
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    try:
+        # 현재 회원정보 조회
+        sql = text('''
+            SELECT user_pw, user_status
+            FROM users
+            WHERE user_code = :user_code
+            FOR UPDATE
+        ''')
+
+        user = session.execute(
+            sql,
+            {'user_code': user_code}
+        ).mappings().first()
+
+        # 회원정보 확인
+        if user is None:
+            return {
+                'success': False,
+                'message': '회원정보를 찾을 수 없습니다.'
+            }
+
+        # 현재 회원 상태 확인
+        if user['user_status'] != 'ACTIVE':
+            return {
+                'success': False,
+                'message': '탈퇴할 수 없는 계정입니다.'
+            }
+
+        # 현재 비밀번호 확인
+        if not pw.verify(password, user['user_pw']):
+            return {
+                'success': False,
+                'message': '비밀번호가 올바르지 않습니다.'
+            }
+
+        # 회원 상태를 탈퇴로 변경
+        sql = text('''
+            UPDATE users
+            SET user_status = 'WITHDRAWN'
+            WHERE user_code = :user_code
+            AND user_status = 'ACTIVE'
+        ''')
+
+        result = session.execute(
+            sql,
+            {'user_code': user_code}
+        )
+
+        # 상태 변경 성공 여부 확인
+        if result.rowcount != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '회원 탈퇴에 실패했습니다.'
+            }
+
+        # 회원 탈퇴 이력 저장
+        sql = text('''
+            INSERT INTO user_status_history (
+                user_code,
+                history_status_before,
+                history_status_after,
+                history_reason
+            )
+            VALUES (
+                :user_code,
+                'ACTIVE',
+                'WITHDRAWN',
+                '회원 탈퇴'
+            )
+        ''')
+
+        session.execute(
+            sql,
+            {'user_code': user_code}
+        )
+
+        # DB 저장
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('회원 탈퇴 오류:', e)
+
+        return {
+            'success': False,
+            'message': '회원 탈퇴 처리에 실패했습니다.'
+        }
+
+    # 로그인 세션 초기화
+    request.session.clear()
+
+    return {
+        'success': True,
+        'message': '회원 탈퇴가 완료되었습니다.',
+        'redirect': '/'
+    }
 
 # 내 여행계획 조회
 @router.get("/mypage/plans")
@@ -759,9 +940,335 @@ def mypage_plans(
         }
     )
 
+# 내 여행계획 상세 조회
 @router.get("/mypage/plans/detail")
-def mypage_plan_detail(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/plan_detail.html")
+def mypage_plan_detail(
+    request: Request,
+    plan_code: int = 0,
+    schedule_code: int = 0,
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return RedirectResponse(
+            url='/error/login-required',
+            status_code=303
+        )
+
+    # 선택한 여행계획 조회
+    sql = text('''
+        SELECT
+            plan_code,
+            plan_title,
+            plan_created_at,
+            plan_is_completed,
+            plan_is_modified
+        FROM travel_plans
+        WHERE user_code = :user_code
+        AND plan_code = :plan_code
+    ''')
+
+    selected_plan = session.execute(
+        sql,
+        {
+            'user_code': user_code,
+            'plan_code': plan_code
+        }
+    ).mappings().first()
+
+    # 여행계획이 존재하지 않는 경우
+    if selected_plan is None:
+        return RedirectResponse(
+            url='/mypage/plans',
+            status_code=303
+        )
+
+    # 여행 일정 조회
+    sql = text('''
+        SELECT *
+        FROM travel_schedules
+        WHERE plan_code = :plan_code
+        ORDER BY schedule_day ASC, schedule_order ASC
+    ''')
+
+    schedules = session.execute(
+        sql,
+        {'plan_code': plan_code}
+    ).mappings().all()
+
+    # 수정할 여행 일정 선택
+    selected_schedule = None
+
+    for schedule in schedules:
+        if schedule['schedule_code'] == schedule_code:
+            selected_schedule = schedule
+            break
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/mypage/plan_detail.html",
+        context={
+            'selected_plan': selected_plan,
+            'schedules': schedules,
+            'selected_schedule': selected_schedule
+        }
+    )
+
+# 여행계획 변경 이력용 데이터 조회
+def get_plan_snapshot(session, plan_code):
+    plan = session.execute(
+        text('''
+            SELECT *
+            FROM travel_plans
+            WHERE plan_code = :plan_code
+        '''),
+        {'plan_code': plan_code}
+    ).mappings().first()
+
+    schedules = session.execute(
+        text('''
+            SELECT *
+            FROM travel_schedules
+            WHERE plan_code = :plan_code
+            ORDER BY schedule_day ASC, schedule_order ASC
+        '''),
+        {'plan_code': plan_code}
+    ).mappings().all()
+
+    schedule_list = []
+
+    for schedule in schedules:
+        schedule_list.append(dict(schedule))
+
+    return {
+        'plan': dict(plan),
+        'schedules': schedule_list
+    }
+
+# 내 여행계획 직접 수정
+@router.post('/mypage/plans/edit')
+def mypage_plan_edit(
+    request: Request,
+    plan_code: int = Form(),
+    plan_title: str = Form(),
+    schedule_code: int = Form(0),
+    schedule_title: str = Form(''),
+    schedule_content: str = Form(''),
+    schedule_start_time: str = Form(''),
+    schedule_end_time: str = Form(''),
+    schedule_budget: str = Form(''),
+    schedule_transport: str = Form(''),
+    schedule_companions: str = Form(''),
+    schedule_has_accommodation: str = Form(''),
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return {
+            'success': False,
+            'message': '로그인이 필요합니다.'
+        }
+
+    plan_title = plan_title.strip()
+
+    if not plan_title or len(plan_title) > 200:
+        return {
+            'success': False,
+            'message': '여행계획 제목을 확인해주세요.'
+        }
+
+    try:
+        # 본인의 여행계획 확인
+        plan = session.execute(
+            text('''
+                SELECT plan_code
+                FROM travel_plans
+                WHERE plan_code = :plan_code
+                AND user_code = :user_code
+                FOR UPDATE
+            '''),
+            {
+                'plan_code': plan_code,
+                'user_code': user_code
+            }
+        ).mappings().first()
+
+        if plan is None:
+            return {
+                'success': False,
+                'message': '수정할 수 없는 여행계획입니다.'
+            }
+
+        # 변경 전 데이터 조회
+        before_data = get_plan_snapshot(session, plan_code)
+
+        # 수정할 일정 확인
+        if schedule_code != 0:
+            selected_schedule = None
+
+            for schedule in before_data['schedules']:
+                if schedule['schedule_code'] == schedule_code:
+                    selected_schedule = schedule
+                    break
+
+            if selected_schedule is None:
+                return {
+                    'success': False,
+                    'message': '수정할 수 없는 여행 일정입니다.'
+                }
+
+            if not schedule_title.strip():
+                return {
+                    'success': False,
+                    'message': '일정 제목을 입력해주세요.'
+                }
+
+        # 여행계획 제목 수정
+        session.execute(
+            text('''
+                UPDATE travel_plans
+                SET plan_title = :plan_title
+                WHERE plan_code = :plan_code
+                AND user_code = :user_code
+            '''),
+            {
+                'plan_title': plan_title,
+                'plan_code': plan_code,
+                'user_code': user_code
+            }
+        )
+
+        # 선택한 여행 일정 수정
+        if schedule_code != 0:
+            session.execute(
+                text('''
+                    UPDATE travel_schedules
+                    SET
+                        schedule_title = :schedule_title,
+                        schedule_content = :schedule_content,
+                        schedule_start_time = :schedule_start_time,
+                        schedule_end_time = :schedule_end_time,
+                        schedule_budget = :schedule_budget,
+                        schedule_transport = :schedule_transport,
+                        schedule_companions = :schedule_companions,
+                        schedule_has_accommodation = :schedule_has_accommodation
+                    WHERE plan_code = :plan_code
+                    AND schedule_code = :schedule_code
+                '''),
+                {
+                    'schedule_title': schedule_title.strip(),
+                    'schedule_content': schedule_content or None,
+                    'schedule_start_time': schedule_start_time.replace('T', ' ') or None,
+                    'schedule_end_time': schedule_end_time.replace('T', ' ') or None,
+                    'schedule_budget': schedule_budget or None,
+                    'schedule_transport': schedule_transport or None,
+                    'schedule_companions': schedule_companions or None,
+                    'schedule_has_accommodation': schedule_has_accommodation or None,
+                    'plan_code': plan_code,
+                    'schedule_code': schedule_code
+                }
+            )
+
+        # 변경 후 데이터 조회
+        after_data = get_plan_snapshot(session, plan_code)
+
+        if before_data == after_data:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '변경된 내용이 없습니다.'
+            }
+
+        # 계획 변경 여부 갱신
+        session.execute(
+            text('''
+                UPDATE travel_plans
+                SET plan_is_modified = 1
+                WHERE plan_code = :plan_code
+                AND user_code = :user_code
+            '''),
+            {
+                'plan_code': plan_code,
+                'user_code': user_code
+            }
+        )
+
+        # 최종 변경 후 데이터 조회
+        after_data = get_plan_snapshot(session, plan_code)
+
+        # 마지막 변경 이력 버전 조회
+        last_history = session.execute(
+            text('''
+                SELECT history_version
+                FROM travel_plan_history
+                WHERE plan_code = :plan_code
+                ORDER BY history_version DESC
+                LIMIT 1
+            '''),
+            {'plan_code': plan_code}
+        ).mappings().first()
+
+        next_version = 1
+
+        if last_history is not None:
+            next_version = last_history['history_version'] + 1
+
+        # 변경 이력 저장
+        session.execute(
+            text('''
+                INSERT INTO travel_plan_history (
+                    plan_code,
+                    user_code,
+                    history_version,
+                    history_before,
+                    history_after,
+                    history_type
+                )
+                VALUES (
+                    :plan_code,
+                    :user_code,
+                    :history_version,
+                    :history_before,
+                    :history_after,
+                    'USER_EDIT'
+                )
+            '''),
+            {
+                'plan_code': plan_code,
+                'user_code': user_code,
+                'history_version': next_version,
+                'history_before': json.dumps(
+                    before_data,
+                    ensure_ascii=False,
+                    default=str
+                ),
+                'history_after': json.dumps(
+                    after_data,
+                    ensure_ascii=False,
+                    default=str
+                )
+            }
+        )
+
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('여행계획 수정 오류:', e)
+
+        return {
+            'success': False,
+            'message': '여행계획 수정에 실패했습니다.'
+        }
+
+    return {
+        'success': True,
+        'message': '여행계획이 수정되었습니다.'
+    }
 
 # 여행 완료 처리
 @router.post('/mypage/plans/complete')
@@ -822,6 +1329,119 @@ def mypage_plan_complete(
         'message': '여행이 완료 처리되었습니다.'
     }
 
+# 내 여행계획 삭제
+@router.post('/mypage/plans/delete')
+def mypage_plan_delete(
+    request: Request,
+    plan_code: int = Form(),
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return {
+            'success': False,
+            'message': '로그인이 필요합니다.'
+        }
+
+    try:
+        # 본인의 여행계획인지 확인
+        sql = text('''
+            SELECT plan_code
+            FROM travel_plans
+            WHERE plan_code = :plan_code
+            AND user_code = :user_code
+        ''')
+
+        plan = session.execute(
+            sql,
+            {
+                'plan_code': plan_code,
+                'user_code': user_code
+            }
+        ).mappings().first()
+
+        if plan is None:
+            return {
+                'success': False,
+                'message': '삭제할 수 없는 여행계획입니다.'
+            }
+
+        # 여행계획을 참조하는 게시글 확인
+        sql = text('''
+            SELECT board_code
+            FROM board_posts
+            WHERE plan_code = :plan_code
+        ''')
+
+        post = session.execute(
+            sql,
+            {'plan_code': plan_code}
+        ).mappings().first()
+
+        if post is not None:
+            return {
+                'success': False,
+                'message': '게시글에서 사용 중인 여행계획은 삭제할 수 없습니다.'
+            }
+
+        # 여행 일정 삭제
+        session.execute(
+            text('''
+                DELETE FROM travel_schedules
+                WHERE plan_code = :plan_code
+            '''),
+            {'plan_code': plan_code}
+        )
+
+        # 여행계획 변경 이력 삭제
+        session.execute(
+            text('''
+                DELETE FROM travel_plan_history
+                WHERE plan_code = :plan_code
+            '''),
+            {'plan_code': plan_code}
+        )
+
+        # 여행계획 삭제
+        result = session.execute(
+            text('''
+                DELETE FROM travel_plans
+                WHERE plan_code = :plan_code
+                AND user_code = :user_code
+            '''),
+            {
+                'plan_code': plan_code,
+                'user_code': user_code
+            }
+        )
+
+        if result.rowcount != 1:
+            session.rollback()
+
+            return {
+                'success': False,
+                'message': '여행계획을 삭제할 수 없습니다.'
+            }
+
+        session.commit()
+
+    except Exception as e:
+        session.rollback()
+
+        print('여행계획 삭제 오류:', e)
+
+        return {
+            'success': False,
+            'message': '여행계획 삭제에 실패했습니다.'
+        }
+
+    return {
+        'success': True,
+        'message': '여행계획이 삭제되었습니다.'
+    }
+
+# 북마크 처리
 @router.get("/mypage/bookmarks")
 def mypage_bookmarks(
     request: Request,
@@ -1841,10 +2461,25 @@ def mypage_ticket_delete(
         'redirect': '/mypage/tickets'
     }
 
-@router.get("/mypage/plans/jeju")
-def mypage_plan_jeju(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/plan_jeju.html")
 
-@router.get("/mypage/plans/seoul")
-def mypage_plan_seoul(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/plan_seoul.html")
+
+
+
+
+
+
+
+
+# 안 쓰는 것
+
+# @router.get("/mypage/contact")
+# def mypage_contact(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/mypage/contact.html")
+
+# @router.get("/mypage/plans/jeju")
+# def mypage_plan_jeju(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/mypage/plan_jeju.html")
+
+# @router.get("/mypage/plans/seoul")
+# def mypage_plan_seoul(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/mypage/plan_seoul.html")

@@ -201,10 +201,14 @@
                 {% endif %}
             </section>
             <section class="content-card">
-                <h2>변경 후</h2>
+                <h2>
+                    변경 후
+                </h2>
 
                 {% if after_data %}
-                <h3>{{ after_data.plan.plan_title }}</h3>
+                <h3>
+                    {{ after_data.plan.plan_title }}
+                </h3>
 
                 {% for schedule in after_data.schedules %}
 
@@ -212,9 +216,9 @@
                     {{ schedule.schedule_day }}일차 ·
                     {{ schedule.schedule_order }}번째 일정
                 </p>
-
-                <h4>{{ schedule.schedule_title }}</h4>
-
+                <h4>
+                    {{ schedule.schedule_title }}
+                </h4>
                 <p>
                     시작: {{ schedule.schedule_start_time }}
                 </p>
@@ -237,8 +241,13 @@
         </div>
         {% endif %}
         <div class="form-actions">
-            <a class="button" href="/mypage/plans/detail">현재 저장 계획 상세로</a>
-            <a class="button" href="/board/plans/write">현재 계획으로 공유 글 작성</a>
+            <a class="button"
+                href="/mypage/plans/detail?plan_code={{ selected_plan.plan_code }}">
+                현재 저장 계획 상세로
+            </a>
+            <a class="button" href="/board/plans/write">
+                현재 계획으로 공유 글 작성
+            </a>
         </div>
     </section>
     {% endif %}

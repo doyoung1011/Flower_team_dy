@@ -105,9 +105,10 @@
                     <td>
                         <div class="row">
 
-                            <button type="button" class="button button--small" disabled>
+                            <a class="button button--small"
+                                href="/mypage/plans/detail?plan_code={{ plan.plan_code }}">
                                 계획 상세
-                            </button>
+                            </a>
                             {% if plan.plan_is_completed == 1 %}
                             <a class="button button--small button--accent" href="/board/reviews/write">
                                 이 여행의 후기 작성
@@ -145,12 +146,19 @@
 
             </select>
         </div>
-        <div class="form-actions action-group-balanced action-group--5">
-            <a class="button" href="/mypage/plans/detail">선택한 내 계획 수정</a>
-            <a class="button" href="/planner/edit">이 계획으로 수정 추천받기</a>
-            <a class="button" href="/planner/edit-result">변경 전후 검토 결과 비교</a>
-            <button type="button" class="button button--primary" data-action="save-plan">수정 내용 저장</button>
-            <button type="button" class="button button--danger" data-action="delete-plan">여행 계획 삭제</button>
+        <div class="form-actions action-group-balanced">
+            <button type="button" class="button"
+                data-action="detail-plan">
+                선택한 내 계획 상세
+            </button>
+            <button type="button" class="button"
+                data-action="history-plan">
+                선택한 내 계획 변경이력
+            </button>
+            <button type="button" class="button button--danger"
+                data-action="delete-plan">
+                여행 계획 삭제
+            </button>
         </div>
         <p class="field-help">맞춤 추천에서 전달된 여행지는 기존 편집의 후보로만 확인합니다.</p>
     </section>

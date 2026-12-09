@@ -95,6 +95,13 @@ def login(
             "message": "아이디 또는 비밀번호가 올바르지 않습니다."
         }
 
+    # 탈퇴 회원 확인
+    if user["user_status"] == "WITHDRAWN":
+        return {
+            "success": False,
+            "message": "탈퇴한 계정입니다."
+        }
+
     # 회원 상태 확인
     if user["user_status"] != "ACTIVE":
         return {
@@ -416,10 +423,6 @@ def crypt(txt):
 
 # print(hashed_password)
 
-
-@router.get("/auth/verification")
-def auth_verification(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/auth/verification.html")
 
 # 휴대폰 인증
 @router.get("/auth/phone")
@@ -1298,3 +1301,10 @@ def reset_password(
         'message': '비밀번호가 변경되었습니다.',
         'redirect': '/auth/login'
     }
+
+
+
+# 화석
+@router.get("/auth/verification")
+def auth_verification(request: Request):
+    return templates.TemplateResponse(request=request, name="pages/auth/verification.html")
