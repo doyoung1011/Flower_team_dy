@@ -651,8 +651,8 @@ def planner_result(request: Request):
     # '남': 1
     # '여': 0
 
-    df_selected["GENDER"] = df_selected["GENDER"].map({"남": 1, "여": 0})
-    df_vl_selected["GENDER"] = df_vl_selected["GENDER"].map({"남": 1, "여": 0})
+    df_selected["GENDER"] = df_selected["GENDER"].map({"남": 1, "여": 2})
+    df_vl_selected["GENDER"] = df_vl_selected["GENDER"].map({"남": 1, "여": 2})
 
     # 2-4. TRAVEL_PURPOSE를 TRAVEL_PURPOSE_1, ... TRAVEL_PURPOSE_21로 분리
     # TRAVEL_PURPOSE 분리
