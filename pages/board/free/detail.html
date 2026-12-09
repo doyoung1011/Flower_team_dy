@@ -305,7 +305,7 @@
                 name="board_parent_comment_code"
                 value=""
               >
-            {% if comment.user_code== request.session.get('user_code') %}
+            {% if comment.user_code == request.session.get('user_code') %}
               <button
                 type="submit"
                 class="button button--small"
@@ -402,14 +402,15 @@
                 name="board_parent_comment_code"
                 value="{{ comment.board_parent_comment_code }}"
               >
-
-              <button
-                type="submit"
-                class="button button--small"
-                onclick="return confirm('답글을 삭제하시겠습니까?');"
-              >
-                삭제
-              </button>
+              {% if comment.user_code == request.session.get('user_code') %}
+                <button
+                  type="submit"
+                  class="button button--small"
+                  onclick="return confirm('답글을 삭제하시겠습니까?');"
+                >
+                  삭제
+                </button>
+              {% endif %}
 
             </form>
 

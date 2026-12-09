@@ -30,6 +30,14 @@ def support_chat(
     session: Session = Depends(get_session)
     ):
     
+    user_code=request.session.get('user_code')
+    
+    # 만약에 로그인 안하고 상담센터 오면 반품시킴
+    if not user_code:
+        return RedirectResponse(
+            url='/auth/login'
+        )
+    
     
     return templates.TemplateResponse(
         request=request, 
