@@ -12,6 +12,7 @@ import smtplib
 import random
 import requests
 import re
+import json
 
 engine = create_engine(DATABASE_URL, echo=True)
 
@@ -112,6 +113,26 @@ def mypage_profile(
         LIMIT 3
     '''), {'user_code': user_code}).mappings().all()
 
+    # 최근 추천 및 변경 이력 조회
+    recent_histories = session.execute(text('''
+        SELECT
+            tph.plan_history_code,
+            tph.plan_code,
+            tp.plan_title,
+            tph.history_version,
+            tph.history_type,
+            tph.history_created_at
+        FROM travel_plan_history tph
+        JOIN travel_plans tp
+        ON tph.plan_code = tp.plan_code
+        WHERE tph.user_code = :user_code
+        AND tp.user_code = :user_code
+        ORDER BY
+            tph.history_created_at DESC,
+            tph.plan_history_code DESC
+        LIMIT 3
+    '''), {'user_code': user_code}).mappings().all()
+
     # 북마크 목록 통합
     recent_bookmarks = []
 
@@ -175,6 +196,7 @@ def mypage_profile(
             'recent_tickets': recent_tickets,
             'recent_bookmarks': recent_bookmarks,
             'recent_plans': recent_plans,
+            'recent_histories': recent_histories,
             'id_result': id_result,
             'phone_result': phone_result
         }
@@ -511,10 +533,18 @@ def mypage_edit_save(
 
     nickname = nickname.strip()
 
+    # 닉네임 공백 검사
     if not nickname:
         return {
             'success': False,
             'message': '닉네임을 입력해주세요.'
+        }
+
+    # 닉네임 띄어쓰기 검사
+    if re.search(r'\s', nickname):
+        return {
+            'success': False,
+            'message': '닉네임에는 공백을 사용할 수 없습니다.'
         }
 
     # 이메일 형식 검사
@@ -1431,11 +1461,150 @@ def mypage_draft_delete(
         'message': '임시저장 글이 삭제되었습니다.'
     }
 
+# 추천/변경 이력
 @router.get("/mypage/history")
-def mypage_history(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/mypage/history.html")
+def mypage_history(
+    request: Request,
+    query: str = '',
+    sort: str = 'newest',
+    plan_code: int = 0,
+    history_version: int = 0,
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
 
+    if user_code is None:
+        return RedirectResponse(
+            url='/error/login-required',
+            status_code=303
+        )
 
+    query = query.strip()
+
+    if sort == 'oldest':
+        order_by = 'tp.plan_created_at ASC, tp.plan_code ASC'
+
+    else:
+        sort = 'newest'
+        order_by = 'tp.plan_created_at DESC, tp.plan_code DESC'
+
+    sql = text(f'''
+        SELECT
+            tp.plan_code,
+            tp.plan_title,
+            tp.plan_created_at,
+            tp.plan_is_modified
+
+        FROM travel_plans tp
+
+        WHERE tp.user_code = :user_code
+        AND tp.plan_title LIKE :query
+
+        ORDER BY {order_by}
+    ''')
+
+    plans = session.execute(
+        sql,
+        {
+            'user_code': user_code,
+            'query': '%' + query + '%'
+        }
+    ).mappings().all()
+
+    # 여기에 선택한 여행계획 조회
+    selected_plan = None
+    histories = []
+    selected_history = None
+
+    if plan_code != 0:
+        sql = text(
+            '''
+                SELECT
+                    tp.plan_code,
+                    tp.plan_title,
+                    tp.plan_created_at,
+                    tp.plan_is_modified
+                FROM travel_plans tp
+                WHERE tp.user_code = :user_code
+                AND tp.plan_code = :plan_code
+            '''
+        )
+
+        selected_plan = session.execute(
+            sql,
+            {
+                'user_code': user_code,
+                'plan_code': plan_code
+            }
+        ).mappings().first()
+
+    # 선택한 여행계획의 변경 이력 조회
+    if selected_plan is not None:
+        sql = text (
+            '''
+                SELECT
+                    plan_history_code,
+                    plan_code,
+                    user_code,
+                    history_version,
+                    history_before,
+                    history_after,
+                    history_type,
+                    history_created_at
+            FROM travel_plan_history
+            WHERE user_code = :user_code
+            AND plan_code = :plan_code
+            ORDER BY history_version ASC
+            '''
+        )
+
+        histories = session.execute(
+            sql,
+            {
+                'user_code': user_code,
+                'plan_code': plan_code
+            }
+        ).mappings().all()
+
+    # 선택한 버전 조회
+    if history_version == 0 and histories:
+        history_version = histories[0]['history_version']
+    for history in histories:
+        if history['history_version'] == history_version:
+            selected_history = history
+            break
+
+    before_data = {}
+    after_data = {}
+
+    if selected_history is not None:
+        if selected_history['history_before']:
+            before_data = json.loads(
+                selected_history['history_before']
+            )
+
+        if selected_history['history_after']:
+            after_data = json.loads(
+                selected_history['history_after']
+            )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/mypage/history.html",
+        context={
+            'query': query,
+            'sort': sort,
+            'plans': plans,
+            'selected_plan': selected_plan,
+            'histories': histories,
+            'history_version': history_version,
+            'selected_history': selected_history,
+            'before_data': before_data,
+            'after_data': after_data
+        }
+    )
+
+# 문의
 @router.get("/mypage/tickets")
 def mypage_tickets(
     request: Request,

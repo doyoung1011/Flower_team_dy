@@ -27,7 +27,7 @@
                 <span>회원</span>
                 <div class="metric-value"><strong>{{ usersCnt }}</strong><span class="metric-unit">명</span></div>
             </a>
-            <a class="metric-card" href="/admin/boards">
+            <a class="metric-card" href="/admin/boards?tab=posts">
                 <span>게시글</span>
                 <div class="metric-value"><strong>{{ posts_all_cnt['postsAllCnt'] }}</strong><span class="metric-unit">개</span></div>
             </a>
@@ -83,11 +83,11 @@
                 {% endif %}
     
                 {% for i in range(1, tickets_total_page + 1) %}
-                    {% if i <= 2 or i >= tickets_total_page - 1 or (i >= postsPage - 2 and i <= postsPage + 2) %}
+                    {% if i <= 2 or i >= tickets_total_page - 1 or (i >= ticketsPage - 2 and i <= ticketsPage + 2) %}
                         <a href="/admin?ticketsPage={{ i }}&postsPage={{ postsPage }}&reportsPage={{ reportsPage }}#support_view">
                             <button type="button" {% if i == ticketsPage %} aria-current="page"{% endif %}>{{ i }}</button>
                         </a>
-                    {% elif i == 3 or i == postsPage + 3 %}
+                    {% elif i == 3 or i == ticketsPage + 3 %}
                         <span>...</span>
                     {% endif %}
                 {% endfor %}
@@ -104,7 +104,7 @@
         <section class="content-card dashboard-preview">
             <div class="dashboard-section-heading">
                 <h2 id="posts_view">새로 올라온 게시글(최근 1달)</h2>
-                <a class="text-link" href="/admin/boards">전체 보기</a>
+                <a class="text-link" href="/admin/boards?tab=posts">게시글 전체 보기</a>
             </div>
             <div class="table-scroll">
                 <table class="dashboard-preview-table">
@@ -121,30 +121,28 @@
                         {% for post in posts %}
                         <tr>
                             <td>
-                            {% if post['board_type'] == 'FREE' %}
-                                <a class="table-link" href="/board/free/detail/{{ post['board_code'] }}">
+                                <a class="table-link" href="/admin/boards/detail?board_code={{ post['board_code'] }}">
                                     {{ post['board_title'] }}
                                 </a>
-                            {% elif post['board_type'] == 'REVIEW' %}
-                                <a class="table-link" href="/board/reviews/detail/{{ post['board_code'] }}">
-                                    {{ post['board_title'] }}
-                                </a>
-                            {% else %}
-                                <a class="table-link" href="/board/plan/detail/{{ post['board_code'] }}">
-                                    {{ post['board_title'] }}
-                                </a>
-                            
-                            {% endif %}
                             </td>
+
                             {% if post['board_type'] == 'FREE' %}
                             <td>자유게시판</td>
                             {% elif post['board_type'] == 'REVIEW' %}
                             <td>여행 후기</td>
+                            {% elif post['board_type'] == 'PLAN' %}
+                            <td>계획 공유</td>
                             {% else %}
-                            <td>여행 계획</td>
+                            <td>기타</td>
                             {% endif %}
                             <td>{{ post['user_nickname'] }}</td>
                             <td>{{ post['board_created_at'] }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" style="text-align: center;">
+                                최근 등록된 게시글이 없습니다.
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -180,7 +178,7 @@
         </section>
         <section class="content-card dashboard-preview">
             <div class="dashboard-section-heading">
-                <h2 id="reports_view">신고 접수 내역(최근 1달)</h2><a class="text-link" href="/admin/boards">게시판 관리에서 확인</a>
+                <h2 id="reports_view">신고 접수 내역(최근 1달)</h2><a class="text-link" href="/admin/boards?tab=reports">신고내역 전체 보기</a>
             </div>
             <div class="table-scroll">
                 <table class="dashboard-preview-table">
@@ -196,14 +194,22 @@
                     <tbody>
                         {% for report in reports %}
                         <tr>
-                            <td><a class="table-link" href="/admin/boards/detail?board_code={{ report['board_code'] }}">{{ report['board_title'] }}</a></td>
+                            <td><a class="table-link" href="/admin/reports/detail?report_code={{ report['report_code'] }}">{{ report['board_title'] }}</a></td>
                             <td>{{ report['report_reason'] }}</td>
                             <td>{{ report['board_report_created_at'] }}</td>
                             {% if report['board_report_status'] == 0 %}
                             <td><span class="status status--warning">처리 전</span></td>
                             {% elif report['board_report_status'] == 1 %}
                             <td><span class="status status--success">처리 완료</span></td>
+                            {% else %}
+                            <td>-</td>
                             {% endif %}
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" style="text-align: center;">
+                                최근 접수된 신고 내역이 없습니다.
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -219,11 +225,11 @@
                 {% endif %}
     
                 {% for i in range(1, reports_total_page + 1) %}
-                    {% if i <= 2 or i >= reports_total_page - 1 or (i >= postsPage - 2 and i <= postsPage + 2) %}
+                    {% if i <= 2 or i >= reports_total_page - 1 or (i >= reportsPage - 2 and i <= reportsPage + 2) %}
                         <a href="/admin?ticketsPage={{ ticketsPage }}&postsPage={{ postsPage  }}&reportsPage={{ i }}#reports_view">
                             <button type="button" {% if i == reportsPage %} aria-current="page"{% endif %}>{{ i }}</button>
                         </a>
-                    {% elif i == 3 or i == postsPage + 3 %}
+                    {% elif i == 3 or i == reportsPage + 3 %}
                         <span>...</span>
                     {% endif %}
                 {% endfor %}
