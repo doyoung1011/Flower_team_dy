@@ -2029,17 +2029,21 @@ path로 이어보기 연습용 끝....
 """
   
 # 여기는 여행지 후기 전체가 나오는 곳입니다.
-# 페이징 작업은 다시해야됨
+# 여기서 이제 정렬을 수행하자
+# review_sort 이거를 조건을 줘서 sql에다가 동적으로 사용할 꺼임
 @router.get("/board/reviews")
 def board_reviews_list(
     request: Request, 
     reviews_search: str = '', # 이거는 검색할 때 쓸것.
     reviews_place_code: int | None = None,
+    review_sort:str='newest', # 정렬을 하려고 노력중
     page: int = 1,
     session: Session = Depends(get_session)
 ):
 
     print("여행후기 접속 정상이니?")
+    print("전달받은 정렬값:", review_sort)
+    print('@'*30)
     reviews_search = reviews_search.strip()  # 혹시 모를 공백 제거
     """
     페이징은 추후에 수정 예정입니다
@@ -2067,6 +2071,19 @@ def board_reviews_list(
         }
     이 친구도 미리 선언해둔 것뿐임;
     """
+
+    # 정렬 방식
+    # 만들어두고 가져다 쓰자 ㄱㄱ
+   
+    
+    if review_sort=='newest':
+        order_by='DESC'
+    else:
+        order_by='ASC'
+    
+    if review_sort:
+        pass
+        
     
     
     where_and = ''
@@ -2075,6 +2092,8 @@ def board_reviews_list(
         'reviews_search': reviews_search,
         'search_keyword': '%' + reviews_search + '%'
     }
+    
+    
     
     # reviews_place_code가 있을 때, 조회를 할 꺼다.
     if reviews_place_code is not None :
@@ -2160,7 +2179,7 @@ def board_reviews_list(
         )
         {where_and}
         
-        ORDER BY board_created_at desc
+        ORDER BY board_created_at {order_by}
         LIMIT :page_start, :page_size
         '''
     )
@@ -2204,6 +2223,7 @@ def board_reviews_list(
         
         {where_and}
         
+        
       
     ''')
 
@@ -2214,7 +2234,8 @@ def board_reviews_list(
 
     # 전체 페이지 수 계산
     total_page = (board_fere_count + page_size - 1) // page_size
- 
+    print("정렬값:", repr(review_sort))
+    print("HTML 전달 직전:", repr(review_sort))
     return templates.TemplateResponse(
         request=request,
         name="pages/board/review/list.html",
@@ -2224,6 +2245,7 @@ def board_reviews_list(
             'reviews_place_code':reviews_place_code,
             'page': page,
             'total_page': total_page,
+            'review_sort':review_sort
             
             
         }
