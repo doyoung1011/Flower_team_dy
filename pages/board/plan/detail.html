@@ -9,6 +9,9 @@ FLOWER{% endblock %} {% block css %}
       <a class="" href="/">홈</a> <span>/</span> {{ board.board_title }}
     </p>
     <div class="page-title">
+
+    <!-- 보드 코드 -->
+  <input type="hidden" id="board_code" value="{{ board.board_code }}" />
       <div>
         <h1>{{ board.board_title }}</h1>
       </div>
@@ -81,7 +84,7 @@ FLOWER{% endblock %} {% block css %}
 
         <div class="post-navigation">
           <a class="button" href="/board/plans">게시글 목록으로</a>
-          <a class="button" href="/board/plans/detail/report">게시글 신고</a>
+          <!-- <a class="button" href="/board/plans/detail/report">게시글 신고</a> -->
 
         {% if request.session.get('user_code') == board.user_code %}
 
@@ -388,6 +391,84 @@ FLOWER{% endblock %} {% block css %}
 
   {% endif %}
 </div>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+  
+    const upvote = document.querySelector('[data-action="upvote"]');
+    const downvote = document.querySelector('[data-action="downvote"]');
+
+    const board_code = document.querySelector("#board_code")?.value;
+
+    upvote.addEventListener("click", async function () {
+      // 추천을 눌렀을 때 발생하는 일들
+
+      const data = {
+        board_code: board_code,
+      };
+
+      try {
+        const response = await fetch("/recommend", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(data),
+        });
+        const reuslt = await response.json();
+
+        if (reuslt.result == "success") {
+          alert(reuslt.message);
+          location.reload();
+        } else {
+          alert(reuslt.message);
+        }
+        // location.href = "/board/free";
+      } catch (error) {
+        console.log("추천 처리 시스템 실패인듯?", error);
+        alert(
+          "추천 처리가 실패한거같습니다.... 1002-656-781224  우리은행 입금요망",
+        );
+      }
+    });
+    // 비추천 수 증가 로직 삽입
+
+    downvote.addEventListener("click", async function () {
+      // 추천을 눌렀을 때 발생하는 일들
+
+      const data = {
+        board_code: board_code,
+      };
+
+      try {
+        const response = await fetch("/ncoment", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(data),
+        });
+        const reuslt = await response.json();
+
+        if (reuslt.result == "success") {
+          alert(reuslt.message);
+          location.reload();
+        } else {
+          alert(reuslt.message);
+        }
+        // location.href = "/board/free";
+      } catch (error) {
+        console.log("추천 처리 시스템 실패인듯?", error);
+        alert(
+          "추천 처리가 실패한거같습니다.... 1002-656-781224 우리은행 입금요망",
+        );
+      }
+    });
+
+   
+
+})
+</script>
+
 <!-- 여행 계획 공유 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %} {% block js %}
 <script src="/js/board/plan/detail.js" defer></script>
