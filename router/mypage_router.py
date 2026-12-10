@@ -259,6 +259,63 @@ def mypage_random_nickname(request: Request):
         'nickname': nickname
     }
 
+# 랜덤 닉네임 색상 생성
+@router.post('/mypage/nickname/color')
+def mypage_nickname_color(
+    request: Request,
+    nickname: str = Form(),
+    color_type: str = Form()
+):
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return {
+            'success': False,
+            'message': '로그인이 필요합니다.'
+        }
+
+    if not nickname.strip() or len(nickname) > 50:
+        return {
+            'success': False,
+            'message': '닉네임을 확인해주세요.'
+        }
+
+    # 랜덤 색상 배열
+    colors = [
+        '#dc2626',
+        '#ea580c',
+        '#ca8a04',
+        '#16a34a',
+        '#0891b2',
+        '#2563eb',
+        '#9333ea',
+        '#db2777'
+    ]
+
+    nickname_colors = []
+
+    # 랜덤 단일 색상
+    if color_type == 'random':
+        index = random.randint(0, len(colors) - 1)
+        nickname_colors.append(colors[index])
+
+    # 글자별 랜덤 색상
+    elif color_type == 'rainbow':
+        for i in range(len(nickname)):
+            index = random.randint(0, len(colors) - 1)
+            nickname_colors.append(colors[index])
+
+    else:
+        return {
+            'success': False,
+            'message': '잘못된 색상 유형입니다.'
+        }
+
+    return {
+        'success': True,
+        'colors': nickname_colors
+    }
+
 # 인증 어쩌고 저쩌고
 @router.get("/mypage/verify")
 def mypage_verify(request: Request):
