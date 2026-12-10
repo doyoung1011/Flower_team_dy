@@ -14,7 +14,6 @@ from openai import OpenAI, OpenAIError
 import json
 
 from elasticsearch import Elasticsearch, ApiError, TransportError
-es = Elasticsearch(ELASTIC_ENDPOINT)
 from elasticsearch import helpers
 
 import requests
@@ -22,11 +21,11 @@ import requests
 from router.admin_router import es_place_update
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-# router = APIRouter(tags=['여행지 테스트'])
 router = APIRouter(tags=['여행지'])
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
 engine = create_engine(DATABASE_URL, echo=False)
+es = Elasticsearch(ELASTIC_ENDPOINT)
 
 def get_session():
     with Session(engine) as session :
@@ -1138,11 +1137,7 @@ def travel_hybrid_search(
                 detail='지역이 선택되지 않았습니다.'
             )
 
-    # 시군구 필터 조건 추가
-    # 1. district가 None이 아닌 경우
-    # 2. filters.append() 활용
-    # 3. term 검색 조건 구성
-    # 4. place_sigungu_code에 district 값 전달
+    # 시군구 선택 시 Elasticsearch 검색 필터 추가
     if district is not None :
         filters.append({
             'term' : {'place_sigungu_code' : district}
@@ -1331,10 +1326,7 @@ def travel_hybrid_search(
             reverse=False
         )
 
-    # 11. 페이지네이션 계산
-    # page = 2
-    # page_size = 10
-    # total_count = len(rrf_score)
+    # 페이지네이션 계산
     total_count = len(filtered_result)
 
     # 전체 페이지 수 계산
@@ -2615,14 +2607,7 @@ def travel_api_list(
     district: str | None = None
 ):
 
-    # 1. travel_api_list() 매개변수 추가
-    # - district
-    # - 자료형 : str | None
-    # - 기본값 : None
-
-    # 2. get_travel_list() 호출 부분 수정
-    # - district 매개변수 전달
-    # - 기존 sort 전달 방식 참고
+    # 검색 및 필터 조건에 따른 여행지 목록 조회
     
     return get_travel_list(
         keyword,

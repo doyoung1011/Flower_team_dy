@@ -202,12 +202,10 @@ def mypage_profile(
         }
     )
 
-# 랜덤 닉네임 변경
+# 랜덤 닉네임 생성
 @router.post('/mypage/nickname/random')
-def mypage_random_nickname(
-    request: Request,
-    session: Session = Depends(get_session)
-):
+def mypage_random_nickname(request: Request):
+
     user_code = request.session.get('user_code')
 
     if user_code is None:
@@ -217,12 +215,28 @@ def mypage_random_nickname(
         }
 
     # 닉네임 생성에 사용할 문자 배열
-    characters = list(
-        'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-        'abcdefghijklmnopqrstuvwxyz'
-        '가나다라마바사아자차카타파하'
+    numbers = list(
         '0123456789'
     )
+
+    english = list(
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+        'abcdefghijklmnopqrstuvwxyz'
+    )
+
+    korean = []
+
+    # 모든 현대 한글 조합 추가
+    # for i in range(0xAC00, 0xD7A4):
+    #     korean.append(chr(i))
+
+    # KS X 1001 완성형 한글 2,350자 추가
+    for i in range(0xB0, 0xC9):
+        for j in range(0xA1, 0xFF):
+            korean.append(bytes([i, j]).decode('euc-kr'))
+
+    # 문자 종류 배열
+    characters = [english, numbers, korean]
 
     # 랜덤 닉네임 길이
     nickname_length = random.randint(4, 10)
@@ -231,52 +245,18 @@ def mypage_random_nickname(
 
     # 랜덤 문자 추출
     for i in range(nickname_length):
-        index = random.randint(0, len(characters) - 1)
-        nickname += characters[index]
 
-    try:
-        sql = text('''
-            UPDATE users
-            SET user_nickname = :user_nickname
-            WHERE user_code = :user_code
-            AND user_status = 'ACTIVE'
-        ''')
+        # 문자 종류 무작위 선택
+        character_type = random.randint(0, len(characters) - 1)
+        selected = characters[character_type]
 
-        result = session.execute(
-            sql,
-            {
-                'user_nickname': nickname,
-                'user_code': user_code
-            }
-        )
-
-        if result.rowcount != 1:
-            session.rollback()
-
-            return {
-                'success': False,
-                'message': '닉네임을 변경할 수 없습니다.'
-            }
-
-        session.commit()
-
-    except Exception as e:
-        session.rollback()
-
-        print('랜덤 닉네임 변경 오류:', e)
-
-        return {
-            'success': False,
-            'message': '닉네임 변경에 실패했습니다.'
-        }
-
-    # 세션 닉네임 갱신
-    request.session['user_nickname'] = nickname
+        # 선택된 문자 종류에서 무작위 추출
+        index = random.randint(0, len(selected) - 1)
+        nickname += selected[index]
 
     return {
         'success': True,
-        'nickname': nickname,
-        'message': '랜덤 닉네임이 지정되었습니다.'
+        'nickname': nickname
     }
 
 # 인증 어쩌고 저쩌고

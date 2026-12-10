@@ -26,13 +26,11 @@
         <a class="" href="/mypage/tickets">내 문의</a>
     </nav>
     <form method="get" action="/mypage/plans" class="filter-bar account-query-bar account-query-bar--filtered">
-
         <div class="field">
             <label for="my-plans-query">계획 제목</label>
             <input class="input" type="search" id="my-plans-query" name="query" value="{{ query }}"
                 placeholder="검색어를 입력해 주세요">
         </div>
-
         <div class="field">
             <label for="my-plans-plan-status">여행 상태</label>
             <select class="select" id="my-plans-plan-status" name="plan_status">
@@ -41,7 +39,6 @@
                 <option value="1" {% if plan_status=='1' %}selected{% endif %}>여행 완료</option>
             </select>
         </div>
-
         <div class="field">
             <label for="my-plans-sort">정렬</label>
             <select class="select" id="my-plans-sort" name="sort">
@@ -50,7 +47,6 @@
                 <option value="start" {% if sort=='start' %}selected{% endif %}>여행 시작일순</option>
             </select>
         </div>
-
         <button type="submit" class="button button--primary">검색</button>
         <a class="button" href="/mypage/plans">검색 조건 초기화</a>
 
@@ -77,7 +73,9 @@
                 {% for plan in plans %}
                 <tr>
                     <td>
-                        <span>{{ plan.plan_title }}</span>
+                        <a class="table-link" href="/mypage/plans/detail?plan_code={{ plan.plan_code }}">
+                            {{ plan.plan_title }}
+                        </a>
                     </td>
                     <td>
                         {% if plan.start_date and plan.end_date %}
@@ -104,13 +102,12 @@
                     </td>
                     <td>
                         <div class="row">
-
                             <a class="button button--small"
                                 href="/mypage/plans/detail?plan_code={{ plan.plan_code }}">
                                 계획 상세
                             </a>
                             {% if plan.plan_is_completed == 1 %}
-                            <a class="button button--small button--accent" href="/board/reviews/write">
+                            <a class="button button--small button--accent" href="/board/reviews/write?plan_code={{ plan.plan_code }}">
                                 이 여행의 후기 작성
                             </a>
                             {% else %}
