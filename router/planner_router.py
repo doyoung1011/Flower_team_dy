@@ -615,8 +615,10 @@ def planner_result(request: Request):
             "TRAVEL_STYL_7",
             "TRAVEL_STYL_8",
             "TRAVEL_PURPOSE",
+            "TRAVEL_MOTIVE_1",
+            "TRAVEL_MOTIVE_2",
+            "TRAVEL_MOTIVE_3",
             "TRAVEL_COMPANIONS_NUM",
-            "VISIT_AREA_ID",
             "VISIT_AREA_TYPE_CD",
             "DGSTFN",
             "REVISIT_INTENTION",
@@ -690,6 +692,16 @@ def planner_result(request: Request):
     
     check_cols = ["TRAVEL_PURPOSE"] + [f"TRAVEL_PURPOSE_{i}" for i in range(22, 28)]
     print("기존 컬럼, 새로 생성된 컬럼 비교 : ",df_selected[check_cols].head())
+    
+    print("travel_motive 결측값 개수 체크",
+    df_selected[
+        [
+            "TRAVEL_MOTIVE_1",
+            "TRAVEL_MOTIVE_2",
+            "TRAVEL_MOTIVE_3",
+        ]
+    ].isnull().sum()
+)
     
     purpose_vl_split.columns = [
         # for comprehension. 'TRAVEL_PURPOSE_{i+1}'의 이름으로 생성.

@@ -5,3 +5,6 @@ __pycache__/
 .env
 .DS_Store
 review/screenshots/
+
+# ML 학습 모델
+assets/ml/models/*.pkl
