@@ -656,13 +656,13 @@ def planner_result(request: Request):
 
     # 2-4. TRAVEL_PURPOSE를 TRAVEL_PURPOSE_1, ... TRAVEL_PURPOSE_21로 분리
     # TRAVEL_PURPOSE 분리
-    purpose_split = (
+    purpose_list = (
         # TRAVEL_PURPOSE 컬럼의
-        df_selected["TRAVEL_PURPOSE"]
+        df_selected["TRAVEL_PURPOSE"].fillna("")
         # 제일 마지막의 ;을 제거
         .str.rstrip(";")
         # 그 뒤 ;을 기준으로 split. split한 것을 여러 컬럼으로 구성
-        .str.split(";", expand=True)
+        .str.split(";")
     )
     purpose_vl_split = (
         # TRAVEL_PURPOSE 컬럼의
@@ -673,13 +673,24 @@ def planner_result(request: Request):
         .str.split(";", expand=True)
     )
 
+    # # 분리된 데이터에 컬럼명 지정
+    # purpose_split.columns = [
+    #     # list comprehension. 'TRAVEL_PURPOSE_{i+1}'의 이름으로 생성.
+    #     f"TRAVEL_PURPOSE_{i+1}"
+    #     for i in range(purpose_split.shape[1])
+    # ]
     # 분리된 데이터에 컬럼명 지정
-    purpose_split.columns = [
-        # for comprehension. 'TRAVEL_PURPOSE_{i+1}'의 이름으로 생성.
-        f"TRAVEL_PURPOSE_{i+1}"
-        for i in range(purpose_split.shape[1])
-    ]
-
+    
+        # list comprehension. 'TRAVEL_PURPOSE_{i+1}'의 이름으로 생성.
+    for i in range(1, 29):
+        df_selected[f"TRAVEL_PURPOSE_{i}"] = [1 if str(i) in row else 0 for row in purpose_list]
+        
+    print("새로 생성된 컬럼 확인 : ",df_selected.columns)
+    print("데이터프레임 형태 : ",df_selected.shape)
+    
+    check_cols = ["TRAVEL_PURPOSE"] + [f"TRAVEL_PURPOSE_{i}" for i in range(22, 28)]
+    print("기존 컬럼, 새로 생성된 컬럼 비교 : ",df_selected[check_cols].head())
+    
     purpose_vl_split.columns = [
         # for comprehension. 'TRAVEL_PURPOSE_{i+1}'의 이름으로 생성.
         f"TRAVEL_PURPOSE_{i+1}"
@@ -687,7 +698,7 @@ def planner_result(request: Request):
     ]
 
     # 기존 데이터에 추가
-    df_selected[purpose_split.columns] = purpose_split
+    # df_selected[purpose_split.columns] = purpose_split
     df_vl_selected[purpose_vl_split.columns] = purpose_vl_split
 
     # 3. 학습.
