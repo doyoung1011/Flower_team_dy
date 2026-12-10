@@ -78,6 +78,10 @@
                         <a class="table-link" href="/board/reviews/detail/{{ post.board_code }}">
                             {{ post.board_title }}
                         </a>
+                        {% elif post.board_type == 'PLAN' %}
+                        <a class="table-link" href="/board/plans/detail/{{ post.board_code }}">
+                            {{ post.board_title }}
+                        </a>
                         {% else %}
                         {{ post.board_title }}
                         {% endif %}

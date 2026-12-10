@@ -207,6 +207,7 @@ if (editForm) {
             saveButton.disabled = false
         }
     })
+
     // 회원 탈퇴 화면 요소
     const withdrawForm = document.querySelector('#withdraw-form')
     const withdrawPassword = document.querySelector('#withdraw-password')
@@ -243,6 +244,32 @@ if (editForm) {
                 withdrawFeedback.textContent = error.message
             } finally {
                 withdrawButton.disabled = false
+            }
+        })
+    }
+
+    // 랜덤 닉네임 생성 버튼
+    const randomNicknameButton = document.querySelector('#random-nickname')
+
+    if (randomNicknameButton) {
+        randomNicknameButton.addEventListener('click', async () => {
+
+            randomNicknameButton.disabled = true
+
+            try {
+                const data = await postForm('/mypage/nickname/random', {})
+
+                if (data.success) {
+                    nicknameInput.value = data.nickname
+                    nicknameFeedback.textContent = ''
+                } else {
+                    nicknameFeedback.textContent = data.message
+                }
+
+            } catch (error) {
+                nicknameFeedback.textContent = error.message
+            } finally {
+                randomNicknameButton.disabled = false
             }
         })
     }

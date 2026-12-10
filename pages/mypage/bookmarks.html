@@ -67,21 +67,37 @@
                 <tr>
                     <td>
                         {% if bookmark.bookmark_type == 'place' %}
-                        <a class="table-link" href="/travel/detail?place_code={{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                        <a class="table-link" href="/travel/detail?place_code={{ bookmark.target_code }}">
+                            {{ bookmark.title }}
+                        </a>
                         {% elif bookmark.bookmark_type == 'FREE' %}
-                        <a class="table-link" href="/board/free/detail/{{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                        <a class="table-link" href="/board/free/detail/{{ bookmark.target_code }}">
+                            {{ bookmark.title }}
+                        </a>
                         {% elif bookmark.bookmark_type == 'REVIEW' %}
-                        <a class="table-link" href="/board/reviews/detail/{{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                        <a class="table-link" href="/board/reviews/detail/{{ bookmark.target_code }}">
+                            {{ bookmark.title }}
+                        </a>
+                        {% elif bookmark.bookmark_type == 'PLAN' %}
+                        <a class="table-link" href="/board/plans/detail/{{ bookmark.target_code }}">
+                            {{ bookmark.title }}
+                        </a>
                         {% else %}
                         {{ bookmark.title }}
                         {% endif %}
                     </td>
                     <td>
-                        {% if bookmark.bookmark_type == 'place' %}여행지
-                        {% elif bookmark.bookmark_type == 'FREE' %}자유게시판
-                        {% elif bookmark.bookmark_type == 'REVIEW' %}여행 후기
-                        {% elif bookmark.bookmark_type == 'PLAN' %}여행계획 공유
-                        {% else %}기타{% endif %}
+                        {% if bookmark.bookmark_type == 'place' %}
+                        여행지
+                        {% elif bookmark.bookmark_type == 'FREE' %}
+                        자유게시판
+                        {% elif bookmark.bookmark_type == 'REVIEW' %}
+                        여행 후기
+                        {% elif bookmark.bookmark_type == 'PLAN' %}
+                        여행계획 공유
+                        {% else %}
+                        기타
+                        {% endif %}
                     </td>
                     <td>
                         <button type="button" class="button button--small" data-action="remove-bookmark"
