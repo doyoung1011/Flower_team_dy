@@ -18,3 +18,292 @@
 .reply-action-group>.reply-to-reply>summary { justify-content:flex-end; min-height:36px; width:fit-content; margin-left:auto; }
 .reply-action-group>.reply-to-reply>summary>span:first-child { display:none; }
 .reply-action-group .own-comment-actions>.button,.reply-action-group .reply-toggle { min-height:36px; padding:8px 12px; white-space:nowrap; }
+
+/* ========================================
+   커뮤니티 목록 검색 영역 정렬
+======================================== */
+
+.service-page .board-search-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: end;
+    gap: 12px;
+}
+
+/* 정렬 필드가 있는 여행 후기 및 여행계획 공유 */
+.service-page .board-search-bar:has(> .field:nth-child(2)) {
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(120px, 160px)
+        auto auto;
+}
+
+.service-page .board-search-bar > .field {
+    min-width: 0;
+    margin: 0;
+}
+
+.service-page .board-search-bar > .button {
+    min-height: 50px;
+    white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+    .service-page .board-search-bar,
+    .service-page .board-search-bar:has(> .field:nth-child(2)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .service-page .board-search-bar > .field {
+        grid-column: 1 / -1;
+    }
+
+    .service-page .board-search-bar > .button {
+        width: 100%;
+        padding-inline: 8px;
+        white-space: normal;
+        word-break: keep-all;
+    }
+}
+
+/* ========================================
+   게시글 상세 추천 및 관리 버튼 정렬
+======================================== */
+
+.post-actionbar {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.post-actionbar .post-reactions,
+.post-actionbar .post-navigation {
+    align-items: stretch;
+    gap: 8px;
+}
+
+/* form 내부 버튼과 직접 배치된 버튼의 구조 통일 */
+.post-actionbar .post-reactions > form,
+.post-actionbar .post-navigation > form {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    margin: 0;
+}
+
+.post-actionbar .post-reactions > form > .button,
+.post-actionbar .post-navigation > form > .button {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+}
+
+/* 공통 버튼 스타일 */
+.post-actionbar .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    white-space: normal;
+    word-break: keep-all;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+/* 모바일 및 좁은 화면 */
+@media (max-width: 760px) {
+    .post-actionbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .post-actionbar .post-reactions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .post-actionbar .post-navigation {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .post-actionbar .post-reactions > form,
+    .post-actionbar .post-navigation > form {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .post-actionbar .post-navigation > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    .post-actionbar .post-reactions > .button,
+    .post-actionbar .post-navigation > .button,
+    .post-actionbar .post-reactions > form > .button,
+    .post-actionbar .post-navigation > form > .button {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        min-height: 44px;
+        padding-inline: 8px;
+    }
+}
+/* ========================================
+   커뮤니티 작성 및 수정 하단 버튼 정렬
+======================================== */
+
+.service-page .form-actions.action-group--3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 10px;
+}
+
+.service-page .form-actions.action-group--3 > .button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+    word-break: keep-all;
+}
+
+@media (max-width: 600px) {
+    .service-page .form-actions.action-group--3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .service-page .form-actions.action-group--3
+        > .button:last-child {
+        grid-column: 1 / -1;
+    }
+
+    /* 버튼이 두 개로 구성된 수정·신고·일정 화면 */
+    .service-page .form-actions:has(
+        > .button:nth-child(2):last-child
+    ):not(.action-group--3) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .service-page .form-actions:has(
+        > .button:nth-child(2):last-child
+    ):not(.action-group--3) > .button {
+        width: 100%;
+        min-width: 0;
+        white-space: normal;
+        word-break: keep-all;
+    }
+}
+
+/* ========================================
+   게시글 본문 및 첨부 이미지 정렬
+======================================== */
+
+.board-file-area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.board-file-item {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.board-file-item img {
+    display: block;
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
+.service-page .article-prose,
+.service-page .comment,
+.service-page .reply {
+    overflow-wrap: anywhere;
+}
+
+/* 좁은 화면에서 HTML의 고정 최대 너비 보완 */
+@media (max-width: 600px) {
+    .board-file-item {
+        width: 100%;
+    }
+
+    .board-file-item img {
+        max-width: 100% !important;
+    }
+}
+
+
+/* ========================================
+   자유게시판 작성 하단 버튼 정렬
+   HTML 변경 없이 기존 클래스 사용
+======================================== */
+
+.service-page .form-actions:has(> .cancel-button) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 10px;
+}
+
+.service-page .form-actions:has(> .cancel-button) > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+    word-break: keep-all;
+}
+
+/* 작성 취소 버튼 디자인 통일 */
+.service-page .form-actions > .cancel-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .service-page .form-actions:has(> .cancel-button) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .service-page .form-actions:has(> .cancel-button)
+        > .cancel-button {
+        grid-column: 1 / -1;
+    }
+}
+
+/* 좁은 답글 영역에서 고정 여백으로 인한 버튼 겹침 방지 */
+@media (max-width: 600px) {
+    .reply-action-group { display: flex; flex-direction: column; gap: 8px; }
+    .reply-action-group > .own-comment-actions { margin: 0; justify-content: flex-end; flex-wrap: wrap; }
+    .reply-action-group > .reply-to-reply { width: 100%; }
+    .post-actionbar .post-reactions { grid-auto-rows: 1fr; }
+}
+
+/* V3 responsive refinements */
+@media (max-width:480px) {
+ .service-page .reply { margin-left:8px; padding:12px; }
+ .service-page .reply-compose { padding:12px; }
+ .service-page .post-actionbar .post-reactions .button { font-size:.78rem; padding-inline:5px; }
+ .service-page .comment-reply-editor > summary { gap:8px; flex-wrap:wrap; }
+}
+@media (max-width:360px) { .service-page .post-actionbar .post-reactions { grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; } }

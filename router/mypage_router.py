@@ -205,7 +205,7 @@ def mypage_profile(
 # 랜덤 닉네임 생성
 @router.post('/mypage/nickname/random')
 def mypage_random_nickname(request: Request):
-    
+
     user_code = request.session.get('user_code')
 
     if user_code is None:

@@ -1,1 +1,158 @@
 /* planner 화면은 /css/service.css와 v2 공통 컴포넌트를 재사용합니다. */
+/* planner 화면은 /css/service.css와 v2 공통 컴포넌트를 재사용합니다. */
+
+/* ========================================
+   AI 여행 플래너 공통 버튼 정렬
+======================================== */
+
+.service-page .form-actions > .button {
+    min-height: 44px;
+    min-width: 0;
+    white-space: normal;
+    word-break: keep-all;
+    text-align: center;
+}
+
+/* 여행 일정 생성 및 신규 계획 저장 버튼 */
+.service-page .form-actions:has(> [data-action="generate-plan"]),
+.service-page .form-actions:has(> [data-action="save-new-plan"]) {
+    align-items: stretch;
+    gap: 10px;
+}
+
+/* ========================================
+   AI 여행 추천 결과 카드
+======================================== */
+
+.service-page .result-grid {
+    align-items: stretch;
+}
+
+.service-page .result-grid .option-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.service-page .result-grid .option-card
+    > [data-action="select-recommendation"] {
+    width: 100%;
+    min-height: 44px;
+    margin-top: auto;
+    white-space: normal;
+    word-break: keep-all;
+    text-align: center;
+}
+
+/* ========================================
+   AI 여행 결과 관련 버튼 정렬
+======================================== */
+
+.service-page .form-actions.action-group--4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 10px;
+}
+
+/* 여행 계획 수정 결과 버튼 */
+.service-page .form-actions.action-group--3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 10px;
+}
+
+.service-page .form-actions.action-group--3 > .button,
+.service-page .form-actions.action-group--4 > .button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+}
+
+/* ========================================
+   개인 맞춤 여행지 추천 카드
+======================================== */
+
+.service-page .travel-grid .card-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.service-page .travel-grid .card-actions > .button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: 100%;
+    white-space: normal;
+    word-break: keep-all;
+    text-align: center;
+}
+
+.service-page .travel-grid .card-actions > .full {
+    grid-column: 1 / -1;
+}
+
+/* ========================================
+   AI 여행 일정 내용
+======================================== */
+
+.service-page .day-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* ========================================
+   태블릿 및 좁은 PC 화면
+======================================== */
+
+@media (max-width: 900px) {
+    .service-page .form-actions.action-group--4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* ========================================
+   모바일 화면
+======================================== */
+
+@media (max-width: 600px) {
+    /* 여행 일정 생성 및 신규 계획 저장 */
+    .service-page .form-actions:has(> [data-action="generate-plan"]),
+    .service-page .form-actions:has(> [data-action="save-new-plan"]) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .service-page .form-actions:has(> [data-action="generate-plan"])
+        > .button,
+    .service-page .form-actions:has(> [data-action="save-new-plan"])
+        > .button {
+        width: 100%;
+        padding-inline: 8px;
+    }
+
+    /* 여행 계획 수정 결과 */
+    .service-page .form-actions.action-group--3 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* AI 여행 조건 분석 및 재분석 */
+    .service-page [data-action="query-agent"],
+    .service-page [data-action="query-reanalyze"] {
+        width: 100%;
+    }
+
+    /* 결과 화면 관련 버튼 */
+    .service-page .form-actions.action-group--4 > .button {
+        padding-inline: 8px;
+    }
+}
+/* V3 responsive refinements */
+@media (max-width:768px) { .service-page .result-grid { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:480px) { .service-page .option-card { padding:16px; } .service-page .option-card.is-selected { padding:15px; } .service-page .question-bubble { padding:14px; } .service-page .day-card h3 { padding:12px; } }

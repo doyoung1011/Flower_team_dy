@@ -1,13 +1,717 @@
+
 {% extends "pages/layout/layout.html" %}
 
-{% block title %}화면 검토 목차 | FLOWER{% endblock %}
+{% block title %}서비스·팀 안내 | FLOWER{% endblock %}
 
 {% block css %}
 <link rel="stylesheet" href="/css/layout/pages.css">
+
+<style>
+    /* 서비스·팀 안내 공통 */
+    .flower-info {
+        padding-bottom: 64px;
+    }
+
+    .flower-info section[id] {
+        scroll-margin-top: 120px;
+    }
+
+    .flower-info .info-hero {
+        padding: 48px 36px;
+        margin-bottom: 32px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: linear-gradient(
+            135deg,
+            var(--accent-soft),
+            #ffffff
+        );
+    }
+
+    .flower-info .info-hero h1 {
+        margin: 12px 0 16px;
+        color: var(--primary);
+        font-size: 2.8rem;
+        font-weight: 800;
+    }
+
+    .flower-info .info-hero .team-fullname {
+        margin-bottom: 20px;
+        color: var(--secondary);
+        font-size: 1.1rem;
+        font-weight: 650;
+    }
+
+    .flower-info .info-hero .hero-description {
+        max-width: 800px;
+        color: var(--muted);
+        line-height: 1.9;
+        word-break: keep-all;
+    }
+
+    .flower-info .info-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 28px;
+    }
+
+    /* 섹션 제목 */
+    .flower-info .info-section {
+        margin-bottom: 40px;
+    }
+
+    .flower-info .info-section-head {
+        margin-bottom: 24px;
+    }
+
+    .flower-info .info-section-head h2 {
+        margin: 6px 0 10px;
+        font-size: 1.65rem;
+    }
+
+    .flower-info .info-section-head p {
+        color: var(--muted);
+        word-break: keep-all;
+    }
+
+    /* 팀원 카드 */
+    .flower-info .team-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+    }
+
+    .flower-info .team-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 28px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--card);
+        box-shadow: var(--shadow);
+    }
+
+    .flower-info .team-card.is-leader {
+        border-color: var(--accent);
+    }
+
+    .flower-info .team-card-head {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .flower-info .team-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        background: var(--accent-soft);
+        color: var(--primary);
+        font-size: 1.2rem;
+        font-weight: 800;
+    }
+
+    .flower-info .is-leader .team-avatar {
+        background: var(--primary);
+        color: #ffffff;
+    }
+
+    .flower-info .team-profile {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .flower-info .team-profile h3 {
+        margin-bottom: 4px;
+        font-size: 1.3rem;
+    }
+
+    .flower-info .team-position {
+        color: var(--muted);
+        font-size: 0.82rem;
+    }
+
+    .flower-info .leader-label {
+        display: inline-flex;
+        padding: 4px 10px;
+        margin-left: 6px;
+        border-radius: 6px;
+        background: var(--accent-soft);
+        color: var(--primary);
+        font-size: 0.75rem;
+        font-weight: 700;
+        vertical-align: middle;
+    }
+
+    .flower-info .team-role {
+        padding-bottom: 16px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid var(--border);
+        color: var(--primary);
+        font-size: 1.05rem;
+        font-weight: 750;
+        word-break: keep-all;
+    }
+
+    .flower-info .team-work {
+        padding-left: 20px;
+        margin: 0 0 24px;
+        color: var(--text);
+        font-size: 0.94rem;
+        line-height: 1.9;
+        word-break: keep-all;
+    }
+
+    .flower-info .team-work li {
+        margin-bottom: 5px;
+    }
+
+    .flower-info .team-work li::marker {
+        color: var(--primary);
+    }
+
+    /* 담당 라우터 및 기술 스택 */
+    .flower-info .team-meta {
+        margin-top: auto;
+    }
+
+    .flower-info .meta-title {
+        margin-bottom: 10px;
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    .flower-info .router-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 20px;
+    }
+
+    .flower-info .router-list code {
+        padding: 5px 9px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--secondary);
+        font-size: 0.78rem;
+        overflow-wrap: anywhere;
+    }
+
+    .flower-info .tech-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+
+    .flower-info .tech-tag {
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: var(--accent-soft);
+        color: var(--primary);
+        font-size: 0.78rem;
+        font-weight: 650;
+    }
+
+    /* 주요 서비스 */
+    .flower-info .service-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .flower-info .feature-card {
+        min-width: 0;
+        padding: 24px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--card);
+    }
+
+    .flower-info .feature-number {
+        display: block;
+        margin-bottom: 14px;
+        color: var(--accent);
+        font-size: 1.4rem;
+        font-weight: 800;
+    }
+
+    .flower-info .feature-card h3 {
+        margin-bottom: 10px;
+        color: var(--primary);
+        font-size: 1.08rem;
+    }
+
+    .flower-info .feature-card p {
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.8;
+        word-break: keep-all;
+    }
+
+    /* 이전 프로젝트 */
+    .flower-info .project-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .flower-info .project-card {
+        padding: 24px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+    }
+
+    .flower-info .project-card h3 {
+        margin: 8px 0 12px;
+    }
+
+    .flower-info .project-card p {
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.8;
+        word-break: keep-all;
+    }
+
+    .flower-info .project-status {
+        display: inline-block;
+        margin-top: 18px;
+        color: var(--muted);
+        font-size: 0.8rem;
+    }
+
+    .flower-info .info-bottom {
+        display: flex;
+        justify-content: center;
+        padding-top: 12px;
+    }
+
+    /* 태블릿 */
+    @media (max-width: 900px) {
+        .flower-info .service-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    /* 모바일 */
+    @media (max-width: 640px) {
+        .flower-info .info-hero {
+            padding: 28px 22px;
+            border-radius: var(--radius);
+        }
+
+        .flower-info .info-hero h1 {
+            font-size: 2rem;
+        }
+
+        .flower-info .info-hero .team-fullname {
+            font-size: 0.95rem;
+        }
+
+        .flower-info .info-section-head h2 {
+            font-size: 1.4rem;
+        }
+
+        .flower-info .team-grid,
+        .flower-info .service-grid,
+        .flower-info .project-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 16px;
+        }
+
+        .flower-info .team-card {
+            padding: 22px;
+        }
+
+        .flower-info .team-avatar {
+            width: 48px;
+            height: 48px;
+            font-size: 1rem;
+        }
+
+        .flower-info .team-profile h3 {
+            font-size: 1.15rem;
+        }
+
+        .flower-info .info-nav .button {
+            flex: 1 1 100px;
+            padding-inline: 10px;
+        }
+    }
+</style>
 {% endblock %}
 
-{% block content %}<div class="container service-page"><h1>서비스·팀 안내</h1><section class="content-card" id="team"><h2>FLOWER TEAM</h2><p>4인 교육 과정 팀프로젝트입니다. 실제 팀원 소개는 팀에서 작성할 영역입니다.</p></section><section class="content-card" id="service"><h2>서비스 안내</h2><p>여행지 탐색, AI 여행플래너, 후기와 여행계획 공유를 한곳에서 확인하는 플랫폼입니다.</p><p>이 실행본은 UI 검토용이며 실제 기능·보안·데이터 처리가 구현되지 않았습니다.</p></section><section class="content-card" id="projects"><h2>1·2차 프로젝트 연계</h2><p>실제 GitHub 저장소와 이전 프로젝트 주소는 팀에서 연결합니다. 임의의 외부 프로젝트로 이동하지 않습니다.</p></section><a class="button" href="/">메인으로</a></div>{% endblock %}
+{% block content %}
+<div class="container service-page flower-info">
 
-{% block js %}
-<script src="/js/preview/info.js" defer></script>
+    <!-- 페이지 경로 -->
+    <p class="breadcrumb">
+        <a href="/">홈</a>
+        <span>/</span>
+        서비스·팀 안내
+    </p>
+
+    <!-- 프로젝트 소개 -->
+    <section class="info-hero">
+        <span class="eyebrow">ABOUT OUR PROJECT</span>
+
+        <h1>FLOWER TEAM</h1>
+
+        <p class="team-fullname">
+            FastAPI, LangGraph, OpenAI With Elasticsearch &amp; RDBMS
+        </p>
+
+        <p class="hero-description">
+            FLOWER는 여행지 탐색부터 개인 맞춤형 AI 여행 일정 추천,
+            여행 경험 공유까지 하나의 서비스에서 제공하는 종합 여행 플랫폼입니다.
+            4명의 개발자가 각자의 담당 영역을 설계하고 구현하며,
+            다양한 기술과 협업을 통해 더욱 편리한 여행 서비스를 만들어갑니다.
+        </p>
+
+        <nav class="info-nav" aria-label="서비스 소개 메뉴">
+            <a class="button button--primary" href="#team">팀원 소개</a>
+            <a class="button" href="#service">서비스 안내</a>
+            <a class="button" href="#projects">이전 프로젝트</a>
+        </nav>
+    </section>
+
+    <!-- 팀원 소개 -->
+    <section class="info-section" id="team">
+
+        <div class="info-section-head">
+            <span class="eyebrow">OUR TEAM</span>
+            <h2>팀원 및 담당 역할</h2>
+            <p>
+                각자의 전문 영역을 바탕으로 하나의 서비스를 완성합니다.
+            </p>
+        </div>
+
+        <div class="team-grid">
+
+            <!-- 정근욱 -->
+            <article class="team-card is-leader">
+
+                <div class="team-card-head">
+                    <div class="team-avatar" aria-hidden="true">KU</div>
+
+                    <div class="team-profile">
+                        <h3>
+                            정근욱
+                            <span class="leader-label">팀장</span>
+                        </h3>
+                        <p class="team-position">
+                            Team Leader · Developer
+                        </p>
+                    </div>
+                </div>
+
+                <p class="team-role">
+                    여행지 · 검색 엔진 · 관리자 · 프로젝트 통합
+                </p>
+
+                <ul class="team-work">
+                    <li>프로젝트 기획 및 개발 일정 관리</li>
+                    <li>여행지 검색·상세 조회·북마크 기능 개발</li>
+                    <li>한국관광공사 TourAPI 데이터 수집 및 연동</li>
+                    <li>Elasticsearch 기반 여행지 검색 및 데이터 동기화</li>
+                    <li>관리자 페이지 및 서비스 운영 관리 기능 개발</li>
+                    <li>메인페이지 및 공통 레이아웃 개발</li>
+                    <li>프로젝트 통합 및 최종 테스트</li>
+                </ul>
+
+                <div class="team-meta">
+                    <p class="meta-title">담당 ROUTER</p>
+
+                    <div class="router-list">
+                        <code>travel_router.py</code>
+                        <code>admin_router.py</code>
+                        <code>main_router.py</code>
+                        <code>layout_router.py</code>
+                        <code>error_router.py</code>
+                    </div>
+
+                    <p class="meta-title">주요 활용 기술</p>
+
+                    <div class="tech-list">
+                        <span class="tech-tag">FastAPI</span>
+                        <span class="tech-tag">TourAPI</span>
+                        <span class="tech-tag">Elasticsearch</span>
+                        <span class="tech-tag">MariaDB</span>
+                        <span class="tech-tag">OpenAI Embedding</span>
+                        <span class="tech-tag">Jinja2</span>
+                        <span class="tech-tag">JavaScript</span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 변준석 -->
+            <article class="team-card">
+
+                <div class="team-card-head">
+                    <div class="team-avatar" aria-hidden="true">JS</div>
+
+                    <div class="team-profile">
+                        <h3>변준석</h3>
+                        <p class="team-position">Developer</p>
+                    </div>
+                </div>
+
+                <p class="team-role">
+                    회원 · 인증 · 마이페이지
+                </p>
+
+                <ul class="team-work">
+                    <li>회원가입·로그인·로그아웃 기능 개발</li>
+                    <li>사용자 인증 및 세션 관리</li>
+                    <li>이메일 인증 및 계정 정보 확인</li>
+                    <li>아이디·비밀번호 찾기 기능 개발</li>
+                    <li>회원 정보 및 마이페이지 관리</li>
+                    <li>사용자 개인 활동 내역 관리</li>
+                </ul>
+
+                <div class="team-meta">
+                    <p class="meta-title">담당 ROUTER</p>
+
+                    <div class="router-list">
+                        <code>auth_router.py</code>
+                        <code>mypage_router.py</code>
+                    </div>
+
+                    <p class="meta-title">주요 활용 기술</p>
+
+                    <div class="tech-list">
+                        <span class="tech-tag">FastAPI</span>
+                        <span class="tech-tag">MariaDB</span>
+                        <span class="tech-tag">Argon2</span>
+                        <span class="tech-tag">Session</span>
+                        <span class="tech-tag">Jinja2</span>
+                        <span class="tech-tag">JavaScript</span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 유도영 -->
+            <article class="team-card">
+
+                <div class="team-card-head">
+                    <div class="team-avatar" aria-hidden="true">DY</div>
+
+                    <div class="team-profile">
+                        <h3>유도영</h3>
+                        <p class="team-position">Developer</p>
+                    </div>
+                </div>
+
+                <p class="team-role">
+                    게시판 · 커뮤니티 · AI 고객센터
+                </p>
+
+                <ul class="team-work">
+                    <li>여행 후기 및 여행계획 공유 게시판 개발</li>
+                    <li>게시글·댓글·첨부파일 관리 기능</li>
+                    <li>게시글 추천·북마크·신고 기능</li>
+                    <li>커뮤니티 사용자 상호작용 기능 개발</li>
+                    <li>고객 문의 및 FAQ 서비스 개발</li>
+                    <li>AI 기반 고객센터 서비스 개발</li>
+                </ul>
+
+                <div class="team-meta">
+                    <p class="meta-title">담당 ROUTER</p>
+
+                    <div class="router-list">
+                        <code>board_router.py</code>
+                        <code>support_router.py</code>
+                    </div>
+
+                    <p class="meta-title">주요 활용 기술</p>
+
+                    <div class="tech-list">
+                        <span class="tech-tag">FastAPI</span>
+                        <span class="tech-tag">MariaDB</span>
+                        <span class="tech-tag">OpenAI</span>
+                        <span class="tech-tag">Jinja2</span>
+                        <span class="tech-tag">JavaScript</span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- 이용준 -->
+            <article class="team-card">
+
+                <div class="team-card-head">
+                    <div class="team-avatar" aria-hidden="true">YJ</div>
+
+                    <div class="team-profile">
+                        <h3>이용준</h3>
+                        <p class="team-position">Developer</p>
+                    </div>
+                </div>
+
+                <p class="team-role">
+                    AI 여행플래너 · 머신러닝 · 추천 시스템
+                </p>
+
+                <ul class="team-work">
+                    <li>AI 기반 개인 맞춤형 여행 일정 생성</li>
+                    <li>LangGraph 기반 AI Agent 설계 및 구현</li>
+                    <li>RandomForestClassifier 기반 분류 모델 활용</li>
+                    <li>KNNWithMeans 기반 추천 모델 활용</li>
+                    <li>협업 필터링(CF) 기반 추천 시스템 개발</li>
+                    <li>콘텐츠 기반 필터링(CBF) 활용</li>
+                    <li>사용자 맞춤형 여행지 추천 기능 개발</li>
+                </ul>
+
+                <div class="team-meta">
+                    <p class="meta-title">담당 ROUTER</p>
+
+                    <div class="router-list">
+                        <code>planner_router.py</code>
+                    </div>
+
+                    <p class="meta-title">주요 활용 기술</p>
+
+                    <div class="tech-list">
+                        <span class="tech-tag">FastAPI</span>
+                        <span class="tech-tag">LangGraph</span>
+                        <span class="tech-tag">OpenAI</span>
+                        <span class="tech-tag">RandomForestClassifier</span>
+                        <span class="tech-tag">KNNWithMeans</span>
+                        <span class="tech-tag">CF</span>
+                        <span class="tech-tag">CBF</span>
+                    </div>
+                </div>
+            </article>
+
+        </div>
+    </section>
+
+    <!-- 주요 서비스 안내 -->
+    <section class="info-section" id="service">
+
+        <div class="info-section-head">
+            <span class="eyebrow">OUR SERVICE</span>
+            <h2>FLOWER 주요 서비스</h2>
+            <p>
+                여행의 시작부터 계획, 기록과 공유까지 함께합니다.
+            </p>
+        </div>
+
+        <div class="service-grid">
+
+            <article class="feature-card">
+                <span class="feature-number">01</span>
+                <h3>여행지 탐색</h3>
+                <p>
+                    한국관광공사의 관광정보를 기반으로
+                    전국의 다양한 여행지를 검색하고
+                    상세 관광정보를 확인할 수 있습니다.
+                </p>
+            </article>
+
+            <article class="feature-card">
+                <span class="feature-number">02</span>
+                <h3>AI 여행플래너</h3>
+                <p>
+                    여행 기간, 예산, 관심사 및 사용자 요구사항을
+                    바탕으로 AI가 개인 맞춤형 여행 일정을 제안합니다.
+                </p>
+            </article>
+
+            <article class="feature-card">
+                <span class="feature-number">03</span>
+                <h3>맞춤형 여행지 추천</h3>
+                <p>
+                    머신러닝과 추천 알고리즘을 활용하여
+                    사용자의 여행 취향과 선호도에 적합한
+                    여행지를 추천합니다.
+                </p>
+            </article>
+
+            <article class="feature-card">
+                <span class="feature-number">04</span>
+                <h3>여행 커뮤니티</h3>
+                <p>
+                    여행 후기와 여행계획을 공유하고,
+                    다른 여행자의 경험을 참고하며
+                    다양한 여행 정보를 나눌 수 있습니다.
+                </p>
+            </article>
+
+            <article class="feature-card">
+                <span class="feature-number">05</span>
+                <h3>나의 여행 관리</h3>
+                <p>
+                    관심 있는 여행지를 저장하고,
+                    개인 여행 일정과 활동 내역을
+                    마이페이지에서 관리할 수 있습니다.
+                </p>
+            </article>
+
+            <article class="feature-card">
+                <span class="feature-number">06</span>
+                <h3>AI 고객센터</h3>
+                <p>
+                    서비스 이용 중 궁금한 사항을 확인하고,
+                    AI 상담 및 고객 문의를 통해
+                    필요한 도움을 받을 수 있습니다.
+                </p>
+            </article>
+
+        </div>
+    </section>
+
+    <!-- 이전 프로젝트 -->
+    <section class="info-section" id="projects">
+
+        <div class="info-section-head">
+            <span class="eyebrow">PROJECT ARCHIVE</span>
+            <h2>프로젝트 연계</h2>
+            <p>
+                이전 프로젝트의 개발 경험을 바탕으로
+                새로운 기술과 서비스를 구현합니다.
+            </p>
+        </div>
+
+        <div class="project-grid">
+
+            <article class="project-card">
+                <span class="eyebrow">PROJECT 01</span>
+                <h3>1차 프로젝트</h3>
+                <p>
+                    교육 과정에서 진행한 첫 번째 프로젝트입니다.
+                </p>
+                <span class="project-status">
+                    프로젝트 상세 정보 공개 예정
+                </span>
+            </article>
+
+            <article class="project-card">
+                <span class="eyebrow">PROJECT 02</span>
+                <h3>2차 프로젝트</h3>
+                <p>
+                    교육 과정에서 진행한 두 번째 프로젝트입니다.
+                </p>
+                <span class="project-status">
+                    프로젝트 상세 정보 공개 예정
+                </span>
+            </article>
+
+        </div>
+    </section>
+
+    <div class="info-bottom">
+        <a class="button button--primary" href="/">메인으로 돌아가기</a>
+    </div>
+
+</div>
 {% endblock %}

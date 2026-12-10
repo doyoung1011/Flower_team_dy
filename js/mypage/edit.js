@@ -247,7 +247,7 @@ if (editForm) {
             }
         })
     }
-    
+
     // 랜덤 닉네임 생성 버튼
     const randomNicknameButton = document.querySelector('#random-nickname')
 
