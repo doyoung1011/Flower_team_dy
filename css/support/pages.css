@@ -3,3 +3,28 @@
 /* 단계별 노출은 이후 JS에서 hidden 속성을 제거하여 처리합니다. */
 #operator-ticket-trigger[hidden],#operator-ticket-panel[hidden] { display:none; }
 .support-grid:has(>#operator-ticket-panel[hidden]) { grid-template-columns:minmax(0,1fr); }
+
+/* FAQ 검색 및 상담 버튼 정렬 */
+.service-page .filter-bar:has(#faq-query) { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; }
+.service-page .filter-bar:has(#faq-query) > .field { margin:0; min-width:0; }
+.support-grid > .content-card { min-width:0; }
+.support-grid .chat-message { overflow-wrap:anywhere; }
+.support-grid .form-actions:has(> [data-action="send-question"]),
+.support-grid .form-actions:has(> [data-action="helpful"]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:10px; }
+.support-grid #operator-ticket-trigger { grid-column:1/-1; }
+.service-page .form-actions.action-group--5 { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:stretch; gap:10px; }
+.support-grid .form-actions > .button, .service-page .action-group--5 > .button { width:100%; min-width:0; min-height:44px; white-space:normal; word-break:keep-all; text-align:center; }
+@media (max-width: 1100px) {
+    .service-page .form-actions.action-group--5 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .service-page .action-group--5 > .button:last-child { grid-column:1/-1; }
+}
+@media (max-width: 600px) {
+    .service-page .filter-bar:has(#faq-query) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .service-page .filter-bar:has(#faq-query) > .field { grid-column:1/-1; }
+    .service-page .filter-bar:has(#faq-query) > .button { width:100%; min-width:0; height:auto; white-space:normal; padding-inline:8px; }
+    .support-grid .consultation-options { grid-template-columns:minmax(0,1fr); }
+}
+
+/* V3 responsive refinements */
+@media (max-width:768px) { .service-page .support-grid { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:480px) { .service-page .faq-item,.service-page .faq-answer { overflow-wrap:anywhere; } .support-grid .consultation-choice { padding:12px; gap:8px; } .support-grid .chat-message { max-width:100%; } }

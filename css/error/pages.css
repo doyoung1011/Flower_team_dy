@@ -1,1 +1,16 @@
 /* error 화면은 /css/service.css와 v2 공통 컴포넌트를 재사용합니다. */
+
+/* 오류 화면: 이동 버튼과 고객센터 링크를 구분 */
+.error-page .form-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:10px; max-width:520px; margin-inline:auto; }
+.error-page .form-actions.action-group--4 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.error-page .form-actions > .button { width:100%; min-width:0; min-height:44px; white-space:normal; word-break:keep-all; text-align:center; }
+.error-page .form-actions > .text-link { grid-column:1/-1; justify-self:center; display:inline-flex; align-items:center; min-height:44px; }
+.error-page .form-actions:not(.action-group-balanced) > .button { grid-column:1/-1; }
+@media (max-width:600px) {
+    .error-page .form-actions.action-group--4 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .error-page .action-group--4 > .button:nth-child(3) { grid-column:1/-1; }
+}
+
+/* V3 responsive refinements */
+@media (max-width:480px) { .service-page.error-page { padding-block:32px; } .error-page .form-actions { gap:8px; } }
+@media (max-width:360px) { .error-page .form-actions > .button { font-size:.78rem; padding-inline:6px; } }
