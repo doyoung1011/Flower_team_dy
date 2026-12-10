@@ -64,7 +64,6 @@ def admin_dashboard_index(
             where board_created_at >= :oneMonth
         ''')
 
-        # 5. 전체 여행지 수 조회
         posts_cnt = session.execute(sql_posts_cnt,{
             'oneMonth': oneMonth
         }).mappings().fetchone()
@@ -110,6 +109,7 @@ def admin_dashboard_index(
             'posts_page_view' : posts_page_view
         }).mappings().fetchall()
 
+        # 5. 전체 여행지 수 조회
         sql_places_cnt = text('''
             select count(*) as placesCnt
             from travel_places
@@ -216,18 +216,14 @@ def admin_dashboard_index(
 
     return templates.TemplateResponse(request, "pages/admin/dashboard/index.html",{
         'usersCnt' : users_cnt['usersCnt'],
-        'postsCnt' : posts_cnt['postsCnt'],
         'placesCnt' : places_cnt['placesCnt'],
         'pendingCnt' : tickets_cnt['pendingCnt'],
         'ticketsPending' : tickets_pending,
-        'tickets_page_view' : tickets_page_view,
         'tickets_total_page': tickets_total_page,
         'ticketsPage': ticketsPage,
-        'posts_page_view' : posts_page_view,
         'posts_total_page': posts_total_page,
         'postsPage': postsPage,
         'posts' : posts,
-        'reports_page_view' : reports_page_view,
         'reports_total_page': reports_total_page,
         'reportsPage': reportsPage,
         'reports' : reports,
@@ -320,7 +316,12 @@ def admin_support_list(
 
         # 기존 고객 문의 목록 조회
         sql_tickets = text(f'''
-            select * 
+            select 
+                st.support_code,
+                st.support_title,
+                st.support_created_at,
+                st.support_status,
+                u.user_nickname 
             from support_tickets as st
             join users as u
             on st.user_code = u.user_code
@@ -349,7 +350,6 @@ def admin_support_list(
     # 5. 기존 TemplateResponse 유지
     return templates.TemplateResponse(request, "pages/admin/support/list.html", {
         'tickets' : tickets,
-        'tickets_page_view' : tickets_page_view,
         'tickets_total_page': tickets_total_page,
         'ticketsPage': ticketsPage,
         'query' : query,
@@ -379,7 +379,16 @@ def admin_support_detail(
 
         # 2. 기존 sql_support_detail 선언
         sql_support_detail = text('''
-            select * from support_tickets as st
+            select 
+                st.support_code,
+                st.support_title,
+                st.support_status,
+                st.support_created_at,
+                st.support_content,
+                st.support_answer,
+                st.support_answered_at,
+                u.user_nickname 
+            from support_tickets as st
             join users as u
             on st.user_code = u.user_code
             where support_code = :support_code
@@ -526,7 +535,7 @@ async def admin_support_answered(
         # where support_code = :supportCode
         # for update
         sql_support = text('''
-            select *
+            select support_status
             from support_tickets
             where support_code = :support_code
             for update
@@ -588,7 +597,7 @@ async def admin_support_answered(
         ''')
 
         # 8. 기존 session.execute() 실행
-        support_answer = session.execute(sql_answer, {
+        session.execute(sql_answer, {
             'admin_code' : admin_code,
             'today' : today,
             'answer' : answer,
@@ -698,7 +707,11 @@ def admin_members_list(
 
         # 5. 기존 sql_users 및 회원 목록 조회 실행
         sql_users = text(f'''
-            select *
+            select 
+                user_code,
+                user_id,
+                user_nickname,
+                user_status
             from users
             where (user_nickname like :query or user_id like :query)
             and (:member_status = 'ALL' or user_status = :member_status)
@@ -724,7 +737,6 @@ def admin_members_list(
     # 8. 기존 TemplateResponse 반환
     return templates.TemplateResponse(request, "pages/admin/members/list.html", {
         'users' : users,
-        'members_page_view' : members_page_view,
         'members_total_page' : members_total_page,
         'membersPage' : membersPage,
         'query' : query,
@@ -741,7 +753,14 @@ def admin_members_detail(
     try:
         # 1. 기존 sql_member_detail 및 회원 정보 조회
         sql_member_detail = text('''
-            select * from users
+            select 
+                user_code,
+                user_id,
+                user_nickname,
+                user_status,
+                user_email,
+                user_phone 
+            from users
             where user_code = :user_code
         ''')
 
@@ -821,14 +840,19 @@ def admin_members_detail(
                     # 8. 최종 phone_result 생성
                     phone_result = f'{phone_1}-{phone_2}-{phone_3}'
 
-        # 5. 기존 sql_report_histoy 및 상태 변경 이력 조회
-        sql_report_histoy = text('''
-            select * from user_status_history
+        # 5. 기존 sql_report_history 및 상태 변경 이력 조회
+        sql_report_history = text('''
+            select 
+                history_created_at,
+                history_status_before,
+                history_status_after,
+                history_reason
+            from user_status_history
             where user_code = :user_code
             order by history_created_at desc
         ''')
 
-        report_history = session.execute(sql_report_histoy, {
+        report_history = session.execute(sql_report_history, {
             'user_code' : user_code
         }).mappings().fetchall()
 
@@ -958,7 +982,8 @@ async def admin_members_detail_status(
 
     try:
         sql_user_before = text('''
-            select * from users
+            select user_status 
+            from users
             where user_code = :user_code
             for update
         ''')
@@ -1306,7 +1331,6 @@ def admin_boards_list(
             request, "pages/admin/boards/list.html", {
                 'posts': posts,
                 'postsPage': postsPage,
-                'posts_page_view': posts_page_view,
                 'posts_total_page': posts_total_page,
                 'query': query,
                 'boardType': boardType,
@@ -1321,7 +1345,6 @@ def admin_boards_list(
             request, "pages/admin/boards/list.html", {
                 'reports': reports,
                 'reportsPage': reportsPage,
-                'reports_page_view': reports_page_view,
                 'reports_total_page': reports_total_page,
                 'query': query,
                 'boardType': boardType,
@@ -1463,7 +1486,7 @@ async def admin_boards_posts_update(
     return {'result': 'success'}
 
 @router.post('/admin/boards/posts/unhide')
-async def admin_boards_posts_update(
+async def admin_boards_posts_unhide(
     request: Request,
     session: Session = Depends(get_session)
 ):
@@ -1597,7 +1620,7 @@ async def admin_boards_posts_update(
     
     
 @router.post('/admin/boards/posts/delete')
-async def admin_boards_posts_update(
+async def admin_boards_posts_delete(
     request: Request,
     session: Session = Depends(get_session)
 ):
@@ -1876,7 +1899,13 @@ def admin_boards_detail(
         # board_code를 기준으로 조회
         # 조회 결과는 board_detail 변수에 저장
         sql = text('''
-            select bp.*, us.user_nickname
+            select 
+                bp.board_code,
+                bp.board_title,
+                bp.board_type,
+                bp.board_private,
+                bp.board_content,
+                us.user_nickname
             from board_posts as bp
             join users as us
             on (bp.user_code = us.user_code)
@@ -1898,7 +1927,7 @@ def admin_boards_detail(
         # 3. 게시글 첨부 이미지 조회
         # 앞서 작성한 sql_board_files 코드 그대로 활용
         sql_board_files = text('''
-            select * 
+            select board_file 
             from board_files
             where board_code = :board_code
             and lower(board_file) regexp '[.](jpg|jpeg|png|gif|webp)$'
@@ -1936,8 +1965,13 @@ def admin_reports_detail(
         # report_code를 기준으로 조회
         # 조회 결과는 report_detail 변수에 저장
         sql = text('''
-            select bp.*, br.report_code, br.report_reason,
-                br.board_report_created_at, br.board_report_status,
+            select 
+                bp.board_code,
+                bp.board_title,
+                bp.board_type,
+                bp.board_private,
+                bp.board_content,
+                br.report_code,
                 us.user_nickname
             from board_reports as br
             join board_posts as bp on (br.board_code = bp.board_code)
@@ -1963,7 +1997,11 @@ def admin_reports_detail(
         # 4. 해당 게시글의 전체 신고 내역 조회
         # 조회 결과는 reports 변수에 저장
         sql_report = text('''
-            select *
+            select 
+                report_code,
+                report_reason,
+                board_report_created_at,
+                board_report_status
             from board_reports
             where board_code = :board_code
             order by board_report_created_at desc, report_code desc
@@ -1976,7 +2014,7 @@ def admin_reports_detail(
         # 5. 해당 게시글의 첨부 이미지 조회
         # 기존 sql_board_files 코드 활용
         sql_board_files = text('''
-            select * 
+            select board_file
             from board_files
             where board_code = :board_code
             and lower(board_file) regexp '[.](jpg|jpeg|png|gif|webp)$'
@@ -2070,7 +2108,7 @@ async def admin_board_reports_status(
     try:
         # 1. 기존 신고 정보 SELECT (FOR UPDATE)
         sql_report = text('''
-            select * 
+            select board_report_status 
             from board_reports
             where report_code = :report_code
             for update
@@ -2177,7 +2215,7 @@ async def admin_board_reports_after(
     try:
         # 1. 기존 신고 정보 SELECT (FOR UPDATE)
         sql_report = text('''
-            select * 
+            select board_report_status 
             from board_reports
             where report_code = :report_code
             for update
@@ -2305,7 +2343,9 @@ def admin_faq_list(
         faqs_page_view = (faqsPage * 5) - 5
 
         sql_faqs = text(f'''
-            select * 
+            select 
+                faq_code,
+                faq_title
             from faq
             where (faq_title like :query or faq_content like :query)
             order by faq_code {faq_sort}
@@ -2606,21 +2646,14 @@ async def admin_faq_delete(
     # 1. try문 선언
     try :
         # 2. FAQ 조회 SQL 선언
-        # 변수명 : sql_faq
-        # select *
-        # from faq
-        # where faq_code = :faq_code
-        # for update
         sql_faq = text('''
-            select *
+            select faq_code
             from faq
             where faq_code = :faq_code
             for update
         ''')
 
         # 3. session.execute()를 활용하여 조회
-        # 변수명 : faq
-        # mappings().fetchone() 활용
         faq = session.execute(sql_faq, {
             'faq_code' : faq_code
         }).mappings().fetchone()
@@ -2832,7 +2865,9 @@ async def admin_faq_edit_done(
         # 2. FAQ 조회 SQL 선언
         # 변수명 : sql_faq
         sql_faq = text('''
-            select *
+            select 
+                faq_title,
+                faq_content
             from faq
             where faq_code = :faq_code
             for update
@@ -2999,7 +3034,12 @@ def admin_travel_list(
         places_page_view = (placesPage * 5) - 5
 
         sql_places = text(f'''
-            select * from travel_places
+            select 
+                place_code,
+                place_title,
+                place_region,
+                place_private
+            from travel_places
             where (place_title like :query
                 or place_content like :query)
             and (:board_private = -1 or place_private = :board_private)
@@ -3054,7 +3094,15 @@ def admin_travel_detail(
     try :
         # 3. 기존 sql_travel_detail SQL 유지
         sql_travel_detail = text('''
-            select * 
+            select 
+                place_code,
+                place_title,
+                place_image,
+                place_region,
+                place_address,
+                place_content_type_id,
+                place_private,
+                place_content_id
             from travel_places
             where place_code = :place_code
         ''')
@@ -3353,7 +3401,6 @@ async def admin_travel_add(
     commit_started = False
     try:
 
-        # raise SQLAlchemyError('MariaDB 강제 오류 테스트')
         result = session.execute(sql_place_add, {
             'place_region' : placeRegion,
             'place_title' : placeTitle,
@@ -3495,8 +3542,6 @@ def es_place_embedding(document: dict):
 
     client = OpenAI(api_key=OPENAI_API_KEY)
 
-    # raise OpenAIError('OpenAI 강제 오류 테스트')
-
     result = client.embeddings.create(
         model='text-embedding-3-small',
         input=content,
@@ -3506,9 +3551,6 @@ def es_place_embedding(document: dict):
 
     embedding = result.data[0].embedding
 
-    # print('임베딩 자료형 : ', type(embedding))
-    # print('임베딩 차원 : ', len(embedding))
-    # print('임베딩 일부 : ', embedding[:5])
     # print('임베딩 요소 자료형 : ', type(embedding[0]))
 
     return embedding
@@ -3523,18 +3565,11 @@ def es_place_index(place_code: int):
 
     document['embedding'] = embedding
 
-    # print('-'*30)
-    # print(document)
-    # print(embedding[:5])
-
     # print('문서 자료형 : ', type(document))
-    # print('문서 필드 개수 : ', len(document))
     # print('문서 필드 목록 : ', document.keys())
     # print('여행지 PK : ', document['place_code'])
     # print('임베딩 차원 : ', len(document['embedding']))
     # print('임베딩 일부 : ', document['embedding'][:5])
-
-    # raise TransportError('Elasticsearch 강제 오류 테스트')
 
     response = es.index(
         index=ES_INDEX,
@@ -3608,7 +3643,19 @@ def admin_travel_edit(
     try :
         # 3. 기존 sql_travel SQL 유지
         sql_travel = text('''
-            select * from travel_places
+            select  
+                place_code,
+                place_title,
+                place_region,
+                place_content_type_id,
+                place_private,
+                place_address,
+                place_longitude,
+                place_latitude,
+                place_content,
+                place_info,
+                place_image
+            from travel_places
             where place_code = :place_code
         ''')
 
@@ -3830,7 +3877,7 @@ async def admin_travel_edit_done(
     try :
         # 1. 기존 여행지 조회
         sql_travel = text('''
-            select *
+            select place_image
             from travel_places
             where place_code = :place_code
             for update
@@ -3914,7 +3961,7 @@ async def admin_travel_edit_done(
                 place_info = :place_info,
                 place_content_type_id = :place_content_type_id,
                 place_private = :place_private,
-                place_address = :place_address
+                place_address = :place_address,
                 place_detail_synced = 1
             where place_code = :place_code
         ''')
@@ -4035,10 +4082,10 @@ async def admin_travel_edit_private(
             'msg' : '잘못된 여행지 코드입니다.'
         }
 
-
     try :
         sql_edit = text('''
-            select * from travel_places
+            select place_private 
+            from travel_places
             where place_code = :place_code
             for update
         ''')
@@ -4130,10 +4177,6 @@ def admin_llm_list(request: Request):
 @router.get("/admin/llm/detail")
 def admin_llm_detail(request: Request):
     return templates.TemplateResponse(request=request, name="pages/admin/llm/detail.html")
-
-@router.get("/admin/support/pending-review")
-def admin_support_pending_review(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/admin/support/pending_review.html")
 
 if __name__ == '__main__':
     # exists = es.exists(

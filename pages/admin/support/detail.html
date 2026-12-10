@@ -7,7 +7,6 @@
 {% endblock %}
 
 {% block content %}
-<!-- 관리자 문의 상세·답변 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="support">
     <div class="admin-page">
         <div class="page-title">
@@ -43,7 +42,6 @@
 
             {% if support_detail['support_status'] == 'PENDING' %}
             <div class="answer-panel" hidden id="answer-input-panel">
-                <!-- <p class="sample-label">아래로 펼쳐진 답변 입력 영역 · 정적 상태</p> -->
                 <input type="hidden" value="{{ support_detail['support_code'] }}" data-action="support-code">
                 <div class="field">
                     <label for="admin-answer">답변 내용</label>
@@ -62,7 +60,6 @@
         </section>
     </div>
 </div>
-<!-- 관리자 문의 상세·답변 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
 
 {% block js %}

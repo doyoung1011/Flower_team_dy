@@ -7,7 +7,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const resetFilter = document.querySelector('[data-action="reset-filter"]')
 
     search.addEventListener('click',function(){
-        // alert('검색눌림');
 
         let data = `&query=${encodeURIComponent(memberQuery.value)}`
          + `&status=${encodeURIComponent(memberStatus.value)}`
