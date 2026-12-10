@@ -1,73 +1,72 @@
-ocument.addEventListener("DOMContentLoaded", function () {
-    const upvote = document.querySelector('[data-action="upvote"]');
-    const downvote = document.querySelector('[data-action="downvote"]');
 
-    const board_code = document.querySelector("#board_code")?.value;
+    // const upvote = document.querySelector('[data-action="upvote"]');
+    // const downvote = document.querySelector('[data-action="downvote"]');
 
-    upvote.addEventListener("click", async function () {
-      // 추천을 눌렀을 때 발생하는 일들
+    // const board_code = document.querySelector("#board_code")?.value;
 
-      const data = {
-        board_code: board_code,
-      };
+    // upvote.addEventListener("click", async function () {
+    //   // 추천을 눌렀을 때 발생하는 일들
 
-      try {
-        const response = await fetch("/good", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(data),
-        });
-        const reuslt = await response.json();
+    //   const data = {
+    //     board_code: board_code,
+    //   };
 
-        if (reuslt.result == "success") {
-          alert(reuslt.message);
-          location.reload();
-        } else {
-          alert(reuslt.message);
-        }
-        // location.href = "/board/free";
-      } catch (error) {
-        console.log("추천 처리 시스템 실패인듯?", error);
-        alert(
-          "추천 처리가 실패한거같습니다.... 1002-656-781224 우리은행 입금요망",
-        );
-      }
-    });
-    // 비추천 수 증가 로직 삽입
+    //   try {
+    //     const response = await fetch("/recommend", {
+    //       method: "POST",
+    //       headers: {
+    //         "Content-Type": "application/json",
+    //       },
+    //       body: JSON.stringify(data),
+    //     });
+    //     const reuslt = await response.json();
 
-    downvote.addEventListener("click", async function () {
-      // 추천을 눌렀을 때 발생하는 일들
+    //     if (reuslt.result == "success") {
+    //       alert(reuslt.message);
+    //       location.reload();
+    //     } else {
+    //       alert(reuslt.message);
+    //     }
+    //     // location.href = "/board/free";
+    //   } catch (error) {
+    //     console.log("추천 처리 시스템 실패인듯?", error);
+    //     alert(
+    //       "추천 처리가 실패한거같습니다.... 1002-656-781224  우리은행 입금요망",
+    //     );
+    //   }
+    // });
+    // // 비추천 수 증가 로직 삽입
 
-      const data = {
-        board_code: board_code,
-      };
+    // downvote.addEventListener("click", async function () {
+    //   // 추천을 눌렀을 때 발생하는 일들
 
-      try {
-        const response = await fetch("/bad", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(data),
-        });
-        const reuslt = await response.json();
+    //   const data = {
+    //     board_code: board_code,
+    //   };
 
-        if (reuslt.result == "success") {
-          alert(reuslt.message);
-          location.reload();
-        } else {
-          alert(reuslt.message);
-        }
-        // location.href = "/board/free";
-      } catch (error) {
-        console.log("추천 처리 시스템 실패인듯?", error);
-        alert(
-          "추천 처리가 실패한거같습니다.... 1002-656-781224 우리은행 입금요망",
-        );
-      }
-    });
+    //   try {
+    //     const response = await fetch("/bad", {
+    //       method: "POST",
+    //       headers: {
+    //         "Content-Type": "application/json",
+    //       },
+    //       body: JSON.stringify(data),
+    //     });
+    //     const reuslt = await response.json();
 
-    // 여기서 북마크 처리하기 레스고
-  });
+    //     if (reuslt.result == "success") {
+    //       alert(reuslt.message);
+    //       location.reload();
+    //     } else {
+    //       alert(reuslt.message);
+    //     }
+    //     // location.href = "/board/free";
+    //   } catch (error) {
+    //     console.log("추천 처리 시스템 실패인듯?", error);
+    //     alert(
+    //       "추천 처리가 실패한거같습니다.... 1002-656-781224 우리은행 입금요망",
+    //     );
+    //   }
+    // });
+
+   
