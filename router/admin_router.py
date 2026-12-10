@@ -18,13 +18,13 @@ import uuid
 from openai import OpenAI, OpenAIError
 
 from elasticsearch import Elasticsearch, ApiError, TransportError
-es = Elasticsearch(ELASTIC_ENDPOINT)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
 engine = create_engine(DATABASE_URL, echo=True)
+es = Elasticsearch(ELASTIC_ENDPOINT)
 
 def get_session():
     with Session(engine) as session :

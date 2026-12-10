@@ -35,3 +35,863 @@
 #image-preview-area[hidden] {
     display: none;
 }
+
+/* ========================================
+   관리자 페이지 최종 UI 정렬 보완
+======================================== */
+
+/* 검색 및 필터 영역 */
+.admin-page .admin-query-bar {
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.admin-page .admin-query-bar > .field:first-child {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+.admin-page .admin-query-bar > .field:not(:first-child) {
+    flex: 1 1 110px;
+    min-width: 0;
+}
+
+.admin-page .admin-query-bar > .button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 50px;
+}
+
+/* 상세 화면 하단 버튼 */
+.admin-page .form-actions {
+    align-items: stretch;
+    gap: 10px;
+}
+
+.admin-page .form-actions > .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    text-align: center;
+    word-break: keep-all;
+}
+
+/* 상세 화면의 관련 버튼 3개 */
+.admin-page .action-group-balanced {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.admin-page .action-group-balanced > .button {
+    flex: 0 0 auto;
+    min-width: 140px;
+}
+
+/* 테이블 내부 관리 버튼 */
+.admin-page .table-scroll .button {
+    white-space: nowrap;
+}
+
+/* 긴 제목 및 상세 내용 */
+.admin-page .page-title > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* 태블릿 및 좁은 관리자 화면 */
+@media (max-width: 1100px) {
+    .admin-page .admin-query-bar > .field:first-child {
+        flex-basis: 100%;
+    }
+}
+
+/* 모바일 */
+@media (max-width: 600px) {
+    .admin-page .admin-query-bar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .admin-page .admin-query-bar > .field {
+        grid-column: 1 / -1;
+    }
+
+    .admin-page .admin-query-bar > .button {
+        width: 100%;
+        padding-inline: 10px;
+    }
+
+    .admin-page .form-actions:not(.table-scroll .form-actions)
+        > .button {
+        flex: 1 1 140px;
+        min-width: 0;
+        font-size: 0.82rem;
+    }
+}
+
+/* ========================================
+   관리자 여행지 목록 검색 영역 정렬
+======================================== */
+
+[data-admin-section="travel"] .admin-query-bar {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(110px, 150px)
+        minmax(110px, 150px)
+        auto
+        auto;
+    align-items: end;
+    gap: 12px;
+}
+
+[data-admin-section="travel"] .admin-query-bar > .field {
+    min-width: 0;
+    margin: 0;
+}
+
+[data-admin-section="travel"] .admin-query-bar > .button {
+    min-height: 50px;
+    white-space: nowrap;
+}
+
+/* 좁은 관리자 화면 */
+@media (max-width: 1200px) {
+    [data-admin-section="travel"] .admin-query-bar {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    [data-admin-section="travel"] .admin-query-bar > .field {
+        grid-column: span 2;
+    }
+
+    [data-admin-section="travel"] .admin-query-bar > .button {
+        grid-column: span 3;
+        width: 100%;
+    }
+}
+
+/* 모바일 */
+@media (max-width: 600px) {
+    [data-admin-section="travel"] .admin-query-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    [data-admin-section="travel"] .admin-query-bar > .field:first-child {
+        grid-column: 1 / -1;
+    }
+
+    [data-admin-section="travel"] .admin-query-bar > .field:not(:first-child) {
+        grid-column: span 1;
+    }
+
+    [data-admin-section="travel"] .admin-query-bar > .button {
+        grid-column: span 1;
+        padding-inline: 8px;
+        font-size: 0.82rem;
+        white-space: normal;
+    }
+}
+
+/* ========================================
+   관리자 여행지 상세 버튼 정렬
+======================================== */
+
+[data-admin-section="travel"] .admin-page
+    .form-actions.action-group--3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 10px;
+}
+
+[data-admin-section="travel"] .admin-page
+    .form-actions.action-group--3 > .button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    white-space: normal;
+    word-break: keep-all;
+}
+
+@media (max-width: 600px) {
+    [data-admin-section="travel"] .admin-page
+        .form-actions.action-group--3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    [data-admin-section="travel"] .admin-page
+        .form-actions.action-group--3
+        > [data-action="place-visibility"] {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ========================================
+   관리자 여행지 이미지 미리보기 정렬
+======================================== */
+
+[data-admin-section="travel"]
+    #image-preview-area:not([hidden]) {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+}
+
+[data-admin-section="travel"] #image-preview {
+    display: block;
+    width: 150px;
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+[data-admin-section="travel"] #image-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+[data-admin-section="travel"]
+    #image-preview-area > .button {
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    [data-admin-section="travel"]
+        #image-preview-area:not([hidden]) {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: start;
+    }
+
+    [data-admin-section="travel"]
+        #image-preview-area > .button {
+        width: 100%;
+    }
+}
+
+/* ========================================
+   관리자 여행지 등록·수정 하단 버튼 정렬
+======================================== */
+
+[data-admin-section="travel"] .content-card
+    > .form-actions:has(> [data-action="save-place"]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(140px, auto));
+    justify-content: end;
+    align-items: stretch;
+    gap: 10px;
+}
+
+[data-admin-section="travel"] .content-card
+    > .form-actions:has(> [data-action="save-place"])
+    > .button {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    word-break: keep-all;
+}
+
+@media (max-width: 600px) {
+    [data-admin-section="travel"] .content-card
+        > .form-actions:has(> [data-action="save-place"]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        justify-content: stretch;
+    }
+}
+
+/* ========================================
+   관리자 기타 목록 검색 영역 정렬
+======================================== */
+
+/* 회원 관리 및 고객센터 */
+[data-admin-section="members"] .admin-query-bar,
+[data-admin-section="support"] .admin-query-bar {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(110px, 150px)
+        minmax(110px, 150px)
+        auto auto;
+}
+
+/* 게시글 관리 및 신고 관리 */
+[data-admin-section="boards"] .admin-query-bar {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        repeat(3, minmax(100px, 130px))
+        auto auto;
+}
+
+/* FAQ 관리 */
+[data-admin-section="faq"] .admin-query-bar {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(110px, 150px)
+        auto auto;
+}
+
+/* 검색 영역 공통 */
+[data-admin-section]:not([data-admin-section="travel"])
+    .admin-query-bar {
+    align-items: end;
+    gap: 12px;
+}
+
+[data-admin-section]:not([data-admin-section="travel"])
+    .admin-query-bar > .field {
+    min-width: 0;
+    margin: 0;
+}
+
+[data-admin-section]:not([data-admin-section="travel"])
+    .admin-query-bar > .button {
+    min-height: 50px;
+    white-space: nowrap;
+}
+
+/* 태블릿 및 좁은 PC 화면 */
+@media (max-width: 1200px) {
+    [data-admin-section="members"] .admin-query-bar,
+    [data-admin-section="support"] .admin-query-bar {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    [data-admin-section="members"] .admin-query-bar > .field,
+    [data-admin-section="support"] .admin-query-bar > .field {
+        grid-column: span 2;
+    }
+
+    [data-admin-section="members"] .admin-query-bar > .button,
+    [data-admin-section="support"] .admin-query-bar > .button {
+        grid-column: span 3;
+        width: 100%;
+    }
+
+    [data-admin-section="boards"] .admin-query-bar {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    [data-admin-section="boards"] .admin-query-bar > .button {
+        grid-column: span 2;
+        width: 100%;
+    }
+}
+
+/* 모바일 */
+@media (max-width: 600px) {
+    [data-admin-section]:not([data-admin-section="travel"])
+        .admin-query-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    [data-admin-section]:not([data-admin-section="travel"])
+        .admin-query-bar > .field {
+        grid-column: 1 / -1;
+    }
+
+    [data-admin-section]:not([data-admin-section="travel"])
+        .admin-query-bar > .button {
+        grid-column: span 1;
+        width: 100%;
+        padding-inline: 8px;
+        font-size: 0.82rem;
+        white-space: normal;
+    }
+}
+
+/* ========================================
+   관리자 게시글 일괄 처리 버튼
+======================================== */
+
+[data-admin-section="boards"]
+    .form-actions:has(> [data-action="hide-post"]) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 10px;
+}
+
+[data-admin-section="boards"]
+    .form-actions:has(> [data-action="hide-post"])
+    > .button {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    word-break: keep-all;
+}
+
+@media (max-width: 600px) {
+    [data-admin-section="boards"]
+        .form-actions:has(> [data-action="hide-post"]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    [data-admin-section="boards"]
+        .form-actions > [data-action="delete-post"] {
+        grid-column: 1 / -1;
+    }
+}
+
+/* ========================================
+   관리자 신고 상세 버튼 정렬
+======================================== */
+
+[data-admin-section="boards"]
+    .form-actions.action-group--4 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 10px;
+}
+
+[data-admin-section="boards"]
+    .form-actions.action-group--4 > .button {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    word-break: keep-all;
+}
+
+/* ========================================
+   관리자 회원 및 FAQ 저장 버튼 정렬
+======================================== */
+
+@media (max-width: 600px) {
+    [data-admin-section="members"]
+        .form-actions:has(> [data-action="save-user-state"]),
+    [data-admin-section="faq"]
+        .form-actions:has(> [data-action="save-faq"]) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    [data-admin-section="members"]
+        .form-actions:has(> [data-action="save-user-state"])
+        > .button,
+    [data-admin-section="faq"]
+        .form-actions:has(> [data-action="save-faq"])
+        > .button {
+        width: 100%;
+        min-width: 0;
+        white-space: normal;
+        word-break: keep-all;
+    }
+}
+
+/* ========================================
+   관리자 FAQ 버튼 정렬
+======================================== */
+
+[data-admin-section="faq"] .action-group-balanced {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 10px;
+}
+
+[data-admin-section="faq"]
+    .action-group-balanced > .button {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+    word-break: keep-all;
+}
+
+/* FAQ 목록 테이블 수정·삭제 버튼 */
+[data-admin-section="faq"] .faq-admin-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+}
+
+[data-admin-section="faq"] .faq-admin-actions > .button {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    [data-admin-section="faq"] .action-group-balanced {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    [data-admin-section="faq"]
+        .action-group-balanced > [data-action="delete-faq"] {
+        grid-column: 1 / -1;
+    }
+}
+
+/* LLM 실행 이력: 기존 예시 화면의 검색 배치만 보완 */
+.service-page .filter-bar:has(#run-id) { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:end; gap:10px; }
+.service-page .filter-bar:has(#run-id) > .field { min-width:0; margin:0; }
+.service-page .filter-bar:has(#run-id) > .button { width:100%; min-width:0; height:auto; white-space:normal; }
+.service-page .filter-bar:has(#run-id) > .button:last-child { grid-column:span 2; }
+@media (max-width:900px) {
+    .service-page .filter-bar:has(#run-id) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .service-page .filter-bar:has(#run-id) > .field:first-child { grid-column:1/-1; }
+    .service-page .filter-bar:has(#run-id) > .button:last-child { grid-column:auto; }
+}
+
+/* ========================================
+   관리자 대시보드 모바일 반응형 보완
+======================================== */
+
+@media (max-width: 600px) {
+
+    /* 통계 카드 2열 배치 */
+    [data-admin-section="dashboard"] .metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    [data-admin-section="dashboard"] .metric-card {
+        min-width: 0;
+        padding: 16px 12px;
+    }
+
+    /* 통계 숫자 및 단위 */
+    [data-admin-section="dashboard"] .metric-value {
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px;
+    }
+
+    [data-admin-section="dashboard"] .metric-value strong {
+        min-width: 0;
+        font-size: clamp(1.25rem, 5.5vw, 1.7rem);
+        overflow-wrap: anywhere;
+    }
+
+    [data-admin-section="dashboard"] .metric-unit {
+        flex-shrink: 0;
+        white-space: nowrap;
+        font-size: 0.75rem;
+    }
+
+    /* 대시보드 콘텐츠 카드 */
+    [data-admin-section="dashboard"] .admin-page .content-card {
+        min-width: 0;
+        padding: 16px 12px;
+    }
+
+    [data-admin-section="dashboard"] .content-card h2 {
+        font-size: 1.05rem;
+        word-break: keep-all;
+    }
+
+    /* 최근 게시글 및 신고 내역 제목 */
+    [data-admin-section="dashboard"] .dashboard-section-heading {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    [data-admin-section="dashboard"]
+        .dashboard-section-heading .text-link {
+        align-self: flex-end;
+        padding: 6px 0;
+        white-space: nowrap;
+    }
+
+    /* 테이블 가로 스크롤 영역 */
+    [data-admin-section="dashboard"] .table-scroll {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    /* 문의 처리 대기 테이블 */
+    [data-admin-section="dashboard"]
+        .admin-page .table-scroll table:not(.dashboard-preview-table) {
+        width: 100%;
+        min-width: 340px;
+        table-layout: auto;
+    }
+    
+    [data-admin-section="dashboard"]
+        table:not(.dashboard-preview-table) td:first-child {
+        white-space: normal;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+    }
+
+    [data-admin-section="dashboard"]
+        table:not(.dashboard-preview-table) td:first-child a {
+        white-space: normal;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+    }
+
+    [data-admin-section="dashboard"]
+        table:not(.dashboard-preview-table) th,
+    [data-admin-section="dashboard"]
+        table:not(.dashboard-preview-table) td {
+        padding: 10px 8px;
+        font-size: 0.78rem;
+        vertical-align: middle;
+    }
+
+    [data-admin-section="dashboard"]
+        table:not(.dashboard-preview-table) .button,
+    [data-admin-section="dashboard"]
+        table:not(.dashboard-preview-table) .status {
+        white-space: nowrap;
+    }
+
+    /* 최근 게시글 및 신고 내역 테이블 */
+    [data-admin-section="dashboard"] .admin-page .table-scroll .dashboard-preview-table { width:100%; min-width:320px; table-layout:auto; }
+    [data-admin-section="dashboard"] .dashboard-preview-table th,
+    [data-admin-section="dashboard"] .dashboard-preview-table td { padding:10px 8px; font-size:.78rem; line-height:1.6; vertical-align:middle; }
+    [data-admin-section="dashboard"] .dashboard-preview-table td:first-child { min-width:90px; max-width:140px; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
+    [data-admin-section="dashboard"] .dashboard-preview-table td a { white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
+    [data-admin-section="dashboard"] .dashboard-preview-table td:not(:first-child) { max-width:150px; white-space:normal; overflow-wrap:anywhere; }
+    [data-admin-section="dashboard"] .dashboard-preview-table .status { white-space:nowrap; font-size:.72rem; }
+    [data-admin-section="dashboard"] .dashboard-preview-table th { white-space:nowrap; }
+
+    /* 페이지네이션 */
+    [data-admin-section="dashboard"] .pagination {
+        gap: 4px;
+        margin-top: 16px;
+    }
+
+    [data-admin-section="dashboard"] .pagination button {
+        min-width: 36px;
+        height: 44px;
+        padding-inline: 8px;
+    }
+}
+
+/* ========================================
+   관리자 목록 모바일 반응형 보완
+======================================== */
+
+@media (max-width: 600px) {
+
+    /* 관리자 목록 콘텐츠 영역 */
+    [data-admin-section]:not([data-admin-section="dashboard"])
+        .content-card {
+        min-width: 0;
+        padding: 16px 12px;
+    }
+
+    /* 테이블 스크롤 영역 */
+    [data-admin-section]:not([data-admin-section="dashboard"])
+        .table-scroll {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    /* 테이블 글씨 크기 및 여백 */
+    [data-admin-section]:not([data-admin-section="dashboard"])
+        .table-scroll th,
+    [data-admin-section]:not([data-admin-section="dashboard"])
+        .table-scroll td {
+        padding: 10px 8px;
+        font-size: 0.78rem;
+        vertical-align: middle;
+    }
+
+    /* 테이블 내부 제목 및 링크 */
+    [data-admin-section]:not([data-admin-section="dashboard"])
+        .table-scroll .table-link {
+        white-space: normal;
+        word-break: keep-all;
+        overflow-wrap: anywhere;
+        line-height: 1.6;
+    }
+
+    /* 테이블 내부 관리 버튼 */
+    [data-admin-section]:not([data-admin-section="dashboard"])
+        .table-scroll .button {
+        font-size: 0.78rem;
+        min-height: 40px;
+        padding: 8px 10px;
+        white-space: nowrap;
+    }
+
+    /* 테이블 내부 상태 표시 */
+    [data-admin-section]:not([data-admin-section="dashboard"])
+        .table-scroll .status {
+        font-size: 0.72rem;
+        white-space: nowrap;
+    }
+
+    /* 테이블 내부 버튼 영역 */
+    [data-admin-section]:not([data-admin-section="dashboard"])
+        .table-scroll .form-actions {
+        margin: 0;
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    /* 검색 및 필터 영역 */
+    [data-admin-section] .admin-query-bar {
+        gap: 10px;
+    }
+
+    [data-admin-section] .admin-query-bar label {
+        font-size: 0.8rem;
+    }
+
+    [data-admin-section] .admin-query-bar input,
+    [data-admin-section] .admin-query-bar select {
+        min-width: 0;
+        font-size: 0.85rem;
+    }
+
+    [data-admin-section] .admin-query-bar > .button {
+        min-height: 44px;
+        font-size: 0.82rem;
+    }
+
+    /* 페이지네이션 */
+    [data-admin-section]:not([data-admin-section="dashboard"])
+        .pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
+        margin-top: 16px;
+    }
+
+    [data-admin-section]:not([data-admin-section="dashboard"])
+        .pagination button,
+    [data-admin-section]:not([data-admin-section="dashboard"])
+        .pagination a {
+        min-width: 36px;
+        min-height: 44px;
+        padding-inline: 8px;
+        font-size: 0.78rem;
+    }
+}
+
+/* ========================================
+   관리자 목록별 테이블 너비 보완
+======================================== */
+
+@media (max-width: 600px) {
+
+    /* 문의관리 */
+    [data-admin-section="support"]
+        .admin-page .table-scroll table {
+        min-width: 560px;
+        table-layout: auto;
+    }
+
+    [data-admin-section="support"]
+        .table-scroll td:first-child {
+        min-width: 160px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    /* 회원관리 */
+    [data-admin-section="members"]
+        .admin-page .table-scroll table {
+        min-width: 420px;
+        table-layout: auto;
+    }
+
+    [data-admin-section="members"]
+        .table-scroll td:nth-child(1),
+    [data-admin-section="members"]
+        .table-scroll td:nth-child(2) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    /* 게시글관리 */
+    [data-admin-section="boards"]
+        .admin-page .table-scroll table:not(.admin-report-table) {
+        min-width: 760px;
+        table-layout: auto;
+    }
+
+    [data-admin-section="boards"]
+        table:not(.admin-report-table) td:nth-child(2) {
+        min-width: 160px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    /* 신고관리: 기존 열 너비 유지 */
+    [data-admin-section="boards"]
+        .admin-page .table-scroll .admin-report-table {
+        min-width: 1130px;
+        table-layout: fixed;
+    }
+
+    /* FAQ관리 */
+    [data-admin-section="faq"]
+        .admin-page .table-scroll table {
+        min-width: 320px;
+        table-layout: auto;
+    }
+
+    [data-admin-section="faq"]
+        .table-scroll td:first-child {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    [data-admin-section="faq"] .faq-admin-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+    }
+
+    [data-admin-section="faq"]
+        .faq-admin-actions > .button {
+        width: 100%;
+        min-height: 40px;
+    }
+
+    /* 여행지관리 */
+    [data-admin-section="travel"]
+        .admin-page .table-scroll table {
+        min-width: 440px;
+        table-layout: auto;
+    }
+
+    [data-admin-section="travel"]
+        .table-scroll td:first-child {
+        min-width: 140px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+/* 관리자 상세·등록·수정 모바일 보완 */
+@media (max-width:600px) {
+ .admin-page .content-card h2 { font-size:1.05rem; line-height:1.5; word-break:keep-all; overflow-wrap:anywhere; }
+ .admin-page .content-card p { font-size:.85rem; line-height:1.8; word-break:keep-all; overflow-wrap:anywhere; }
+ .admin-page .info-list { grid-template-columns:76px minmax(0,1fr); gap:12px 10px; margin:20px 0; font-size:.8rem; line-height:1.7; }
+ .admin-page .info-list dt { word-break:keep-all; }
+ .admin-page .info-list dd { min-width:0; overflow-wrap:anywhere; }
+ .admin-page .form-grid { gap:14px; }
+ .admin-page .content-card .field { min-width:0; }
+ .admin-page .content-card .field label { font-size:.82rem; }
+ .admin-page .content-card .input,.admin-page .content-card .select,.admin-page .content-card .textarea { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }
+ [data-admin-section="support"] .answer-panel { min-width:0; padding:14px 12px; }
+ [data-admin-section="support"] .answer-panel .form-actions > .button { width:100%; min-height:44px; }
+ [data-admin-section="boards"] .content-card a.button { max-width:100%; white-space:normal; word-break:keep-all; text-align:center; }
+ .admin-page .detail-photo { max-width:100%; height:auto; }
+ [data-admin-section="travel"] input[type="file"] { width:100%; min-width:0; max-width:100%; font-size:.8rem; }
+}
+
+/* V3 responsive refinements */
+@media (max-width:480px) { .admin-page .pagination { flex-wrap:wrap; gap:4px; } .admin-page .pagination :is(a,button) { min-width:32px; padding-inline:6px; } .admin-page .info-list dd { overflow-wrap:anywhere; } }
+@media (max-width:360px) { .admin-shell .admin-menu a { font-size:.75rem; padding-inline:5px; } [data-admin-section="dashboard"] .metric-card { padding:12px 8px; } }

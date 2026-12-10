@@ -1,29 +1,327 @@
 /* auth 공통 구성은 service.css를 사용합니다. */
 /* 로그인은 하나의 박스 안에서 로고 | 로그인으로 분할합니다. */
-.auth-page.login-page { max-width:1160px; width:calc(100% - 36px); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; gap:0; padding:0; margin:56px auto 72px; border:1px solid var(--border); border-radius:18px; background:#fff; overflow:hidden; }
-.login-brand { display:flex; align-items:center; justify-content:center; min-width:0; padding:32px; border-right:1px solid var(--border); }
-.login-brand img { display:block; width:100%; max-width:520px; height:auto; object-fit:contain; }
-.login-panel { min-width:0; padding:40px 32px; }
-.login-panel .auth-heading { margin-bottom:24px; }
-.login-panel .auth-heading h1 { font-size:1.7rem; text-align:left; }
-.login-panel>.content-card { padding:0; margin:0; border:0; border-radius:0; box-shadow:none; }
-#login-error { color: #e53935; font-size: 14px; margin-top: 10px; }
-@media(max-width:900px) { .login-brand { padding:20px; } .login-panel { padding:28px 20px; } .login-panel .auth-heading h1 { font-size:1.35rem; } }
-@media(max-width:600px) { .auth-page.login-page { width:calc(100% - 24px); grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); margin:28px auto 42px; border-radius:12px; } .login-brand { padding:8px; } .login-panel { padding:22px 12px; } .login-panel .auth-heading h1 { font-size:1.05rem; line-height:1.5; } .login-panel .input { padding-inline:8px; font-size:.75rem; } .login-panel .form-actions { gap:4px 8px; } .login-panel .text-link { font-size:.72rem; } .login-panel .small { font-size:.72rem; } }
+.auth-page.login-page {
+    max-width: 1160px;
+    width: calc(100% - 36px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    margin: 56px auto 72px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.login-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 32px;
+    border-right: 1px solid var(--border);
+}
+
+.login-brand img {
+    display: block;
+    width: 100%;
+    max-width: 520px;
+    height: auto;
+    object-fit: contain;
+}
+
+.login-panel {
+    min-width: 0;
+    padding: 40px 32px;
+}
+
+.login-panel .auth-heading {
+    margin-bottom: 24px;
+}
+
+.login-panel .auth-heading h1 {
+    font-size: 1.7rem;
+    text-align: left;
+}
+
+.login-panel>.content-card {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+#login-error {
+    color: #e53935;
+    font-size: 14px;
+    margin-top: 10px;
+}
+
+@media(max-width:900px) {
+    .login-brand {
+        padding: 20px;
+    }
+
+    .login-panel {
+        padding: 28px 20px;
+    }
+
+    .login-panel .auth-heading h1 {
+        font-size: 1.35rem;
+    }
+}
+
+/* 모바일 로그인 화면 */
+@media (max-width: 600px) {
+    .auth-page.login-page {
+        width: calc(100% - 24px);
+        grid-template-columns: minmax(0, 1fr);
+        margin: 28px auto 42px;
+        border-radius: 12px;
+    }
+
+    .login-brand {
+        padding: 16px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .login-brand img {
+        max-width: 180px;
+    }
+
+    .login-panel {
+        padding: 24px 20px;
+    }
+
+    .login-panel .auth-heading h1 {
+        font-size: 1.3rem;
+        line-height: 1.5;
+        text-align: center;
+    }
+
+    .login-panel .input {
+        padding-inline: 12px;
+        font-size: 1rem;
+    }
+
+    .login-panel .form-actions {
+        justify-content: center;
+        gap: 4px 12px;
+    }
+
+    .login-panel .text-link,
+    .login-panel .small {
+        font-size: 0.85rem;
+    }
+}
 
 /* 회원가입 계정 정보와 인증을 한 화면에 표시합니다. */
-.signup-verification { margin-top:28px; padding-top:24px; border-top:1px solid var(--border); }
-.signup-verification__heading h2 { margin:0 0 8px; }
-.signup-verification__heading .field-help { margin:0 0 16px; }
-.signup-verification__methods { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
-.signup-verification__methods input { position:absolute; width:1px; height:1px; opacity:0; }
-.signup-verification__methods label { display:flex; align-items:center; justify-content:center; padding:12px; border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer; text-align:center; }
-.signup-verification__methods input:checked + label { border-color:#317b63; background:#eff8f3; color:#216349; font-weight:700; }
-.signup-verification__methods input:focus-visible + label { outline:2px solid #317b63; outline-offset:3px; }
-.signup-verification__panel { padding:16px; border:1px solid var(--border); border-radius:10px; background:#fafcfb; }
-.signup-verification__panel .field-help { margin:0 0 12px; }
-.signup-verification__panel--email { display:none; }
-.signup-verification:has(#verify-by-email:checked) .signup-verification__panel--phone { display:none; }
-.signup-verification:has(#verify-by-email:checked) .signup-verification__panel--email { display:block; }
-.signup-verification__code { margin-top:16px; }
-@media(max-width:600px) { .signup-verification__methods { gap:8px; } .signup-verification__methods label { padding:10px 6px; font-size:.9rem; } .signup-verification__code .input-with-action { flex-wrap:wrap; } .signup-verification__code .input-with-action .input { min-width:0; flex:1 1 100%; } }
+.signup-verification {
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+}
+
+.signup-verification__heading h2 {
+    margin: 0 0 8px;
+}
+
+.signup-verification__heading .field-help {
+    margin: 0 0 16px;
+}
+
+.signup-verification__methods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.signup-verification__methods input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.signup-verification__methods label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    text-align: center;
+}
+
+.signup-verification__methods input:checked+label {
+    border-color: #317b63;
+    background: #eff8f3;
+    color: #216349;
+    font-weight: 700;
+}
+
+.signup-verification__methods input:focus-visible+label {
+    outline: 2px solid #317b63;
+    outline-offset: 3px;
+}
+
+.signup-verification__panel {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fafcfb;
+}
+
+.signup-verification__panel .field-help {
+    margin: 0 0 12px;
+}
+
+.signup-verification__panel--email {
+    display: none;
+}
+
+.signup-verification:has(#verify-by-email:checked) .signup-verification__panel--phone {
+    display: none;
+}
+
+.signup-verification:has(#verify-by-email:checked) .signup-verification__panel--email {
+    display: block;
+}
+
+.signup-verification__code {
+    margin-top: 16px;
+}
+
+@media(max-width:600px) {
+    .signup-verification__methods {
+        gap: 8px;
+    }
+
+    .signup-verification__methods label {
+        padding: 10px 6px;
+        font-size: .9rem;
+    }
+
+    .signup-verification__code .input-with-action {
+        flex-wrap: wrap;
+    }
+
+    .signup-verification__code .input-with-action .input {
+        min-width: 0;
+        flex: 1 1 100%;
+    }
+}
+
+/* ========================================
+   회원가입 및 계정 복구 하단 버튼 정렬
+======================================== */
+
+.auth-page:not(.login-page)
+    .form-actions:has(> .button:nth-child(2):last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 10px;
+}
+
+.auth-page:not(.login-page)
+    .form-actions:has(> .button:nth-child(2):last-child)
+    > .button {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    white-space: normal;
+    word-break: keep-all;
+    text-align: center;
+}
+
+/* ========================================
+   회원 인증 입력창 및 확인 버튼 정렬
+======================================== */
+
+.auth-page .input-with-action {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.auth-page .input-with-action > .input {
+    width: 100%;
+    min-width: 0;
+}
+
+.auth-page .input-with-action > .button {
+    min-width: 124px;
+    min-height: 50px;
+    white-space: normal;
+    word-break: keep-all;
+}
+
+@media (max-width: 600px) {
+    .auth-page .input-with-action {
+        gap: 8px;
+    }
+
+    .auth-page .input-with-action > .button {
+        min-width: 98px;
+    }
+}
+
+/* 매우 좁은 모바일 화면 */
+@media (max-width: 420px) {
+    .auth-page .input-with-action {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .auth-page .input-with-action > .button {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+/* ========================================
+   아이디 찾기 및 비밀번호 재설정 결과 영역
+======================================== */
+
+.recovery-page .recovery-result:not([hidden]) {
+    margin-top: 24px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fafcfb;
+    overflow-wrap: anywhere;
+}
+
+.recovery-page .recovery-result h2 {
+    margin-top: 0;
+    margin-bottom: 16px;
+}
+
+.recovery-page .recovery-result
+    > [data-action="reset-password"] {
+    width: 100%;
+}
+
+.recovery-page .recovery-feedback {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+/* V3 responsive refinements */
+@media (max-width:480px) {
+ .auth-page .content-card { padding:16px 12px; min-width:0; }
+ .auth-page .login-panel > .content-card { padding:0; }
+ .auth-page .signup-steps { flex-wrap:wrap; gap:6px; }
+ .auth-page .input-with-action { grid-template-columns:minmax(0,1fr); }
+ .auth-page .input-with-action > .button { width:100%; max-width:none; min-width:0; }
+ .auth-page .field { min-width:0; }
+ .auth-page .field-help { overflow-wrap:anywhere; }
+}
+@media (max-width:360px) { .auth-page .login-panel { padding:18px 12px; } .auth-page .verification-actions { grid-template-columns:repeat(2,minmax(0,1fr)); } }
