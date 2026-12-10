@@ -305,7 +305,7 @@ FLOWER{% endblock %} {% block css %}
                 name="board_parent_comment_code"
                 value="{{ comment.board_parent_comment_code }}"
               >
-
+            {% if comment.user_code == request.session.get('user_code') %} 
               <button
                 type="submit"
                 class="button button--small"
@@ -313,6 +313,7 @@ FLOWER{% endblock %} {% block css %}
               >
                 삭제
               </button>
+            {% endif %}
 
             </form>
 
