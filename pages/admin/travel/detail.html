@@ -7,7 +7,6 @@
 {% endblock %}
 
 {% block content %}
-<!-- 관리자 여행지 상세 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="travel">
     <div class="admin-page">
         <div class="page-title">
@@ -32,8 +31,10 @@
 
             {% endif %}
             <dl class="info-list">
-                <dt>주소</dt>
+                <dt>지역</dt>
                 <dd>{{ travel_detail['place_region'] }}</dd>
+                <dt>주소</dt>
+                <dd>{{ travel_detail['place_address'] or '미확인' }}</dd>
                 <dt>관광지 유형</dt>
                 {% if travel_detail['place_content_type_id'] == 12 %}
                 <dd>관광지 · {{ travel_detail['place_content_type_id'] }}</dd>
@@ -59,7 +60,11 @@
                 <dd>비공개</dd>
                 {% endif %}
                 <dt>출처</dt>
+                {% if travel_detail['place_content_id'] is not none %}
                 <dd>한국관광공사_국문 관광정보 서비스_GW</dd>
+                {% else %}
+                <dd>관리자 직접 등록</dd>
+                {% endif %}
             </dl>
             <div class="form-actions action-group-balanced action-group--3">
                 <a class="button" href="/admin/travel">여행지 목록으로</a>
@@ -71,7 +76,6 @@
         </section>
     </div>
 </div>
-<!-- 관리자 여행지 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
 
 {% block js %}

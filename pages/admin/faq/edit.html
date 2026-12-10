@@ -7,7 +7,6 @@
 {% endblock %}
 
 {% block content %}
-<!-- 관리자 FAQ 수정 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="faq">
     <div class="admin-page">
         <div class="page-title">
@@ -20,14 +19,13 @@
             <div class="field">
                 <label for="faq-title">질문 · 제목</label>
                 <input class="input" id="faq-title" name="faq_title" type="text" value="{{ faq['faq_title'] }}"
-                    placeholder="질문을 입력해 주세요">
+                    placeholder="질문을 입력해 주세요" maxlength="200">
             </div>
             <div class="field">
                 <label for="faq-answer">답변 · 본문</label>
                 <textarea class="textarea" id="faq-answer" name="faq_answer" rows="5"
                     placeholder="">{{ faq['faq_content'] }}</textarea>
             </div>
-            <!-- <p class="field-help">공개 설정은 개발 보류입니다.</p> -->
             <div class="form-actions">
                 <input type="hidden" value="{{ faq['faq_code'] }}" data-action="faq-code">
                 <a class="button" href="/admin/faq">FAQ 목록 이동</a>
@@ -36,7 +34,6 @@
         </section>
     </div>
 </div>
-<!-- 관리자 FAQ 수정 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
 
 {% block js %}

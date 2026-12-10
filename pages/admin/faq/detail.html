@@ -7,7 +7,6 @@
 {% endblock %}
 
 {% block content %}
-<!-- 관리자 FAQ 상세 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="faq">
     <div class="admin-page">
         <div class="page-title">
@@ -16,19 +15,17 @@
             </div>
         </div>
         <section class="content-card ">
-            <h2>여행계획은 어디서 확인하나요?</h2>
-            <p>마이페이지의 계획 관리 탭에서 저장한 여행 일정을 확인할 수 있습니다.</p>
-            <div class="form-actions action-group-balanced action-group--4">
+            <h2>{{ faq_detail['faq_title'] }}</h2>
+            <p>{{ faq_detail['faq_content'] }}</p>
+            <div class="form-actions action-group-balanced">
                 <a class="button" href="/admin/faq">FAQ 목록으로</a>
-                <a class="button button--primary" href="/admin/faq/edit">FAQ 수정</a>
-                <button type="button" class="button button--danger" data-action="delete-faq" data-faq-id="faq-1">FAQ
+                <a class="button button--primary" href="/admin/faq/edit?faq_code={{ faq_detail['faq_code'] }}">FAQ 수정</a>
+                <button type="button" class="button button--danger" data-action="delete-faq" data-faq-id="{{ faq_detail['faq_code'] }}">FAQ
                     삭제</button>
-                <button type="button" class="button" disabled>공개 설정 · 개발 보류</button>
             </div>
         </section>
     </div>
 </div>
-<!-- 관리자 FAQ 상세 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
 
 {% block js %}

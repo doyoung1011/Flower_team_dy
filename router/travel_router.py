@@ -292,8 +292,6 @@ def es_add_datas():
         # 2. travel_places 데이터 SELECT
         sql_travel_places = text('''
             select * from travel_places
-            where not (place_title like '%[가상]%')
-            and not (place_title = '휴먼교육센터')
         ''')
 
         # 3. 조회 결과를 딕셔너리 형태로 변환
@@ -1440,8 +1438,6 @@ def get_travel_districts(region: str):
         and place_private = 0
         and place_sigungu_code is not null 
         and place_sigungu_code != ''
-        and place_title not like '%[가상]%'
-        and place_title not like '휴먼교육센터'
     ''')
 
     # 7. MariaDB 시군구코드 조회
@@ -1707,8 +1703,6 @@ def get_travel_list(
                 from travel_places as tp
                 {join_sql}
                 {where_sql}
-                and place_title not like '%[가상]%'
-                and place_title not like '휴먼교육센터'
                 order by {order_sql}
                 limit :place_page_view, :page_size
             ''')
@@ -1716,9 +1710,7 @@ def get_travel_list(
             sql_travel_pages = text(f'''
                 select count(*) as travelPage 
                 from travel_places
-                {where_sql}
-                and place_title not like '%[가상]%'
-                and place_title not like '휴먼교육센터'                
+                {where_sql}              
             ''')
             
             travel_pages = session.execute(sql_travel_pages, params).mappings().fetchone()
@@ -2132,8 +2124,6 @@ def sync_existing_tour_details():
         from travel_places
         where place_detail_synced = 1
         and place_private = 0
-        and place_title not like '%[가상]%'
-        and place_title not like '휴먼교육센터'
         order by place_code
     ''')
 

@@ -7,7 +7,6 @@
 {% endblock %}
 
 {% block content %}
-<!-- 관리자 여행지 수정 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="travel">
     <div class="admin-page">
         <div class="page-title">
@@ -37,7 +36,6 @@
                         <option value="12" {% if travel['place_content_type_id'] == 12 %}selected{% endif %}>관광지 · 12</option>
                         <option value="14" {% if travel['place_content_type_id'] == 14 %}selected{% endif %}>문화시설 · 14</option>
                         <option value="15" {% if travel['place_content_type_id'] == 15 %}selected{% endif %}>축제공연행사 · 15</option>
-                        <option value="25" {% if travel['place_content_type_id'] == 25 %}selected{% endif %}>여행코스 · 25</option>
                         <option value="28" {% if travel['place_content_type_id'] == 28 %}selected{% endif %}>레포츠 · 28</option>
                         <option value="32" {% if travel['place_content_type_id'] == 32 %}selected{% endif %}>숙박 · 32</option>
                         <option value="38" {% if travel['place_content_type_id'] == 38 %}selected{% endif %}>쇼핑 · 38</option>
@@ -47,23 +45,23 @@
                 <div class="field">
                     <label for="place-longitude">경도</label>
                     <input class="input" id="place-longitude" name="place_longitude" type="number" placeholder="미확인"
-                        step="any" value="{{ travel['place_longitude'] }}">
+                        step="any" value="{{ travel['place_longitude'] or ''}}">
                 </div>
                 <div class="field">
                     <label for="place-latitude">위도</label>
                     <input class="input" id="place-latitude" name="place_latitude" type="number" placeholder="미확인"
-                        step="any" value="{{ travel['place_latitude'] }}">
+                        step="any" value="{{ travel['place_latitude'] or '' }}">
                 </div>
             </div>
             <div class="field">
                 <label for="place-intro">여행지 소개</label>
                 <textarea class="textarea" id="place-intro" name="place_intro" rows="5"
-                    placeholder="">{{ travel['place_content'] }}</textarea>
+                    placeholder="">{{ travel['place_content'] or '' }}</textarea>
             </div>
             <div class="field">
                 <label for="place-info">이용 정보</label>
                 <textarea class="textarea" id="place-info" name="place_info" rows="5"
-                    placeholder="">{{ travel['place_info'] }}</textarea>
+                    placeholder="">{{ travel['place_info'] or '' }}</textarea>
             </div>
 
             <div class="field">
@@ -130,7 +128,6 @@
         </section>
     </div>
 </div>
-<!-- 관리자 여행지 수정 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
 
 {% block js %}

@@ -17,14 +17,14 @@
             <h1>회원정보 수정</h1>
         </div>
     </div>
-    <nav class="page-tabs" aria-label="화면 분류">
+    <!-- <nav class="page-tabs" aria-label="화면 분류">
         <a class="is-active" href="/mypage">대시보드</a>
         <a class="" href="/mypage/plans">계획 관리</a>
         <a class="" href="/mypage/bookmarks">북마크</a>
         <a class="" href="/mypage/posts">게시글 관리</a>
         <a class="" href="/mypage/history">추천 이력</a>
         <a class="" href="/mypage/tickets">내 문의</a>
-    </nav>
+    </nav> -->
     <section class="content-card ">
         <h2>프로필과 연락처</h2>
         <form id="profile-edit-form" method="post" action="/mypage/edit">
@@ -51,11 +51,11 @@
             </div>
             <div class="field">
                 <label for="profile-password">새 비밀번호 · 변경할 때만 입력</label>
-                <input class="input" id="profile-password" name="profile_password" type="password">
+                <input class="input" id="profile-password" name="profile_password" type="password" autocomplete="new-password">
             </div>
             <div class="field">
                 <label for="profile-password-confirm">새 비밀번호 확인</label>
-                <input class="input" id="profile-password-confirm" name="profile_password_confirm" type="password">
+                <input class="input" id="profile-password-confirm" name="profile_password_confirm" type="password" autocomplete="new-password">
             </div>
             <!-- 중요 정보 변경 시에만 표시하는 기존 인증 UI -->
             <section class="mypage-verification" id="edit-verification" hidden>
@@ -91,6 +91,41 @@
             <div class="form-actions">
                 <a class="button" href="/mypage">수정 취소</a>
                 <button type="submit" class="button button--primary" data-action="save-profile">회원정보 저장</button>
+            </div>
+        </form>
+    </section>
+    <!-- 회원 탈퇴 -->
+    <section class="content-card withdraw-card">
+        <h2>
+            회원 탈퇴
+        </h2>
+        <p class="field-help">
+            회원 탈퇴 후에는 해당 계정으로 로그인할 수 없습니다.
+            기존 게시글과 여행계획은 유지됩니다.
+        </p>
+        <form id="withdraw-form" method="post" action="/mypage/withdraw">
+            <div class="field">
+                <label for="withdraw-password">현재 비밀번호</label>
+
+                <input class="input"
+                    id="withdraw-password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    placeholder="현재 비밀번호 입력"
+                    required>
+            </div>
+            <p class="field-feedback"
+                id="withdraw-feedback"
+                role="status"
+                aria-live="polite">
+            </p>
+            <div class="form-actions">
+                <button type="submit"
+                    class="button button--danger"
+                    id="withdraw-button">
+                    회원 탈퇴
+                </button>
             </div>
         </form>
     </section>

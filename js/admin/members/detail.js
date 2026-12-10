@@ -59,7 +59,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
             return response.json()
         }).then(function(result){
-            console.log(result)
 
             if(result['result'] == 'success') {
                 alert('상태 변경이 정상적으로 완료되었습니다.')

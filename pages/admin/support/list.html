@@ -7,7 +7,6 @@
 {% endblock %}
 
 {% block content %}
-<!-- 관리자 · 문의 관리 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="support">
     <div class="admin-page">
         <div class="page-title">
@@ -41,7 +40,6 @@
         </div>
         <div class="table-scroll">
             <table>
-                <caption class="visually-hidden">제목 · 작성자 · 접수일 · 상태 · 관리 목록 예시</caption>
                 <thead>
                     <tr>
                         <th scope="col">제목</th>
@@ -64,10 +62,18 @@
                             <span class="status status--pending">답변 대기</span>
                             {% elif ticket['support_status'] == 'ANSWERED' %}
                             <span class="status status--success">답변 완료</span>
+                            {% else %}
+                            <span>-</span>
                             {% endif %}
                         </td>
                         <td>
-                            <a class="button button--small" href="/admin/support/detail?support_code={{ ticket['support_code'] }}">답변하기</a>
+                            <a class="button button--small" href="/admin/support/detail?support_code={{ ticket['support_code'] }}">
+                                {% if ticket['support_status'] == 'PENDING' %}
+                                    답변하기
+                                {% else %}
+                                    상세보기
+                                {% endif %}
+                            </a>
                         </td>
                     </tr>
                     {% else %}
@@ -91,9 +97,13 @@
             {% endif %}
 
             {% for i in range(1, tickets_total_page + 1) %}
+                {% if i <= 2 or i >= tickets_total_page - 1 or (i >= ticketsPage - 2 and i <= ticketsPage + 2) %}
                 <a href="/admin/support?ticketsPage={{ i }}&query={{ query | urlencode }}&status={{ status | urlencode }}&sort={{ sort | urlencode }}">
                     <button type="button" {% if i == ticketsPage %} aria-current="page"{% endif %}>{{ i }}</button>
                 </a>
+                {% elif i == 3 or i == ticketsPage + 3 %}
+                    <span>...</span>
+                {% endif %}
             {% endfor %}
 
             {% if ticketsPage < tickets_total_page %}
@@ -106,7 +116,6 @@
         </nav>
     </div>
 </div>
-<!-- 관리자 · 문의 관리 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
 
 {% block js %}

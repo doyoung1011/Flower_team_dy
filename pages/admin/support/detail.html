@@ -7,7 +7,6 @@
 {% endblock %}
 
 {% block content %}
-<!-- 관리자 문의 상세·답변 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="support">
     <div class="admin-page">
         <div class="page-title">
@@ -21,45 +20,46 @@
             <span class="status status--pending">답변 대기</span>
             {% elif support_detail['support_status'] == 'ANSWERED' %}
             <span class="status status--success">답변 완료</span>
+            {% else %}
+            <span>-</span>
             {% endif %}
             <p>{{ support_detail['user_nickname'] }} · {{ support_detail['support_created_at'] }}</p>
             <p>{{ support_detail['support_content'] }}</p>
+            {% if support_detail['support_status'] == 'PENDING' %}
             <button type="button" class="button" data-action="open-answer">
-                {% if support_detail['support_status'] == 'PENDING' %}
-                    이 문의에 답변하기
-                {% else %}
-                    답변 수정하기
-                {% endif %}
+                이 문의에 답변하기
             </button>
-
+            {% endif %}
             {% if support_detail['support_answer'] %}
             <div class="answer-panel">
                 <h3>운영자 답변</h3>
+                {% if support_detail['support_answered_at'] %}
+                <p>답변일시 : {{ support_detail['support_answered_at'] }}</p>
+                {% endif %}
                 <p>{{ support_detail['support_answer'] }}</p>
             </div>
             {% endif %}
 
+            {% if support_detail['support_status'] == 'PENDING' %}
             <div class="answer-panel" hidden id="answer-input-panel">
-                <!-- <p class="sample-label">아래로 펼쳐진 답변 입력 영역 · 정적 상태</p> -->
                 <input type="hidden" value="{{ support_detail['support_code'] }}" data-action="support-code">
                 <div class="field">
                     <label for="admin-answer">답변 내용</label>
                     <textarea class="textarea" id="admin-answer"
                         name="admin_answer" rows="5"
-                        placeholder="문의에 대한 답변을 입력해 주세요.">{{ support_detail['support_answer'] or '' }}</textarea>
+                        placeholder="문의에 대한 답변을 입력해 주세요."></textarea>
                 </div>
                 <div class="form-actions">
                     <button type="button" class="button button--primary" data-action="send-answer">답변 완료·전송</button>
                 </div>
             </div>
+            {% endif %}
             <div class="form-actions">
                 <a class="button" href="/admin/support">문의 목록으로</a>
-                <button type="button" class="button button--danger" data-action="delete-ticket">문의 삭제</button>
             </div>
         </section>
     </div>
 </div>
-<!-- 관리자 문의 상세·답변 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
 
 {% block js %}

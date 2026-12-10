@@ -170,9 +170,9 @@
             게시글 수정
           </a>
 
-          <!-- 게시글 삭제 -->
+          <!-- 자유 게시판 게시글 삭제 -->
           <form
-            action="/free/{{ board.board_code }}/delete"
+            action="/board/free/delete/{{board.board_code}}"
             method="POST"
             onsubmit="return confirm('정말 게시글을 삭제하시겠습니까?');"
           >
@@ -305,7 +305,7 @@
                 name="board_parent_comment_code"
                 value=""
               >
-
+            {% if comment.user_code == request.session.get('user_code') %}
               <button
                 type="submit"
                 class="button button--small"
@@ -313,7 +313,7 @@
               >
                 삭제
               </button>
-
+            {% endif %}
             </form>
 
           {% endif %}
@@ -402,14 +402,15 @@
                 name="board_parent_comment_code"
                 value="{{ comment.board_parent_comment_code }}"
               >
-
-              <button
-                type="submit"
-                class="button button--small"
-                onclick="return confirm('답글을 삭제하시겠습니까?');"
-              >
-                삭제
-              </button>
+              {% if comment.user_code == request.session.get('user_code') %}
+                <button
+                  type="submit"
+                  class="button button--small"
+                  onclick="return confirm('답글을 삭제하시겠습니까?');"
+                >
+                  삭제
+                </button>
+              {% endif %}
 
             </form>
 

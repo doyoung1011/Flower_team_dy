@@ -7,7 +7,6 @@
 {% endblock %}
 
 {% block content %}
-<!-- 관리자 · 여행지 관리 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div data-admin-section="travel">
     <div class="admin-page">
         <div class="page-title">
@@ -73,6 +72,12 @@
                             </div>
                         </td>
                     </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center;">
+                            조회된 여행지 내역이 없습니다.
+                        </td>
+                    </tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -109,7 +114,6 @@
         </nav>
     </div>
 </div>
-<!-- 관리자 · 여행지 관리 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %}
 
 {% block js %}

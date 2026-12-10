@@ -68,24 +68,69 @@
             <tbody>
                 {% for draft in drafts %}
                 <tr>
-                    <td>{{ draft.board_draft_title or '제목 없음' }}<p class="field-help">{% if draft.board_type == 'FREE'
-                            %}자유게시판{% elif draft.board_type == 'REVIEW' %}여행 후기{% elif draft.board_type == 'PLAN' %}여행계획
-                            공유{% else %}{{ draft.board_type }}{% endif %} · {{ draft.board_draft_created_at }}</p>
+                    <td>
+                        {{ draft.board_draft_title or '제목 없음' }}
+                        <p class="field-help">
+                            {% if draft.board_type == 'FREE' %}
+                            자유게시판
+                            {% elif draft.board_type == 'REVIEW' %}
+                            여행 후기
+                            {% elif draft.board_type == 'PLAN' %}
+                            여행계획 공유
+                            {% else %}
+                            {{ draft.board_type }}
+                            {% endif %} · {{ draft.board_draft_created_at }}
+                        </p>
                     </td>
                     <td>
-                        {% if draft.board_draft_status == 'NEW' %}<span class="status">신규 초안</span>
-                        {% elif draft.board_draft_status == 'EDIT' %}<span class="status status--warning">수정 초안</span>
-                        {% else %}<span class="status">유형 미지정</span>{% endif %}
+                        {% if draft.board_draft_status == 'NEW' %}
+                        <span class="status">
+                            신규 초안
+                        </span>
+                        {% elif draft.board_draft_status == 'EDIT' %}
+                        <span class="status status--warning">
+                            수정 초안
+                        </span>
+                        {% else %}
+                        <span class="status">
+                            유형 미지정
+                        </span>
+                        {% endif %}
                     </td>
-                    <td>{% if draft.board_draft_status == 'NEW' %}목록·검색 미노출{% elif draft.board_draft_status == 'EDIT'
-                        and draft.board_code is not none %}기존 게시글 유지{% elif draft.board_draft_status == 'EDIT' %}연결된 게시글
-                        없음{% else %}확인 필요{% endif %}</td>
+                    <td>
+                        {% if draft.board_draft_status == 'NEW' %}
+                        목록·검색 미노출
+                        {% elif draft.board_draft_status == 'EDIT' and draft.board_code is not none %}
+                        기존 게시글 유지
+                        {% elif draft.board_draft_status == 'EDIT' %}
+                        연결된 게시글 없음
+                        {% else %}
+                        확인 필요
+                        {% endif %}
+                    </td>
                     <td>
                         <div class="form-actions">
-                            {% if draft.board_draft_status == 'NEW' %}<button type="button" class="button button--small"
-                                disabled title="초안 복원 기능 연동 예정">이어서 작성</button>
-                            {% elif draft.board_draft_status == 'EDIT' %}<button type="button"
-                                class="button button--small" disabled title="초안 복원 기능 연동 예정">이어서 수정</button>{% endif %}
+                            {% if draft.board_draft_status == 'NEW' %}
+
+                            {% if draft.board_type == 'FREE' %}
+                            <a class="button button--small"
+                                href="/board/free/write?board_draft_code={{ draft.board_draft_code }}">
+                                이어서 작성
+                            </a>
+                            {% elif draft.board_type == 'REVIEW' %}
+                            <button type="button" class="button button--small" disabled title="여행 후기 초안 복원 기능 연동 예정">
+                                이어서 작성
+                            </button>
+                            {% elif draft.board_type == 'PLAN' %}
+                            <button type="button" class="button button--small" disabled title="여행계획 공유 초안 복원 기능 연동 예정">
+                                이어서 작성
+                            </button>
+                            {% endif %}
+                            {% elif draft.board_draft_status == 'EDIT' %}
+                            <button type="button" class="button button--small" disabled title="수정 초안 복원 기능 연동 예정">
+                                이어서 수정
+                            </button>
+                            {% endif %}
                             <button type="button" class="button button--small button--danger" data-action="delete-draft"
                                 data-draft-code="{{ draft.board_draft_code }}">초안 삭제</button>
                         </div>
