@@ -139,3 +139,101 @@
     padding: 10px 14px;
     font-size: .82rem;
 }
+
+/* 마이페이지 입력창과 버튼의 포커스 테두리를 안쪽으로 정렬 */
+.service-page a:focus-visible,
+.service-page button:focus-visible,
+.service-page input:focus-visible,
+.service-page select:focus-visible,
+.service-page textarea:focus-visible,
+.service-page summary:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+/* 회원정보 수정: 닉네임 입력칸과 랜덤 생성 버튼 */
+#profile-edit-form .nickname-actions {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+}
+
+#profile-edit-form .nickname-actions > .input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+}
+
+#profile-edit-form .nickname-actions > .button {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* 회원정보 수정 및 탈퇴 버튼 간격 */
+#profile-edit-form .form-actions,
+#withdraw-form .form-actions {
+    gap: 12px;
+    margin-top: 24px;
+}
+
+/* 본인 인증 영역의 입력칸 및 버튼 간격 */
+#edit-verification > .field {
+    margin-top: 16px;
+    gap: 12px;
+}
+
+#edit-verification .input-with-action {
+    gap: 12px;
+}
+
+/* 내 문의 상세: 기존 문의 수정 기능 유지 */
+[data-ticket-code] > .field {
+    margin-top: 24px;
+    gap: 8px;
+}
+
+[data-ticket-code] > .form-actions {
+    margin-top: 24px;
+    gap: 12px;
+}
+
+.ticket-followup {
+    margin: 20px 0 24px;
+}
+
+.ticket-followup > summary {
+    list-style: none;
+    width: fit-content;
+    cursor: pointer;
+    border-radius: 9px;
+}
+
+.ticket-followup > summary::-webkit-details-marker {
+    display: none;
+}
+
+.ticket-followup-compose {
+    margin-top: 16px;
+}
+
+.ticket-followup-compose .field-help {
+    margin-top: 12px;
+}
+
+.ticket-followup-compose .form-actions {
+    margin-top: 16px;
+    gap: 12px;
+}
+
+@media (max-width: 480px) {
+    #profile-edit-form .nickname-actions {
+        flex-wrap: wrap;
+    }
+    #profile-edit-form .nickname-actions > .input {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+    #profile-edit-form .nickname-actions > .button {
+        width: 100%;
+    }
+}

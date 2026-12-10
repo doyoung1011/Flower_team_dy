@@ -43,11 +43,6 @@
                     href="/mypage/verify">
                     회원정보 수정
                 </a>
-
-                <button type="button" class="button"
-                    id="random-nickname">
-                    랜덤 닉네임 변경
-                </button>
             </div>
         </section>
         <section class="content-card dashboard-preview">
@@ -58,13 +53,21 @@
                 {% for plan in recent_plans %}
                 <li>
                     <div>
-                        <span>{{ plan.plan_title }}</span>
-                        <p>생성일: {{ plan.plan_created_at.strftime('%Y.%m.%d') }}</p>
+                        <a href="/mypage/plans/detail?plan_code={{ plan.plan_code }}">
+                            {{ plan.plan_title }}
+                        </a>
+                        <p>
+                            생성일: {{ plan.plan_created_at.strftime('%Y.%m.%d') }}
+                        </p>
                     </div>
                     {% if plan.plan_is_completed == 1 %}
-                    <span class="status">여행 완료</span>
+                    <span class="status">
+                        여행 완료
+                    </span>
                     {% else %}
-                    <span class="status status--neutral">여행 미완료</span>
+                    <span class="status status--neutral">
+                        여행 미완료
+                    </span>
                     {% endif %}
                 </li>
                 {% else %}
@@ -83,20 +86,42 @@
                 {% for bookmark in recent_bookmarks %}
                 <li>
                     {% if bookmark.bookmark_type == 'place' %}
-                    <a href="/travel/detail?place_code={{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                    <a href="/travel/detail?place_code={{ bookmark.target_code }}">
+                        {{ bookmark.title }}
+                    </a>
                     {% elif bookmark.bookmark_type == 'FREE' %}
-                    <a href="/board/free/detail/{{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                    <a href="/board/free/detail/{{ bookmark.target_code }}">
+                        {{ bookmark.title }}
+                    </a>
                     {% elif bookmark.bookmark_type == 'REVIEW' %}
-                    <a href="/board/reviews/detail/{{ bookmark.target_code }}">{{ bookmark.title }}</a>
+                    <a href="/board/reviews/detail/{{ bookmark.target_code }}">
+                        {{ bookmark.title }}
+                    </a>
+                    {% elif bookmark.bookmark_type == 'PLAN' %}
+                    <a href="/board/plans/detail/{{ bookmark.target_code }}">
+                        {{ bookmark.title }}
+                    </a>
                     {% else %}
                     <span>{{ bookmark.title }}</span>
                     {% endif %}
-                    <span class="record-type">{% if bookmark.bookmark_type == 'place' %}여행지{% elif
-                        bookmark.bookmark_type == 'FREE' %}자유게시판{% elif bookmark.bookmark_type == 'REVIEW' %}여행 후기{%
-                        elif bookmark.bookmark_type == 'PLAN' %}계획 공유{% else %}기타{% endif %}</span>
+                    <span class="record-type">
+                        {% if bookmark.bookmark_type == 'place' %}
+                            여행지
+                        {% elif bookmark.bookmark_type == 'FREE' %}
+                            자유게시판
+                        {% elif bookmark.bookmark_type == 'REVIEW' %}
+                            여행 후기
+                        {% elif bookmark.bookmark_type == 'PLAN' %}
+                            계획 공유
+                        {% else %}
+                            기타
+                        {% endif %}
+                    </span>
                 </li>
                 {% else %}
-                <li>저장한 북마크가 없습니다.</li>
+                <li>
+                    저장한 북마크가 없습니다.
+                </li>
                 {% endfor %}
             </ul>
         </section>
@@ -116,8 +141,14 @@
                         <a href="/board/reviews/detail/{{ post.board_code }}">
                             {{ post.board_title }}
                         </a>
+                        {% elif post.board_type == 'PLAN' %}
+                        <a href="/board/plans/detail/{{ post.board_code }}">
+                            {{ post.board_title }}
+                        </a>
                         {% else %}
-                        <span>{{ post.board_title }}</span>
+                        <span>
+                            {{ post.board_title }}
+                        </span>
                         {% endif %}
                     </div>
                     <span class="record-type">{% if post.board_type == 'FREE' %}자유게시판{% elif post.board_type == 'REVIEW'
