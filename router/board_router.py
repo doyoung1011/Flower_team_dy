@@ -3858,12 +3858,21 @@ def review_bookmark(
 
 
 
+"""
+
+여행 계획명
+
+
+"""
 
 
     
 #연결된 여행 계획 보기 라우팅하기
+# 이거를 연결하려면 travel_plans 테이블을 select하면 됩니다.
 @router.get("/board/reviews/itinerary")
-def board_review_itinerary(request: Request):
+def board_review_itinerary(
+    request: Request,
+    ):
     return templates.TemplateResponse(request=request, name="pages/board/review/itinerary.html")
 
 
