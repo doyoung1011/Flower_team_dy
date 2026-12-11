@@ -17,6 +17,7 @@ import smtplib
 import random
 import requests
 import re
+import json
 
 
 engine = create_engine(DATABASE_URL, echo=True)
@@ -49,6 +50,7 @@ def login(
                 user_code,
                 user_id,
                 user_nickname,
+                user_nickname_color,
                 user_pw,
                 user_email,
                 user_phone,
@@ -117,6 +119,11 @@ def login(
     request.session["user_phone"] = user["user_phone"]
     request.session["user_role"] = user["user_role"]
     request.session["user_nickname"] = user["user_nickname"]
+    
+    # 색상 문자열을 리스트로 변환
+    request.session["user_nickname_color"] = json.loads(
+        user["user_nickname_color"] or '[]'
+    )
     request.session['isLogin'] = True
 
     # 로그인 성공 후 메인페이지로 이동

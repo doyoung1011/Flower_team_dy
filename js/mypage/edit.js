@@ -15,6 +15,10 @@ if (editForm) {
     const oldPhoneInput = document.querySelector('#mypage-phone')
     const oldEmailInput = document.querySelector('#mypage-email')
     const saveButton = document.querySelector('[data-action="save-profile"]')
+    const nicknameColorInput = document.querySelector('#nickname-color')
+    const nicknamePreview = document.querySelector('#nickname-preview')
+    const randomColorButton = document.querySelector('#random-color')
+    const rainbowColorButton = document.querySelector('#rainbow-color')
 
     const originalEmail = emailInput.defaultValue.trim().toLowerCase()
     const originalPhone = phoneInput.defaultValue.replace(/-/g, '')
@@ -41,9 +45,46 @@ if (editForm) {
         verificationFeedback.textContent = ''
     }
 
+    // 닉네임 색상 미리보기
+    function updateNicknamePreview() {
+        const nickname = nicknameInput.value.trim()
+        const colors = JSON.parse(nicknameColorInput.value || '[]')
+
+        nicknamePreview.textContent = ''
+
+        let index = 0
+
+        for (const character of nickname) {
+            const span = document.createElement('span')
+
+            span.textContent = character
+
+            if (colors.length === 1) {
+                span.style.color = colors[0]
+            } else if (index < colors.length) {
+                span.style.color = colors[index]
+            }
+
+            nicknamePreview.append(span)
+
+            index++
+        }
+
+        if (colors.length === 1) {
+            nicknameInput.style.color = colors[0]
+        } else {
+            nicknameInput.style.color = ''
+        }
+    }
+
     nicknameInput.addEventListener('input', () => {
         nicknameFeedback.textContent = ''
         nicknameInput.classList.remove('input-error')
+
+        // 닉네임 변경 시 기존 색상 초기화
+        nicknameColorInput.value = '[]'
+
+        updateNicknamePreview()
     });
 
     // 중요 정보 변경 시 기존 인증 상태 초기화
@@ -262,6 +303,10 @@ if (editForm) {
                 if (data.success) {
                     nicknameInput.value = data.nickname
                     nicknameFeedback.textContent = ''
+
+                    nicknameColorInput.value = '[]'
+
+                    updateNicknamePreview()
                 } else {
                     nicknameFeedback.textContent = data.message
                 }
@@ -273,5 +318,63 @@ if (editForm) {
             }
         })
     }
+
+    // 닉네임 색상 생성 요청
+    async function generateNicknameColor(colorType) {
+
+        const nickname = nicknameInput.value.trim()
+
+        if (!nickname) {
+            nicknameFeedback.textContent = '닉네임을 입력해주세요.'
+            return
+        }
+
+        randomColorButton.disabled = true
+        rainbowColorButton.disabled = true
+
+        try {
+            const data = await postForm('/mypage/nickname/color', {
+                nickname: nickname,
+                color_type: colorType
+            })
+
+            if (data.success) {
+
+                // 요청 도중 닉네임이 변경된 경우 적용하지 않음
+                if (nicknameInput.value.trim() !== nickname) {
+                    return
+                }
+
+                nicknameColorInput.value = JSON.stringify(data.colors)
+
+                nicknameFeedback.textContent = ''
+
+                updateNicknamePreview()
+
+            } else {
+                nicknameFeedback.textContent = data.message
+            }
+
+        } catch (error) {
+            nicknameFeedback.textContent = error.message
+
+        } finally {
+            randomColorButton.disabled = false
+            rainbowColorButton.disabled = false
+        }
+    }
+
+    // 랜덤 색상 버튼
+    randomColorButton.addEventListener('click', () => {
+        generateNicknameColor('random')
+    })
+
+    // 무지개 색상 버튼
+    rainbowColorButton.addEventListener('click', () => {
+        generateNicknameColor('rainbow')
+    })
+
+    // 기존에 저장된 닉네임 색상 표시
+    updateNicknamePreview()
 }
 

@@ -36,7 +36,7 @@
                 <label for="nickname">
                     닉네임
                 </label>
-                <div class="nickname-actions">
+                <div class="nickname-actions" style="flex-wrap: wrap;">
                     <input class="input"
                         id="nickname"
                         name="nickname"
@@ -48,8 +48,33 @@
                         id="random-nickname">
                         랜덤 닉네임
                     </button>
+                    <button type="button"
+                        class="button"
+                        id="random-color">
+                        랜덤 색상
+                    </button>
+                    <button type="button"
+                        class="button"
+                        id="rainbow-color">
+                        무지개 색상
+                    </button>
                 </div>
                 <p class="field-feedback" id="nickname-feedback"></p>
+            </div>
+
+            <!-- 닉네임 색상 데이터 -->
+            <input type="hidden"
+                id="nickname-color"
+                name="nickname_color"
+                value="{{ user.user_nickname_color or '[]' }}">
+
+            <!-- 닉네임 색상 미리보기 -->
+            <div class="nickname-preview"
+                style="margin: 12px 0; padding: 12px; border: 1px solid #dbe5df; border-radius: 8px;">
+                <span>미리보기: </span>
+                <strong id="nickname-preview" style="font-size: 20px;">
+                    {{ user.user_nickname }}
+                </strong>
             </div>
             <div class="field">
                 <label for="profile-email">이메일</label>
