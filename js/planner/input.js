@@ -147,7 +147,9 @@ window.onload = () => {
             question: input_data,
             condition_check: 'NO',
             additional_check: 'NO',
-            result: {}
+            result: {},
+            additional_query: {'질문':[]},
+            // additional_answer: []
         }
 
         // console.log(input_data);
@@ -173,17 +175,20 @@ window.onload = () => {
             }).then((data) => {
                 console.log("data : ", data);
                 console.log("typeof(data) : ", typeof (data));
+
                 //     console.log("data.content : ",data.content);
                 // //     console.log("data.result : ", `{${data.result}}`);
-                //     console.log("typeof(data.result) ", typeof(data.result));
 
-                const parsed_data = data.result;
+                if (data['query_node'] == undefined){
+                    const parsed_data = data['addtional_query']['result'];
+                } else {
+                    const parsed_data = data['query_node']['result'];
+                }    
 
                 // console.log("응답:", parsed_data);
                 // console.log("분석결과:", parsed_data['분석결과']);
                 //     console.log("typeof(분석결과):", typeof(parsed_data['분석결과']));
                 //     console.log("typeof(parsed_data):", typeof(parsed_data));
-                //     console.log("목적지:", data['분석결과']['목적지']);
                 //     console.log("여행시작일:", data['분석결과']['여행시작일']);
                 //     console.log("여행종료일:", data['분석결과']['여행종료일']);
                 //     console.log("여행기간:", data['분석결과']['여행기간']);
@@ -210,7 +215,7 @@ window.onload = () => {
 
         // additional_question();
 
-        function set_analy_condition(data) {
+        async function set_analy_condition(data) {
             const analy_end_area = document.getElementById('parsed-destination');
             const analy_duration = document.getElementById('parsed-duration');
             const analy_style = document.getElementById('parsed-style');
@@ -222,7 +227,7 @@ window.onload = () => {
             if (data['분석결과']['목적지'] == undefined) {
                 analy_end_area.value = '미정';
             } else {
-                analy_end_area.value = data['목적지'];
+                analy_end_area.value = data['분석결과']['목적지'];
             }
 
             if (data['분석결과']['여행기간']['일'] == 1) {
@@ -258,7 +263,7 @@ window.onload = () => {
             const question_div = document.querySelector('div .question-bubble');
             let question_line = '';
             question_div.parentNode.hidden = false;
-            if (!data["질문"].length) {
+            if (data['condition_check'] == 'OK' || !data["질문"].length) {
                 question_div.parentNode.hidden = true;
             } else {
                 for (i in data["질문"]) {

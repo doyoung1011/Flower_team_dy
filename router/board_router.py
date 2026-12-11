@@ -2522,16 +2522,19 @@ def board_review_comment(
 
 # 여행 후기 작성화면입니다 
 # 형식은 크게 다르지 않을테니까, 그대로 코딩 진행하기
-# 하... 오늘 날씨 맑음
+# 
+# 
 @router.get('/board/reviews/write')
 def board_reviews_write(
     request:Request,
+    plan_code:Optional[int]=None,
     board_draft_code:Optional[int]=None, #임시저장 글이 있을 수도있음
     session: Session = Depends(get_session)
 ):
     print("여행 후기 작성화면 잘 들어왔니??")
     
     user_code=request.session.get('user_code')
+    
     
     # 여행 후기 게시판에 임시작성 글이 있었는 지 체크함
     
@@ -2558,12 +2561,34 @@ def board_reviews_write(
             'board_draft_code':board_draft_code
         }
     ).mappings().fetchall()
+    
+    # travel_plans여기서 여행 완료된걸 select해서 보여주면 될듯
+    
+    travel_plans=text(
+        '''
+        select * 
+        from travel_plans
+        where user_code=:user_code
+        and plan_is_completed=1
+        '''
+    )
+    completed=session.execute(
+        travel_plans,
+        {
+          'user_code':user_code,
+          'plan_code': plan_code 
+        }
+    ).mappings().fetchall()
+    
+    
 
     return templates.TemplateResponse(request=request, 
             name="pages/board/review/write.html",
             context={
                'user_id': request.session.get('user_id'),
-               'result':result
+               'result':result,
+               'completed':completed,
+               'plan_code':plan_code
                
             }
          )
@@ -2575,6 +2600,7 @@ def board_review(
     board_content: str = Form(...), #본문
     board_private: int = Form(), # 공개 여부 
     board_rating: int = Form(...),
+    plan_code:Optional[int]=None,
     board_file: list[UploadFile] = File(default=[]), # 파일 업로드할 떄 사용할거
     session: Session = Depends(get_session) #
 ):
@@ -2607,7 +2633,8 @@ def board_review(
             board_content,
             board_rating,
             board_created_at,
-            board_private
+            board_private,
+            plan_code
         )
         VALUES
         (
@@ -2618,7 +2645,8 @@ def board_review(
             :board_content,
             :board_rating,
             NOW(),
-            :board_private
+            :board_private,
+            :plan_code
         )
     ''')
 
@@ -2633,7 +2661,8 @@ def board_review(
             'board_title': board_title,
             'board_content': board_content,
             'board_rating':board_rating,
-            'board_private': board_private
+            'board_private': board_private,
+            'plan_code':plan_code
         }
     )
     
@@ -2696,13 +2725,12 @@ def board_review(
                  <script>
                         alert('후기 등록이 완료되었습니다.');
                     location.href='/board/reviews'    
-                    </script>
+                </script>
                     '''           
     )
     
 
-# 게시글 신고하기하면 들어가는 곳입니닷 
-
+# 게시글 신고하기하면 들어가는 곳
 
 # 임시저장 등록- 여행후기에서
 # 그러면 임시저장을 불러오오는 것도 해야한다.
@@ -2777,7 +2805,7 @@ async def review_draft(
         }
 
 ################################    
-##########  게시물 신고들어오는 곳      ################    
+##########  게시물 신고들어오는 곳       
 ################################    
 
 @router.get('/board/report/reviews')
@@ -4342,22 +4370,521 @@ def plan_board_comment(
         status_code=303
     )  
     
+"""
+여행 계획 공유 북마크 
+"""
+@router.post('/plans/bookmark')
+def plan_bookmark(
+    request: Request,
+    board_code:int= Form(),
+    session: Session = Depends(get_session)
+):
+    print('boare_code:',board_code)
+    print('user_code:',request.session.get('user_code'))
+    user_code=request.session.get('user_code')
+    
+    if not user_code:
+            return HTMLResponse(
+            content=f'''
+            <script>
+                alert('회원만 북마크가 가능합니다.');
+            location.href='/board/plans/detail/{board_code}'    
+            </script>
+            '''     
+       
+        )
+    # 기존 북마크 이력 조회하기
+    
+    mark_chk=text(
+        '''
+        select * 
+        from board_bookmarks
+        where
+            board_code=:board_code
+            and user_code=:user_code
+        '''
+    )
+    result=session.exec(
+        mark_chk,
+        params={
+            'board_code':board_code,
+            'user_code':user_code
+        }
+    ).first()
+    
+    if result:
+        #  기존 북마크 이력 삭제
+        cut_bookmark=text('''
+            delete from board_bookmarks
+            where user_code=:user_code
+            and board_code=:board_code                  
+        ''')
+        
+        session.exec(
+            cut_bookmark,
+            params={
+                'user_code':user_code,
+                'board_code':board_code
+            }
+        )
+        session.commit()
+        
+        return RedirectResponse(
+            url=f'/board/plans/detail/{board_code}',
+            status_code=303
+        )
+    else:
+        # 북마크 안했는지 확인 했으니까 값을 넣으면 됨
+        
+        insert=text(
+            '''
+            insert into board_bookmarks(
+                user_code,board_code
+            )
+            VALUES(:user_code,:board_code)  
+            '''
+        )
+        
+        session.exec(
+            insert,params={
+                'user_code':user_code,
+                'board_code':board_code
+            }
+        )
+        # DB에 저장
+        session.commit()
+        
+        return RedirectResponse(
+        url=f'/board/plans/detail/{board_code}',
+        status_code=303
+        )  
+# 추천 비추천 시스템 가동
 
- 
+@router.post('/recommend')
+async def upvote(
+    request:Request,
+    session: Session = Depends(get_session)  
+):
+    print('추천 잘되냐?')
     
     
+    '''
+    특정 타입으로 select 하기보다는 추천이력이 있냐 없냐로
+    구현하는게 나을 듯 보여짐
+    '''
+    
+    user_code=request.session.get('user_code')
+    
+    if not user_code:
+        return {
+        'result': 'fail',
+        'message': '로그인이 필요합니다.'
+    }
+    
+    # board_code를 data에서 뽑아내기
+    
+    try:
+        data= await request.json()
+        board_code=data.get('board_code')
+        
+        # 기존 추천 및 비추천 이력을 확인한다.
+        reaction_chk = text(
+        '''
+        SELECT board_reaction_type
+        FROM board_reactions
+        WHERE board_code = :board_code
+        AND user_code = :user_code
+        
+        '''
+        )
+        
+        result=session.exec(
+            reaction_chk,
+            params={
+                'user_code':user_code,
+                'board_code':board_code
+            }
+        ).first()
+        # 차근 차근 생각해보기.
+        # 이랬는데 기존 이력이 있다면?
+        # result는 이력이 있는 상태죠
+        if result:
+            if result.board_reaction_type == 'UP':
+                # return {'result': 'fail', 'message': '이미 추천하셨습니다.'}
+            
+        # 그러면 추천 이력을 지워버림
+                board_reaction_update = text(
+                    '''
+                DELETE FROM board_reactions
+                WHERE board_code = :board_code AND user_code = :user_code
+                    '''
+                )
+                session.exec(
+                    board_reaction_update,
+                    params={
+                    'board_code': board_code,
+                    'user_code': user_code  
+                    }
+                )
+                
+                board_up_down = text(
+                    '''
+                    UPDATE board_posts
+                    SET
+                        board_up_count = board_up_count - 1
+                    WHERE board_code = :board_code
+                    '''
+                )
+                session.exec(
+                    board_up_down,
+                    params={
+                        'board_code': board_code
+                    }
+                )
+                
+                msg='추천 취소'
+                # 이러면 다른 분기임, 추천을 누르려고 했는데 비추천이였을 경우
+                # 그러면 비추천 이력을 지우면 됨 
+                
+            elif result.board_reaction_type == 'DOWN':
+                board_sql=text(
+                    '''
+                    UPDATE board_reactions
+                    SET board_reaction_type = 'UP'
+                    WHERE board_code = :board_code AND user_code = :user_code
+                    '''
+                    )
+                session.exec(
+                    board_sql,
+                    params={
+                       'board_code': board_code,
+                        'user_code': user_code   
+                    }
+                )
+                
+                # 그리고 비추천 수를 줄여버림!
+                
+                board_down=text(
+                    '''
+                    UPDATE board_posts
+                    SET
+                        board_down_count = board_down_count - 1
+                    WHERE board_code = :board_code
+                    '''
+                    )
+                session.exec(
+                    board_down,
+                    params={
+                    'board_code': board_code
+                    }
+                )
+                
+            # 추천수 증가
+                board_count_update = text(
+                    '''
+                    UPDATE board_posts
+                    SET
+                        board_up_count = board_up_count + 1
+                    WHERE board_code = :board_code
+                    '''
+                )
+
+                session.exec(
+                    board_count_update,
+                    params={
+                        'board_code': board_code
+                    }
+                )
+                
+                msg='추천하셨습니다'
+            
+        # 기존 이력이 아예 없다면?
+        else:
+                board_reaction_insert = text(
+                '''
+                INSERT INTO board_reactions(
+                    board_reaction_type,
+                    user_code,
+                    board_code
+                )
+                VALUES(
+                    'UP',
+                    :user_code,
+                    :board_code
+                )
+                '''
+            )
+                session.exec(
+                    board_reaction_insert,
+                    params={
+                        'user_code': user_code,
+                        'board_code': board_code
+                    }
+                    )
+                # 추천수 증가해야지
+
+            
+                board_up=text(
+                    '''
+                    UPDATE board_posts
+                    SET board_up_count = board_up_count + 1
+                    WHERE board_code = :board_code
+                    
+                    '''
+                    )
+            
+                session.exec(
+                    board_up,
+                    params={
+                        'board_code': board_code
+                    }
+                )
+                msg='추천'
+        session.commit()
+
+        return {'result': 'success', 'message': msg}
+
+    except Exception as e:
+        
+        session.rollback()
+        print("추천 에러:", e)
+        return {'result': 'fail', 'message': '추천 처리 중 오류가 발생했습니다.'} 
+
+# 비추천 
+
+
+@router.post('/ncoment')
+async def downvote(
+    request:Request,
+    session: Session = Depends(get_session)  
+):
+    print('추천 잘되냐?')
+    
+    
+    '''
+    특정 타입으로 select 하기보다는 추천이력이 있냐 없냐로
+    구현하는게 나을 듯 보여짐
+    '''
+    
+    user_code=request.session.get('user_code')
+    
+    if not user_code:
+        return {
+        'result': 'fail',
+        'message': '로그인이 필요합니다.'
+    }
+    
+    # board_code를 data에서 뽑아내기
+    # 이미 추천 이력이 있는지 부터 조회함
+    try:
+        data= await request.json()
+        
+        board_code=data.get('board_code')
+        
+        reaction_chk = text(
+        '''
+        SELECT board_reaction_type
+        FROM board_reactions
+        WHERE board_code = :board_code
+        AND user_code = :user_code
+        
+        '''
+        )
+        
+        result=session.exec(
+            reaction_chk,
+            params={
+                'user_code':user_code,
+                'board_code':board_code
+            }
+        ).first()
+        
+        # 이랬는데 기존 이력이 있다면?
+        
+        # result는 이력이 있는 상태죠
+        if result:
+            if result.board_reaction_type == 'DOWN':
+                # return {'result': 'fail', 'message': '이미 비추천하셨습니다.'}
+            
+            # 그러면 비추천 이력을 삭제함
+                board_reaction_update = text(
+                    '''
+                    DELETE from board_reactions
+                    WHERE board_code = :board_code
+                    AND user_code = :user_code
+                    '''
+                )
+                session.exec(
+                    board_reaction_update,
+                    params={
+                    'board_code': board_code,
+                    'user_code': user_code  
+                    }
+                )
+            # 비추천을 -1
+                board_count_update = text(
+                    '''
+                    UPDATE board_posts
+                    SET
+                        board_down_count = board_down_count -1
+                    WHERE board_code = :board_code
+                    '''
+                )
+
+                session.exec(
+                    board_count_update,
+                    params={
+                        'board_code': board_code
+                    }
+                )
+                msg = '비추천 취소'
+           
+            # 근데 up인 상태면 down으로 바꿈
+            elif result.board_reaction_type == 'UP':
+                board_sql = text(
+                    '''
+                    UPDATE board_reactions
+                    SET board_reaction_type = 'DOWN'
+                    WHERE board_code = :board_code AND user_code = :user_code
+                    '''
+                )
+                session.exec(
+                    board_sql,
+                    params={
+                        'board_code': board_code,
+                        'user_code': user_code
+                    }
+                )
+
+                board_up = text(
+                    '''
+                    UPDATE board_posts
+                    SET
+                        board_up_count = board_up_count - 1
+                    WHERE board_code = :board_code
+                    '''
+                )
+                session.exec(
+                    board_up,
+                    params={
+                        'board_code': board_code
+                    }
+                )
+
+                board_count_update = text(
+                    '''
+                    UPDATE board_posts
+                    SET
+                        board_down_count = board_down_count + 1
+                    WHERE board_code = :board_code
+                    '''
+                )
+                session.exec(
+                    board_count_update,
+                    params={
+                        'board_code': board_code
+                    }
+                )
+                msg = '비 추천 하셨습니다'
+                
+        # 기존 이력이 없다면?
+        else:
+                board_reaction_insert = text(
+                '''
+                INSERT INTO board_reactions(
+                    board_reaction_type,
+                    user_code,
+                    board_code
+                )
+                VALUES(
+                    'DOWN',
+                    :user_code,
+                    :board_code
+                )
+                '''
+            )
+                session.exec(
+                    board_reaction_insert,
+                    params={
+                        'user_code': user_code,
+                        'board_code': board_code
+                    }
+                    )
+                # 비추천수 증가해야지
+
+            
+                board_up=text(
+                    '''
+                    UPDATE board_posts
+                    SET board_down_count = board_down_count + 1
+                    WHERE board_code = :board_code
+                    
+                    '''
+                    )
+            
+                session.exec(
+                    board_up,
+                    params={
+                        'board_code': board_code
+                    }
+                )
+                msg = '비추천하셨습니다.'
+
+        count_chk = text(
+            '''
+            SELECT board_up_count, board_down_count
+            FROM board_posts
+            WHERE board_code = :board_code
+            '''
+        )
+        counts = session.exec(
+            count_chk,
+            params={'board_code': board_code}
+        ).first()
+
+        session.commit()
+    
+        return {'result': 'success', 'message': msg}
+    
+    except Exception as e:
+        
+        session.rollback()
+        print("추천 에러:", e)
+        return {'result': 'fail', 'message': '추천 처리 중 오류가 발생했습니다.'} 
+    
+    
+#여행지에 연결된 여행 계획보기를 더 먼저해야함 
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#여행 계획 게시판 신고  
+@router.get("/board/reviews/detail/report")
+def board_review_detail_report(request: Request):
+    return templates.TemplateResponse(request=request, name="pages/board/review/detail_report.html")
+    
+
 
 # 여행 계획작성...
-    
 @router.get("/board/plans/write")
 def board_plan_write(request: Request):
     return templates.TemplateResponse(request=request, name="pages/board/plan/write.html")
-
-    
-    
-
-
-
 
 
 
@@ -4379,7 +4906,7 @@ def board_plan_itinerary(request: Request):
 
        
     
-#여행 계획 작성하는 곳입니다. 
+
     
 
 
@@ -4467,9 +4994,6 @@ def board_plan_edit(request: Request):
 
 
 
-@router.get("/board/reviews/detail/report")
-def board_review_detail_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_report.html")
 
 @router.get("/board/plans/detail/report")
 def board_plan_detail_report(request: Request):

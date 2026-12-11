@@ -16,21 +16,33 @@ FLOWER{% endblock %} {% block css %}
     </div>
   </div>
   <section class="content-card">
+    
     <h2>완료한 내 여행 선택</h2>
     <div class="field">
       <label for="completed-plan">후기를 작성할 여행</label>
-      <select class="select" id="completed-plan" name="completed_plan">
-        <option>여기에 내가 갔던 목록을 띄움</option>
+      <select class="select" id="completed-plan" name="plan_code">
+        {% for plan in completed %}
+        <option value="{{ plan.plan_code }}"
+          {% if plan_code == plan.plan_code %}selected{% endif %}>
+          {{ plan.plan_title }}
+        </option>
+      {% else %}
+      <option value="" disabled>
+          완료한 여행 계획이 없습니다.
+        </option>
+      {% endfor %}
       </select>
     </div>
     <p class="field-help">
       본인이 실제로 다녀와 여행 완료 처리한 계획만 선택합니다.
     </p>
   </section>
+  
 
 
   <!-- 여기는 완료한 내여행에서 선택을 하던해야함... -->
   <!-- 여기는 아직 미 제작입니다... -->
+   
   <section class="content-card">
     <h2>새 게시글</h2>
     <section class="content-card">
