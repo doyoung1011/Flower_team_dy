@@ -2436,6 +2436,24 @@ def board_reviews_detail(
     )
     session.commit()
     
+    # 해당하는 여행지 타이틀들 불러오기
+    sql_titles = text('''
+        select * 
+        from board_posts as bp
+        join travel_plans as tp
+        on bp.plan_code = tp.plan_code
+        join travel_schedules as ts
+        on bp.plan_code = ts.plan_code
+        where board_type = 'REVIEW'
+        and bp.plan_code = :plan_code
+        order by ts.schedule_day asc, ts.schedule_order             
+    ''')    
+    
+    titles = session.execute(sql_titles, {
+        'plan_code' : board_code
+    }).mappings().fetchall()
+    
+    
     # 대댓글 목록도 담아서 보여줘야함
     return templates.TemplateResponse(
         request=request,
@@ -2443,7 +2461,8 @@ def board_reviews_detail(
             'board':board,
             'reple_list':reple_list,
             'bookmark': bool(result),
-            'board_file':board_file
+            'board_file':board_file,
+            'titles' : titles
             }, 
         name="pages/board/review/detail.html"
         )
@@ -2580,7 +2599,30 @@ def board_reviews_write(
         }
     ).mappings().fetchall()
     
+    travel_plans_detail = text('''
+        select * 
+        from travel_plans as tp
+        join travel_plan_history as tph
+        on tp.plan_code = tph.plan_code
+        join travel_schedules as ts
+        on tp.plan_code = ts.plan_code
+        where tp.plan_code = :plan_code            
+    ''')
     
+    plans_detail = session.execute(travel_plans_detail,{
+        'plan_code' : plan_code
+    }).mappings().fetchall()
+    
+    plan_detail_title = plans_detail[0]['plan_title']
+    plan_detail_complete = plans_detail[0]['plan_is_completed']
+    plan_detail_start_time = plans_detail[0]['schedule_start_time'].strftime("%Y.%m.%d")
+    plan_detail_end_time = plans_detail[-1]['schedule_end_time'].strftime("%m.%d")
+    
+    print('-'*30)
+    print(plan_detail_title)
+    print(plan_detail_complete)
+    print(plan_detail_start_time)
+    print(plan_detail_end_time)
 
     return templates.TemplateResponse(request=request, 
             name="pages/board/review/write.html",
@@ -2588,11 +2630,16 @@ def board_reviews_write(
                'user_id': request.session.get('user_id'),
                'result':result,
                'completed':completed,
-               'plan_code':plan_code
+               'plan_code':plan_code,
+               'plan_detail_title' : plan_detail_title,
+               'plan_detail_complete' : plan_detail_complete,
+               'plan_detail_start_time' : plan_detail_start_time,
+               'plan_detail_end_time' : plan_detail_end_time
                
             }
          )
-# 여행후기 글쓰기 등록 슛
+# 여행후기 글쓰기 등록
+# plan_code를 받았으니까
 @router.post('/board/review/write')
 def board_review(
     request: Request,
@@ -2600,7 +2647,7 @@ def board_review(
     board_content: str = Form(...), #본문
     board_private: int = Form(), # 공개 여부 
     board_rating: int = Form(...),
-    plan_code:Optional[int]=None,
+    plan_code:int = Form(...),
     board_file: list[UploadFile] = File(default=[]), # 파일 업로드할 떄 사용할거
     session: Session = Depends(get_session) #
 ):
@@ -2608,7 +2655,7 @@ def board_review(
     user_code = request.session.get('user_code')
     print("게시글 등록 페이지 들어왔니?")
     
-     # 게시글 코드 생성
+    # 게시글 코드 생성
     sql_no = text('''
         SELECT MAX(board_code)
         FROM board_posts
@@ -2621,6 +2668,60 @@ def board_review(
         board_code = 1
     else:
         board_code = result + 1
+        
+    # 스케쥴 타이틀을 조회한다
+    
+    title=text('''
+      select * 
+        from board_posts as bp
+        join travel_plans as tp
+        on bp.plan_code = tp.plan_code
+        join travel_schedules as ts
+        on bp.plan_code = ts.plan_code
+        where board_type = 'REVIEW'
+        and bp.plan_code =:plan_code
+        and bp.user_code=:user_code             
+               
+    ''')
+    title_result=session.exec(
+        title,
+        params={
+            'user_code':user_code,
+            'plan_code':plan_code
+        }
+    ).mappings().fetchall()
+    
+    tags=''
+    '''
+    [
+        {
+            'a' : 'a',
+            'b' : 'b'
+        },
+        {
+            'c' : 'c',
+            'd' : 'd'
+        } 
+    ]
+    
+    [0] = {
+        'a' : 'a',
+        'b' : 'b'
+    }
+    
+    [1] = {
+        'c' : 'c',
+        'd' : 'd'
+    }
+    '''
+    
+    # a = a + 2
+    #abc #d #d
+    for title in title_result:
+        tags+='#'+title['schedule_title']+' '
+    print('-----------------------------------------------')    
+    print('tags 잘 나오니?: ',tags)
+    print('-----------------------------------------------')    
 
     # 게시글 먼저 등록
     sql_insert = text('''
@@ -2659,12 +2760,14 @@ def board_review(
             'user_code': user_code,
             'board_type': 'REVIEW',
             'board_title': board_title,
-            'board_content': board_content,
+            'board_content': board_content+'\n'+'\n'+tags
+            ,
             'board_rating':board_rating,
             'board_private': board_private,
             'plan_code':plan_code
         }
     )
+    # board_content여기에다가 + 해서 넣기
     
      # 이미지 저장 경로 설정
     BASE_DIR = Path(__file__).resolve().parent.parent
@@ -2728,6 +2831,7 @@ def board_review(
                 </script>
                     '''           
     )
+    # 여기에다가 글 등록 할 떄 태그를 쑤셔넣기
     
 
 # 게시글 신고하기하면 들어가는 곳
@@ -2751,6 +2855,7 @@ async def review_draft(
         'message': '로그인이 필요합니다.'
     }
     # 데이터 가져오기
+    
     
     data=await request.json()
     
@@ -3900,8 +4005,141 @@ def review_bookmark(
 @router.get("/board/reviews/itinerary")
 def board_review_itinerary(
     request: Request,
+    board_code:Optional[int]=None,
+    session: Session = Depends(get_session)
     ):
-    return templates.TemplateResponse(request=request, name="pages/board/review/itinerary.html")
+    # 여기서 찍혀야 되는디
+    print('----------------------------------------')
+    print('후기로 연결된 여행 일정 잘 들어왔어?')
+    print("후기로 연결도니 여행 일정에서 찍힌 보드코드",board_code)
+    print("user_code는 찍히냐 근데",request.session.get('user_code'))
+    print('@@@@@@@@@@@@@@')
+    
+    # schedule_code 이거를 찾긴 해야될듯 그리고 board_code를 기반으로
+    # plan_code를 찾아 나설거임
+    user_code=request.session.get('user_code')
+    
+
+    
+    travel_plans=text(
+        '''
+       select bp.plan_code, tp.plan_title 
+        from board_posts bp
+        join travel_plans tp 
+        on bp.plan_code=tp.plan_code
+        join travel_schedules ts
+        on ts.plan_code=tp.plan_code
+        join travel_plan_history tph
+        on tph.plan_code=tp.plan_code
+        where bp.board_code=:board_code
+        limit 1          
+        '''
+    )
+    
+    
+    plan_list=session.execute(
+        travel_plans,
+        {
+            'user_code':user_code,
+            'board_code' : board_code
+        }
+    ).mappings().fetchone()
+    
+    plan_title = plan_list['plan_title']
+   
+    sql = text('''
+        select * from board_posts as bp
+        join travel_plans as tp
+        on bp.plan_code = tp.plan_code
+        join travel_schedules as ts
+        on tp.plan_code = ts.plan_code
+        join travel_places as tpa
+        on ts.place_code = tpa.place_code
+        where bp.board_type='REVIEW'
+        and tp.plan_code = :plan_code
+        order by ts.schedule_day asc, ts.schedule_order asc
+    ''')
+
+    result = session.execute(sql,{
+        'plan_code' : plan_list['plan_code']
+    }).mappings().fetchall()
+
+    print(result)
+    
+    start_date = result[0]['schedule_start_time'].strftime('%Y-%m-%d')
+    end_date = result[-1]['schedule_end_time'].strftime('%m-%d')
+
+    temp = {}
+
+    for re in result :
+        day = re['schedule_day']
+        order = re['schedule_order']
+
+        if day not in temp :
+            temp[day] = {}
+
+        temp[day][order] =  dict(re)
+
+    # Jinja로 사용해보기
+    for day, schedules in temp.items() :
+        print(day, ' 일차')
+
+        for order, schedule in schedules.items() :
+            print(f'{day} 일차 중 {order} 번 째 계획')
+            print(f'에 대한 장소 명 : {schedule['place_title']}')
+
+    
+    #그러면 이제 꺼내서 사용을 해야되고 fetchone써도됨
+    
+    #여행 일차의 몇 번쨰,
+    
+    # 여행일 날짜, 방문예정,이동시간은 미정,그리고 여행일차
+    # plan_title=plan_list[0]['plan_title'] #계획명 
+    # schedule_start_time=plan_list[0]['schedule_start_time'] # 시작
+    # schedule_end_time=plan_list[0]['schedule_end_time']#종료
+    # schedule_day=plan_list[0]['schedule_day']#여행 일차
+    # schedule_title=plan_list[0]['schedule_title']# 일정 제목
+    # schedule_order=plan_list[0]['schedule_order'] # 여행 일차의 몇번 째인지 알려줌
+   
+   
+    # print('근데 어떤 유저가 간거여',user_code) 
+    # print(plan_title)
+    # print(schedule_start_time)
+    # print(schedule_end_time)
+    
+    # print('---------------------------')
+    # print(schedule_day)
+    # print(schedule_order)
+    # print('---------------------------')
+    # print(schedule_title)
+    
+    # 여행 계획명
+
+   
+    
+    # # 여행 계획 완료 여부도 같이 뽑기
+    # plan_detail_complete = plan_list[0]['plan_is_completed']
+    
+    print('-'*30)
+    # print(plan_title)
+    # print(plan_detail_start_time)
+    # print(plan_detail_end_time)
+    # print(plan_detail_complete)
+    return templates.TemplateResponse(
+        request=request,
+        context={
+            'user_code':user_code,
+            'plan_list':plan_list,
+            'board_code':board_code,
+            'plan_title':plan_title,
+            'temp' : temp,
+            'start_date' : start_date,
+            'end_date' : end_date
+            
+        },
+        name="pages/board/review/itinerary.html"
+       
+    )
 
 
    
@@ -4855,7 +5093,118 @@ async def downvote(
     
 #여행지에 연결된 여행 계획보기를 더 먼저해야함 
     
+# 그러면 여기에다가 plan_code를 묻히면 됨
+@router.get("/board/plans/itinerary")
+def board_plan_itinerary(
+    request: Request,
+    board_code:Optional[int]=None,
+    session: Session = Depends(get_session)
+    ):
+    # 여기서 찍혀야 되는디
+    print('----------------------------------------')
+    print('후기로 연결된 여행 일정 잘 들어왔어?')
+    print("후기로 연결도니 여행 일정에서 찍힌 보드코드",board_code)
+    print("user_code는 찍히냐 근데",request.session.get('user_code'))
+    print('@@@@@@@@@@@@@@')
+    
+    # schedule_code 이거를 찾긴 해야될듯 그리고 board_code를 기반으로
+    # plan_code를 찾아 나설거임
+    user_code=request.session.get('user_code')
+    
+    travel_plans=text(
+        '''
+       select bp.plan_code, tp.plan_title 
+        from board_posts bp
+        join travel_plans tp 
+        on bp.plan_code=tp.plan_code
+        join travel_schedules ts
+        on ts.plan_code=tp.plan_code
+        join travel_plan_history tph
+        on tph.plan_code=tp.plan_code
+        where bp.board_code=:board_code
+        limit 1          
+        '''
+    )
+    
+    plan_list=session.execute(
+        travel_plans,
+        {
+            'user_code':user_code,
+            'board_code' : board_code
+        }
+    ).mappings().fetchone()
+    
+    plan_title = plan_list['plan_title']
+    # reviews/itinerary와 다른점은 board_type이 plan이라는 것뿐
+    sql = text('''
+        select * from board_posts as bp
+        join travel_plans as tp
+        on bp.plan_code = tp.plan_code
+        join travel_schedules as ts
+        on tp.plan_code = ts.plan_code
+        join travel_places as tpa
+        on ts.place_code = tpa.place_code
+        where bp.board_type='plan'
+        and tp.plan_code = :plan_code
+        order by ts.schedule_day asc, ts.schedule_order asc
+    ''')
 
+    result = session.execute(sql,{
+        'plan_code' : plan_list['plan_code']
+    }).mappings().fetchall()
+    
+    # if result:
+    #     pass
+    # 여기는 방어 코딩을 하면 좋을것 같은 곳입니다.   
+
+    print(result)
+    
+    start_date = result[0]['schedule_start_time'].strftime('%Y-%m-%d')
+    end_date = result[-1]['schedule_end_time'].strftime('%m-%d')
+
+    temp = {}
+
+    for re in result :
+        day = re['schedule_day']
+        order = re['schedule_order']
+
+        if day not in temp :
+            temp[day] = {}
+
+        temp[day][order] =  dict(re)
+
+    # Jinja로 사용해보기
+    for day, schedules in temp.items() :
+        print(day, ' 일차')
+
+        for order, schedule in schedules.items() :
+            print(f'{day} 일차 중 {order} 번 째 계획')
+            print(f'에 대한 장소 명 : {schedule['place_title']}')
+
+    
+    print('-'*30)
+    print(plan_title)
+    # print(plan_detail_start_time)
+    # print(plan_detail_end_time)
+    # print(plan_detail_complete)
+    return templates.TemplateResponse(
+        request=request,
+        context={
+            'user_code':user_code,
+            'plan_list':plan_list,
+            'board_code':board_code,
+            'plan_title':plan_title,
+            'temp' : temp,
+            'start_date' : start_date,
+            'end_date' : end_date
+            
+        },
+        name="pages/board/plan/itinerary.html"
+       
+    )
+
+
+       
 
 
 
@@ -4900,11 +5249,6 @@ def board_plan_write(request: Request):
 
 
 
-@router.get("/board/plans/itinerary")
-def board_plan_itinerary(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/itinerary.html")
-
-       
     
 
     
@@ -4965,9 +5309,11 @@ def board_plan_itinerary(request: Request):
 
 
 
-# @router.get("/board/reviews/detail")
-# def board_review_detail(request: Request):
-#     return templates.TemplateResponse(request=request, name="pages/board/review/detail.html")
+
+
+
+
+
 
 
 
@@ -4980,12 +5326,65 @@ def board_plan_itinerary(request: Request):
 
 
 
-@router.get("/board/plans/detail")
-def board_plan_detail(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail.html")
+
 
 @router.get("/board/plans/edit")
 def board_plan_edit(request: Request):
+    
+    with Session(engine) as session :
+        sql = text('''
+            select * from board_posts as bp
+            join travel_plans as tp
+            on bp.plan_code = tp.plan_code
+            join travel_schedules as ts
+            on tp.plan_code = ts.plan_code
+            join travel_places as tpa
+            on ts.place_code = tpa.place_code
+            where bp.board_type='REVIEW'
+            and tp.plan_code = 706
+            order by ts.schedule_day asc, ts.schedule_order asc
+        ''')
+
+        result = session.execute(sql).mappings().fetchall()
+
+        print(result)
+
+        temp = {}
+
+        '''
+        temp = {
+            day : {
+                order : {
+                    re
+                },
+                order : {
+                    re
+                },
+                order : {
+                    re
+                }
+            }
+        }
+        '''
+
+        for re in result :
+            day = re['schedule_day']
+            order = re['schedule_order']
+
+            if day not in temp :
+                temp[day] = {}
+
+            temp[day][order] =  dict(re)
+
+        # Jinja로 사용해보기
+        for day, schedules in temp.items() :
+            print(day, '일차')
+
+            for order, schedule in schedules.items() :
+                print(f'{day} 일차 중 {order} 번 째 계획')
+                print(f'에 대한 장소 명 : {schedule['place_title']}')
+
+    
     return templates.TemplateResponse(request=request, name="pages/board/plan/edit.html")
 
 
@@ -4995,7 +5394,7 @@ def board_plan_edit(request: Request):
 
 
 
-@router.get("/board/plans/detail/report")
-def board_plan_detail_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/detail_report.html")
-
+# @router.get("/board/plans/detail/report")
+# def board_plan_detail_report(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/board/plan/detail_report.html")
+# 이건 잠시 주석 처리함
