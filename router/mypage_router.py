@@ -14,7 +14,7 @@ import requests
 import re
 import json
 
-NICKNAME_COLORS = [
+RAINBOW_COLORS = [
     '#dc2626',
     '#ea580c',
     '#ca8a04',
@@ -317,21 +317,27 @@ def mypage_nickname_color(
             'message': '닉네임을 확인해주세요.'
         }
 
-    # 랜덤 색상 배열
-    colors = NICKNAME_COLORS
+    # 무지개 색상 배열
+    rainbow_colors = RAINBOW_COLORS
 
+    # 닉네임 색상
     nickname_colors = []
 
     # 랜덤 단일 색상
     if color_type == 'random':
-        index = random.randint(0, len(colors) - 1)
-        nickname_colors.append(colors[index])
+        hex_values = '0123456789abcdef'
+        random_color = '#'
+
+        for i in range(6):
+            random_color += random.choice(hex_values)
+
+        nickname_colors.append(random_color)
 
     # 글자별 랜덤 색상
     elif color_type == 'rainbow':
         for i in range(len(nickname)):
-            index = random.randint(0, len(colors) - 1)
-            nickname_colors.append(colors[index])
+            index = random.randint(0, len(rainbow_colors) - 1)
+            nickname_colors.append(rainbow_colors[index])
 
     else:
         return {
@@ -724,11 +730,26 @@ def mypage_edit_save(
 
     # 전달받은 색상이 사용 가능한 닉네임 색상인지 확인
     for color in nickname_colors:
-        if color not in NICKNAME_COLORS:
+        if type(color) != str:
             return {
                 'success': False,
-                'message': '사용할 수 없는 색상입니다.'
+                'message': '잘못된 닉네임 색상입니다.'
             }
+
+        if len(color) not in (7, 9) or color[0] != '#':
+            return {
+                'success': False,
+                'message': '잘못된 닉네임 색상입니다.'
+            }
+
+        hex_values = '0123456789abcdefABCDEF'
+
+        for character in color[1:]:
+            if character not in hex_values:
+                return {
+                    'success': False,
+                    'message': '잘못된 닉네임 색상입니다.'
+                }
 
     # DB 저장용 색상 데이터
     if nickname_colors:
@@ -2450,11 +2471,32 @@ def mypage_ticket_detail(
     else:
         page_name = 'pages/mypage/ticket_detail.html'
 
+    # 닉네임 색상 구성
+    nickname = request.session.get('user_nickname', '')
+    colors = request.session.get('user_nickname_color', [])
+
+    nickname_result = []
+
+    for i in range(len(nickname)):
+        color = ''
+
+        if len(colors) == 1:
+            color = colors[0]
+
+        elif i < len(colors):
+            color = colors[i]
+
+        nickname_result.append({
+            'character': nickname[i],
+            'color': color
+        })
+
     return templates.TemplateResponse(
         request=request,
         name=page_name,
         context={
-            'ticket': ticket
+            'ticket': ticket,
+            'nickname_result': nickname_result
         }
     )
 

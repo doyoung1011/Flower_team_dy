@@ -51,13 +51,12 @@
                 작성 유형
             </label>
             <select class="select" id="my-comments-comment-type" name="comment_type">
-
-                <option value="">전체</option>
-
+                <option value="">
+                    전체
+                </option>
                 <option value="comment" {% if comment_type=='comment' %}selected{% endif %}>
                     댓글
                 </option>
-
                 <option value="reply" {% if comment_type=='reply' %}selected{% endif %}>
                     답글
                 </option>
@@ -113,7 +112,7 @@
             {% elif comment.board_type == 'REVIEW' %}
             /board/reviews/detail/{{ comment.board_code }}
             {% elif comment.board_type == 'PLAN' %}
-            /board/reviews/detail/{{ comment.board_code }}
+            /board/plans/detail/{{ comment.board_code }}
             {% else %}#{% endif %}">
                 {{ comment.board_title }}
             </a>
@@ -122,16 +121,28 @@
             {{ comment.board_comment_content }}
         </p>
         <div class="form-actions">
-            <a class="button button--primary" 
-            href="{% if comment.board_type == 'FREE' %}
-            /board/free/detail/{{ comment.board_code }}
-            {% elif comment.board_type == 'REVIEW' %}
-            /board/reviews/detail/{{ comment.board_code }}
-            {% elif comment.board_type == 'PLAN' %}
-            /board/reviews/detail/{{ comment.board_code }}
-            {% else %}#{% endif %}">
+            <a class="button button--primary"
+                href="{% if comment.board_type == 'FREE' %}
+                /board/free/detail/{{ comment.board_code }}
+                {% elif comment.board_type == 'REVIEW' %}
+                /board/reviews/detail/{{ comment.board_code }}
+                {% elif comment.board_type == 'PLAN' %}
+                /board/plans/detail/{{ comment.board_code }}
+                {% else %}#{% endif %}">
                 원문 보기
             </a>
+
+            {% if comment.board_type == 'FREE' or comment.board_type == 'PLAN' %}
+            <button
+                type="button"
+                class="button button--danger"
+                data-action="delete-comment"
+                data-board-type="{{ comment.board_type }}"
+                data-board-code="{{ comment.board_code }}"
+                data-comment-code="{{ comment.board_comment_code }}">
+                삭제
+            </button>
+            {% endif %}
         </div>
     </section>
 
