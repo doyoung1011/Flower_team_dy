@@ -23,6 +23,55 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 router = APIRouter()
 templates = Jinja2Templates(directory=str(BASE_DIR))
 
+# 반복문 일단 돌려서, 제목 뽑고, 컨텐츠 뽑으면 끄읏;....
+@router.get("/support/faq")
+def support_faq_list(
+    request: Request,
+    keyword:str='',
+    session: Session = Depends(get_session)
+    ):
+    print('너 잘들어오긴했니?')
+    
+    keyword=keyword.strip() #혹시 모를 공백 제거함
+
+    # faq목록 조회해서 보여주면 끝
+    faq=text(
+       '''
+       select faq_title,faq_content
+       from faq
+       where(
+           :keyword=''
+       )
+       or faq_title like :search_keyword
+       '''     
+    )
+    faq_list=session.exec(
+        faq,
+        params={
+            'keyword':keyword,
+            'search_keyword':'%'+keyword+'%'
+            
+        }
+    ).mappings().fetchall()
+    
+    print(faq_list)
+ 
+
+    return templates.TemplateResponse(
+        request=request, 
+        context={
+            'faq_list':faq_list,
+           'keyword':keyword
+        },
+        name="pages/support/faq_list.html"
+        )
+#검색을 form으로다가 하면 안될듯? 
+    
+    
+    
+    
+    
+    
 @router.get("/support")
 # 중독예방상담센터 조회하는 곳
 def support_chat(
@@ -38,7 +87,6 @@ def support_chat(
             url='/auth/login'
         )
     
-    
     return templates.TemplateResponse(
         request=request, 
         name="pages/support/chat.html")
@@ -46,36 +94,29 @@ def support_chat(
 
 
 
-# FAQ 목록 보여주는 곳인데
-# HTML에 하드 코딩 X 하고 DB로 관리를 수행함..?
-@router.get("/support/faq")
-def support_faq_list(request: Request):
-    return templates.TemplateResponse(
-        request=request, 
-        name="pages/support/faq_list.html"
-        )
+
 
 
 @router.get("/support/faq/detail")
 def support_faq_detail(request: Request):
     return templates.TemplateResponse(request=request, name="pages/support/faq_detail.html")
 
-@router.get("/support/faq/items/2")
-def support_faq_detail_2(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/support/faq_detail_2.html")
+# @router.get("/support/faq/items/2")
+# def support_faq_detail_2(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/support/faq_detail_2.html")
 
-@router.get("/support/faq/items/3")
-def support_faq_detail_3(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/support/faq_detail_3.html")
+# @router.get("/support/faq/items/3")
+# def support_faq_detail_3(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/support/faq_detail_3.html")
 
-@router.get("/support/faq/items/4")
-def support_faq_detail_4(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/support/faq_detail_4.html")
+# @router.get("/support/faq/items/4")
+# def support_faq_detail_4(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/support/faq_detail_4.html")
 
-@router.get("/support/faq/items/5")
-def support_faq_detail_5(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/support/faq_detail_5.html")
+# @router.get("/support/faq/items/5")
+# def support_faq_detail_5(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/support/faq_detail_5.html")
 
-@router.get("/support/faq/items/6")
-def support_faq_detail_6(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/support/faq_detail_6.html")
+# @router.get("/support/faq/items/6")
+# def support_faq_detail_6(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/support/faq_detail_6.html")

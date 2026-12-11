@@ -818,7 +818,7 @@ async def board_free_write_draft(
                     </script>
                     '''           
     )
-
+# 임시저장
 @router.post('/draft')
 async def board_draft(
     request:Request,
@@ -1037,21 +1037,9 @@ def board_cut(
                 '''     
             )
 
-    
 
 
-
-
-# 죄다 임시저장이 있으므로 임시저장하는 곳도 생각해서 코딩하기
-# ==========================================
-# 해당 게시글에 대한 수정하기(수정 때 첨부파일 넣기)
-# ==========================================
-# @router.get("/board/free/edit/{board_code}"
-# 
-# 게시글 수정에서 기존 첨부파일이 있나 없나 보여주기 ㄱㄱ
 # 그러면 수정 떄 파일을 select를 하는거임 그래서 보여주기만 하는거임
-# 2026-12-02 오늘날씨도 맑음...
-#2026-12-09: 오류 발견
 # )
 @router.get("/board/free/edit")
 def board_free_edit(
@@ -1416,9 +1404,9 @@ def free_report(
 
 
 # ==========================================
-# 게시글 추천 수 증가 
+# 게시글 추천 수 증가
+# 12-11일차 로직을 js로 수정 예정  
 # ==========================================
-
 
 @router.post('/board/free/board_up_count')
 def board_up_count(
@@ -2638,6 +2626,7 @@ def board_reviews_write(
                
             }
          )
+    
 # 여행후기 글쓰기 등록
 # plan_code를 받았으니까
 @router.post('/board/review/write')
@@ -4018,7 +4007,29 @@ def board_review_itinerary(
     # schedule_code 이거를 찾긴 해야될듯 그리고 board_code를 기반으로
     # plan_code를 찾아 나설거임
     user_code=request.session.get('user_code')
+    # 연결된 계획에서 닉네임 띄울 용도로 사용할거임
     
+    nickname=text('''
+            select u.user_nickname,bp.plan_code from users as u
+            join board_posts as bp
+            on u.user_code=bp.user_code
+            join travel_schedules as ts
+            on bp.plan_code=ts.plan_code
+            where bp.plan_code=ts.plan_code
+            and bp.board_code=:board_code
+            
+            ''')
+    nickname_list=session.exec(
+        nickname,
+       params={
+           'user_code':user_code,
+           'board_code' : board_code
+       }
+    ).mappings().fetchone()
+    
+    user_nickname=nickname_list['user_nickname']
+    
+    print('닉네임 찍히니?',user_nickname)
 
     
     travel_plans=text(
@@ -4134,7 +4145,9 @@ def board_review_itinerary(
             'plan_title':plan_title,
             'temp' : temp,
             'start_date' : start_date,
-            'end_date' : end_date
+            'end_date' : end_date,
+            'nickname_list':nickname_list,
+            'user_nickname':user_nickname
             
         },
         name="pages/board/review/itinerary.html"
@@ -5111,6 +5124,29 @@ def board_plan_itinerary(
     # plan_code를 찾아 나설거임
     user_code=request.session.get('user_code')
     
+    
+    nickname=text('''
+            select u.user_nickname,bp.plan_code from users as u
+            join board_posts as bp
+            on u.user_code=bp.user_code
+            join travel_schedules as ts
+            on bp.plan_code=ts.plan_code
+            where bp.plan_code=ts.plan_code
+            and bp.board_code=:board_code
+            
+            ''')
+    nickname_list=session.exec(
+       nickname,
+       params={
+           'user_code':user_code,
+           'board_code' : board_code
+       }
+    ).mappings().fetchone()
+    
+    user_nickname=nickname_list['user_nickname']
+    
+    print('닉네임 찍히니?',user_nickname)
+    
     travel_plans=text(
         '''
        select bp.plan_code, tp.plan_title 
@@ -5196,7 +5232,9 @@ def board_plan_itinerary(
             'plan_title':plan_title,
             'temp' : temp,
             'start_date' : start_date,
-            'end_date' : end_date
+            'end_date' : end_date,
+            'user_nickname':user_nickname,
+            'nickname_list':nickname_list
             
         },
         name="pages/board/plan/itinerary.html"
@@ -5389,6 +5427,88 @@ def board_plan_edit(request: Request):
 
 
 
+#######################
+#######################
+# 공유글 북마크하는 거 구분선으로 그어둠
+
+"""
+조회를 해보니까 북마크는 들어갔다
+
+
+
+"""
+
+
+# 공유글 북마크 하기!
+
+@router.post('/plan/bookmark')
+async def plans_bookmark(
+    request:Request,
+    session:Session=Depends(get_session)
+):
+    print("북마크 되긴하니?")
+    
+    user_code=request.session.get('user_code')
+    
+    try:
+        data=await request.json()
+        board_code=data.get('board_code')
+        
+        # 기존 북마크 이력을 확인한다
+        
+        bookmark_chk=text('''
+        
+        select * 
+        from board_bookmarks
+        where 
+            board_code=:board_code
+            and user_code=:user_code            
+        ''')
+        result=session.exec(
+            bookmark_chk,
+            params={
+            'board_code':board_code,
+            'user_code':user_code  
+            }
+        ).first()
+        
+        if result:
+            cut_bookmark=text('''
+            delete from board_bookmarks
+            where user_code=:user_code
+            and board_code=:board_code                  
+        ''')
+        
+            session.exec(
+                cut_bookmark,
+                params={
+                    'user_code':user_code,
+                    'board_code':board_code
+                }
+            )
+            session.commit()
+        else:
+            insert=text(
+            '''
+            insert into board_bookmarks(
+                user_code,board_code
+            )
+            VALUES(:user_code,:board_code)  
+            '''
+        )
+    
+            session.exec(
+                insert,params={
+                    'user_code':user_code,
+                    'board_code':board_code
+                }
+            )
+            
+            session.commit()
+    except Exception as e:
+        print("에러 발생 ",e)
+            
+            
 
 
 
