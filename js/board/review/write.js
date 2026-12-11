@@ -88,16 +88,18 @@ document.addEventListener('DOMContentLoaded', function () {
             alert("임시 저장 중 오류가 발생한듯 합니다")
         }
     })
+    
 
+    // 완료한 내 여행 선택했을 때 값을 가져오기 
     const selectPlan = document.querySelector('#completed-plan')
-
+    // 값을 바꿨을때 selectPlan에 있는 값 가져오기!
     selectPlan.addEventListener('change', function(){
         let selectValue = selectPlan.value
 
         console.log(selectValue)
 
         window.location.href = '/board/reviews/write?plan_code=' + selectValue
-
+        
     })
 
     // 그거랑 임시 저장 목록같은것도 가져와야함
