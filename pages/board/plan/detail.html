@@ -49,7 +49,7 @@ FLOWER{% endblock %} {% block css %}
        <p>{{ board.board_content }}</p>
       </div>
       <!-- 여기는 그대로 둔다 -->
-      <a class="button button--accent" href="/board/plans/itinerary"
+      <a class="button button--accent" href="/board/plans/itinerary?board_code={{board.board_code}}"
         >연결한 여행 계획 보기</a
       >
       <div class="post-actionbar">

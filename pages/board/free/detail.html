@@ -48,7 +48,7 @@
 
     <!-- 게시글 내용 -->
     <div class="article-prose">
-      <p>{{ board.board_content }}</p>
+      <p>{{ board.board_content.replace('\n', '<br>') | safe}}</p>
     </div>
 
     <!-- 첨부파일 확인 -->
@@ -216,7 +216,7 @@
 
     <div
       class="comment-item"
-      style="margin-left: {{ [((comment.level - 1) * 10), 120] | min }}px;"
+      style="margin-left: {{ [((comment.level - 1) * 20), 120] | min }}px;"
     >
 
       <div class="comment-avatar" aria-hidden="true">
@@ -323,7 +323,7 @@
       {% else %}
 
         <!-- 대댓글인곳 -->
-        <div class="reply" style="margin-left: 30px;">
+        <div class="reply" style="margin-left: 55px; ">
 
           <strong>{{ comment.user_nickname }}</strong>
 

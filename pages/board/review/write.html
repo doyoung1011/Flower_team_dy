@@ -47,10 +47,16 @@ FLOWER{% endblock %} {% block css %}
     <h2>새 게시글</h2>
     <section class="content-card">
       <h2>연결된 내 여행계획</h2>
-      <span class="status">여행 완료</span>
-      <h3>강릉 바다와 커피, 2박 3일</h3>
-      <p>2026.11.14–11.16 · 본인 계획 예시</p>
-      <a class="text-link" href="/mypage/plans/detail">연결한 여행 계획 보기</a>
+      <span class="status">
+      {% if plan_detail_complete == 1 %}
+        여행 완료
+      {% else %}
+        -
+      {% endif %}
+      </span>
+      <h3>{{ plan_detail_title }}</h3>
+      <p>{{ plan_detail_start_time }} – {{ plan_detail_end_time }}</p>
+      <a class="text-link" href="/mypage/plans/detail?plan_code={{ plan_code }}">연결한 여행 계획 보기</a>
     </section>
 
     <!-- 여기가 작성영역이네 데이터 베이스로 넘어가는 구간임 -->
@@ -63,6 +69,7 @@ FLOWER{% endblock %} {% block css %}
       method="post"
       enctype="multipart/form-data"
     >
+    <input type="hidden" value="{{ plan_code }}" name="plan_code">
     <div class="field">
       <label for="post-title">제목</label>
       <input
@@ -151,71 +158,7 @@ FLOWER{% endblock %} {% block css %}
 <!-- 여행 후기 작성 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 
 
-<script>
-
-  // 여행 후기 작성 화면 이벤트 연결 예정
-// 실제 처리·DOM 조작·데이터 요청은 구현하지 않았습니다.
-
-document.addEventListener('DOMContentLoaded',function(){
-
-const postTitle=document.querySelector('#post-title')
-const postContent = document.querySelector("#post-content");
-const visibility = document.querySelector("#visibility");
-
-
-const rating=document.querySelector('#rating')
-
-// 임시 저장 버튼을 누르면 지금 쓰고 있던게 임시저장됩니다.
-// 지금은 임시 저장이 되는지 까지만 해보기
-const saveDraft=document.querySelector('[data-action="save-draft"]')
-
-// let result= event.querySelector('[data-action="save-draft"]')
-saveDraft.addEventListener('click',async function(){
-
-  console.log('target: ',saveDraft )
-  console.log('postTitle: ',postTitle.value )
-  console.log('postContent: ',postContent.value)
-  console.log('visibility: ', visibility.value)
-  console.log('rating: ', rating.value)
-  console.log('--------------------------')
-
-  const data={
-    board_title:postTitle.value,
-    board_content:postContent.value,
-    board_private: visibility.value,
-    board_rating:rating.value
-  }
-
-  try{
-    const response=await fetch('/review/draft',{
-      method:"POST",
-       headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(data),
-        });
-      const reuslt= await response.json()
-
-      if(reuslt.result=='success'){
-        alert("임시 저장 성공")
-      }
-      else{
-        alert("임시 저장 실패")
-      }
-      // location.href = "/board/free";
-
-      
-  }
-  catch(error){
-    console.log("임시저장 오류",error)
-    alert("임시 저장 중 오류가 발생한듯 합니다")
-  }
-}) 
-
-
-// 그거랑 임시 저장 목록같은것도 가져와야함
-})
-</script>
-{% endblock %} {% block js %}
+{% endblock %} 
+{% block js %}
 <script src="/js/board/review/write.js" defer></script>
 {% endblock %}

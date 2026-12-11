@@ -37,7 +37,7 @@ FLOWER{% endblock %} {% block css %}
 
     <!-- 게시글 내용 -->
     <div class="article-prose">
-      <p>{{ board.board_content }}</p>
+      <p>{{ board.board_content.replace('\n', '<br>') | safe }}</p>
     </div>
 
     <!-- 첨부파일 확인 -->
@@ -55,10 +55,20 @@ FLOWER{% endblock %} {% block css %}
       {% endif %}
     </div>
 
-    <!-- 연결한 여행 계획 보기 -->
-    <a class="button button--accent" href="/board/reviews/itinerary">
+    <!-- 연결한 여행 계획 보기
+    여기에 plan_code를 넘겨주면 되긴함 
+    
+    -->
+    
+    <a class="button button--accent" href="/board/reviews/itinerary?board_code={{board.board_code}}">
       연결한 여행 계획 보기
     </a>
+    <!-- 테스트용으로 한 것이라서 주석 처리함 -->
+    <p>
+    {#{% for title in titles %}#}
+    {#{ title['schedule_title']}#}
+    {#{% endfor %}#}
+    </p>
 
     <!-- 추천 및 비추천 -->
     <div class="post-actionbar">
