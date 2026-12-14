@@ -5224,7 +5224,6 @@ def board_plan_itinerary(
            'board_code' : board_code
        }
     ).mappings().fetchone()
-    
     user_nickname=nickname_list['user_nickname']
     
     print('닉네임 찍히니?',user_nickname)
