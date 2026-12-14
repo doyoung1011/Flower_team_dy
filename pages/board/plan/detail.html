@@ -44,10 +44,11 @@ FLOWER{% endblock %} {% block css %}
     </div>
 
 
-
+    <!-- 게시글 내용  -->
       <div class="article-prose">
-       <p>{{ board.board_content }}</p>
+       <p>{{ board.board_content.replace('\n', '<br>') | safe }}</p>
       </div>
+
       <!-- 여기는 그대로 둔다 -->
       <a class="button button--accent" href="/board/plans/itinerary?board_code={{board.board_code}}"
         >연결한 여행 계획 보기</a

@@ -18,14 +18,14 @@
 
   <div class="page-title">
     <div>
-      <h1>여행 후기 작성</h1>
+      <h1>여행 계획 공유</h1>
     </div>
   </div>
 
   <!-- 연결된 여행 계획 -->
-  <section class="content-card">
+  <!-- <section class="content-card"> -->
 
-    <h2>완료한 내 여행</h2>
+    <!-- <h2>완료한 내 여행</h2>
 
     <div class="field">
       <label for="completed-plan">후기를 작성할 여행</label>
@@ -44,13 +44,13 @@
         {% endif %}
 
       </select>
-    </div>
+    </div> -->
 
-    <p class="field-help">
+    <!-- <p class="field-help">
       본인이 실제로 다녀와 여행 완료 처리한 계획입니다.
-    </p>
+    </p> -->
 
-  </section>
+  <!-- </section> -->
 
 
   <!-- 새 게시글 작성 -->
@@ -96,7 +96,7 @@
     <!-- 후기 작성 form -->
     <form
       id="board-write-form"
-      action="/board/review/write"
+      action="/plan/share"
       method="post"
       enctype="multipart/form-data"
     >
@@ -198,13 +198,13 @@
           작성 취소
         </a>
 
-        <button
+        <!-- <button
           type="button"
           class="button"
           data-action="save-draft"
         >
           신규 글 임시저장
-        </button>
+        </button> -->
 
         <button
           type="submit"
