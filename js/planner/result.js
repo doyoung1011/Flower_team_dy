@@ -55,6 +55,11 @@ window.addEventListener('DOMContentLoaded', () => {
     const question = responseData.question || responseData.query_node?.question || {};
     let selectedOption = options[0] || null;
     let saving = false;
+    let kakaoMap = null;
+    let mapMarkers = [];
+    let mapPolylines = [];
+    let mapInfoWindow = null;
+    let mapLoadStarted = false;
 
     if (!options.length) {
         if (status) status.textContent = '일정 초안을 만들지 못했습니다. 검색 결과와 여행 조건을 확인한 뒤 다시 시도해 주세요.';
@@ -106,26 +111,126 @@ window.addEventListener('DOMContentLoaded', () => {
         } catch (_) { /* 선택 화면 동작은 유지한다. */ }
     }
 
+    function clearMapOverlays() {
+        mapMarkers.forEach((marker) => marker.setMap(null));
+        mapPolylines.forEach((line) => line.setMap(null));
+        mapMarkers = [];
+        mapPolylines = [];
+        if (mapInfoWindow) mapInfoWindow.close();
+    }
+
+    function getCoordinate(place) {
+        const longitude = Number(place?.place_longitude ?? place?.longitude ?? place?.mapx);
+        const latitude = Number(place?.place_latitude ?? place?.latitude ?? place?.mapy);
+        if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return null;
+        if (longitude < -180 || longitude > 180 || latitude < -90 || latitude > 90) return null;
+        if (longitude === 0 && latitude === 0) return null;
+        return { longitude, latitude };
+    }
+
     function renderMapPins(option) {
         if (!map) return;
-        map.querySelectorAll('.map-pin').forEach((pin) => pin.remove());
-        const stops = getAllStops(option).slice(0, 3);
-        const positions = [
-            { left: '24%', top: '31%' },
-            { left: '53%', top: '48%' },
-            { left: '76%', top: '27%' },
-        ];
-        stops.forEach(({ place }, index) => {
-            const pin = createElement('span', `map-pin pin-${['a', 'b', 'c'][index]}`, index + 1);
-            pin.style.left = positions[index].left;
-            pin.style.top = positions[index].top;
-            pin.title = place.place_title || `방문지 ${index + 1}`;
-            map.appendChild(pin);
-        });
-        if (mapCaption) {
-            mapCaption.textContent = stops.length
-                ? `주요 방문지 ${stops.length}곳 표시 · 실제 지도·경로 연동은 별도 확인 필요`
-                : '지도 위치 표시 정보가 없습니다.';
+        const stops = getAllStops(option).map(({ day, place }) => ({
+            day, place, coordinate: getCoordinate(place),
+        }));
+        const validStops = stops.filter((item) => item.coordinate);
+
+        if (!window.kakao?.maps?.load) {
+            if (mapCaption) {
+                mapCaption.dataset.state = 'error';
+                mapCaption.textContent = '카카오 지도 SDK를 불러오지 못했습니다. KAKAO_MAP_API_KEY(JavaScript 키)와 Web 플랫폼 도메인 설정을 확인해 주세요.';
+            }
+            return;
+        }
+
+        const drawMap = () => {
+            if (!validStops.length) {
+                if (mapCaption) {
+                    mapCaption.dataset.state = 'error';
+                    mapCaption.textContent = '방문지 좌표가 없어 지도에 표시할 수 없습니다.';
+                }
+                return;
+            }
+
+            const first = validStops[0].coordinate;
+            const center = new kakao.maps.LatLng(first.latitude, first.longitude);
+            if (!kakaoMap) {
+                kakaoMap = new kakao.maps.Map(map, {
+                    center,
+                    level: 8,
+                });
+                mapInfoWindow = new kakao.maps.InfoWindow({ zIndex: 10 });
+            }
+            clearMapOverlays();
+
+            const bounds = new kakao.maps.LatLngBounds();
+            validStops.forEach(({ day, place, coordinate }, index) => {
+                const position = new kakao.maps.LatLng(coordinate.latitude, coordinate.longitude);
+                bounds.extend(position);
+
+                const markerNode = document.createElement('div');
+                markerNode.className = 'planner-map-number-marker';
+                markerNode.textContent = String(index + 1);
+                markerNode.setAttribute('aria-label', `${index + 1}번 방문지 ${place.place_title || ''}`);
+                const overlay = new kakao.maps.CustomOverlay({
+                    position, content: markerNode, yAnchor: 1.15, zIndex: 5,
+                });
+                overlay.setMap(kakaoMap);
+                mapMarkers.push(overlay);
+
+                markerNode.addEventListener('click', () => {
+                    const content = document.createElement('div');
+                    content.className = 'planner-map-info';
+                    const title = document.createElement('strong');
+                    title.textContent = place.place_title || `방문지 ${index + 1}`;
+                    const meta = document.createElement('p');
+                    meta.textContent = `${day.day || ''}일차 · ${index + 1}번째 방문`;
+                    content.append(title, meta);
+                    mapInfoWindow.setContent(content);
+                    mapInfoWindow.setPosition(position);
+                    mapInfoWindow.open(kakaoMap);
+                });
+            });
+
+            // 실제 자동차 길찾기 API가 반환한 도로 좌표만 경로선으로 표시한다.
+            // 대중교통 링크나 좌표만 있는 구간을 실제 경로인 것처럼 직선으로 연결하지 않는다.
+            (option.days || []).forEach((day) => {
+                (day.directions || []).forEach((route) => {
+                    const path = (route.path || []).map((point) => {
+                        if (!Array.isArray(point) || point.length < 2) return null;
+                        const lng = Number(point[0]);
+                        const lat = Number(point[1]);
+                        if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
+                        return new kakao.maps.LatLng(lat, lng);
+                    }).filter(Boolean);
+                    if (route.status === 'completed' && path.length >= 2) {
+                        const polyline = new kakao.maps.Polyline({
+                            map: kakaoMap, path, strokeWeight: 5,
+                            strokeColor: '#16745d', strokeOpacity: 0.85, strokeStyle: 'solid',
+                        });
+                        mapPolylines.push(polyline);
+                        path.forEach((point) => bounds.extend(point));
+                    }
+                });
+            });
+
+            kakaoMap.setBounds(bounds);
+            kakao.maps.event.trigger(kakaoMap, 'resize');
+            if (mapCaption) {
+                mapCaption.dataset.state = 'normal';
+                const missing = stops.length - validStops.length;
+                const hasRoadPath = mapPolylines.length > 0;
+                mapCaption.textContent = `방문지 ${validStops.length}곳 표시${missing ? ` · 좌표 누락 ${missing}곳 제외` : ''}${hasRoadPath ? ' · 자동차 실제 도로 경로 표시' : ' · 실제 도로 경로는 길찾기 응답이 있는 구간만 표시'}`;
+            }
+        };
+
+        if (!mapLoadStarted) {
+            mapLoadStarted = true;
+            kakao.maps.load(drawMap);
+        } else if (kakaoMap) {
+            drawMap();
+        } else {
+            kakao.maps.load(drawMap);
         }
     }
 
@@ -154,6 +259,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (place.place_code !== undefined && place.place_code !== null) {
                     const link = createElement('a', 'text-link', '여행지 보기');
                     link.href = `/travel/detail?place_code=${encodeURIComponent(place.place_code)}`;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
                     stop.appendChild(link);
                 }
                 section.appendChild(stop);
@@ -205,8 +312,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 ? `/travel/detail?place_code=${encodeURIComponent(firstStop.place_code)}`
                 : '/travel/list';
         }
-        renderMapPins(option);
         detail.hidden = false;
+        renderMapPins(option);
         if (saveSection) saveSection.hidden = false;
     }
 
@@ -255,6 +362,8 @@ window.addEventListener('DOMContentLoaded', () => {
             if (place.place_code !== undefined && place.place_code !== null) {
                 const link = createElement('a', 'text-link', '여행지 보기');
                 link.href = `/travel/detail?place_code=${encodeURIComponent(place.place_code)}`;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
                 card.appendChild(link);
             }
             alternativesList.appendChild(card);

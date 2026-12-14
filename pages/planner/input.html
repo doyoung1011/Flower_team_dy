@@ -35,7 +35,7 @@
 <label for="destination">목적지 *</label>
 <input class="input" id="destination" name="destination" type="text" placeholder="예: 강릉" value="{{ selected_place.place_region if selected_place else '강릉' }}"  >
 <label class="check" for="destination-recommendation">
-<input type="checkbox" id="destination-recommendation" name="destination_recommendation">목적지를 정하지 않았어요. 지역 3곳을 추천받을게요.
+<input type="checkbox" id="destination-recommendation" name="destination_recommendation" {% if selected_place %}disabled{% endif %}>목적지를 정하지 않았어요. 지역 3곳을 추천받을게요.
 </label>
 </div>
 <div class="field">

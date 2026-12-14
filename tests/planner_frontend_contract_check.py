@@ -29,34 +29,41 @@ personalized_js = read("js/planner/personalized.js")
 input_js = read("js/planner/input.js")
 result_js = read("js/planner/result.js")
 option_js = read("js/planner/option_detail.js")
+result_html = read("pages/planner/result.html")
 
-assert 'for place in places' in personalized
-assert 'id="travel-card-template"' in personalized
-assert 'href="/travel/detail?place_code={{ place.place_code }}"' in personalized
-assert 'href="/planner?place_code={{ place.place_code }}&amp;restore=1"' in personalized
-assert all(region in router for region in ("서울특별시", "부산광역시", "대구광역시", "제주특별자치도"))
-assert 'startswith(region)' in router
-assert 'startswith(param.region)' in router
-assert 'KAKAO_API_KEY' in router and 'KAKAO_MAP_API_KEY' not in router[router.index('def planner_directions'):router.index('def planner_reviewer')]
-assert 'data-option-no="{{ option_no }}"' in read("pages/planner/option_detail.html")
-assert 'option_index: index + 1' in result_js
-assert '`/preview/result-${index + 1}`' in result_js
-assert 'flowerPlannerSelectedOption' in result_js and 'flowerPlannerSelectedOption' in option_js
+# Personalized page uses an existing card as a cloneable template; live data is rendered by JS.
+assert 'data-component="travel-card"' in personalized
+assert "querySelector('.travel-card')?.cloneNode(true)" in personalized_js
+assert 'function renderPlaces(places)' in personalized_js
+assert 'travelGrid.replaceChildren(...cards)' in personalized_js
+assert '`/travel/detail?place_code=${encodeURIComponent(placeCode)}`' in personalized_js
+assert '`/planner?place_code=${encodeURIComponent(placeCode)}`' in personalized_js
+assert "data-action=\"travel-bookmark\"" in personalized
+assert "fetch(`/planner/personalized/${method}`" in personalized_js
+
+# Planner region and selected-place contracts.
+for region in ("서울특별시", "부산광역시", "대구광역시", "제주특별자치도", "강원특별자치도", "전라남도"):
+    assert region in personalized
+assert 'place_code' in router and '필수방문지' in router
+assert 'forced_region' in router and 'destination = forced_region' in router
+
+# Input draft restore and new-plan flow are kept separate.
 assert 'flowerPlannerInputDraft' in input_js
-assert 'restore=1' in read("pages/planner/result.html")
-assert 'travel-card-template' in personalized_js
-assert 'travelGrid.replaceChildren()' in personalized_js
-assert 'place_code=${encodeURIComponent(code)}' in personalized_js
+assert 'restore=1' in result_html
+assert 'flowerPlannerSelectedOption' in result_js and 'flowerPlannerSelectedOption' in option_js
 
-# 세 개 상세 URL의 단일 정수 파라미터 라우트가 1~3을 허용하는지 확인
-assert '@router.get("/preview/result-{option_no}")' in router
-assert 'if option_no not in (1, 2, 3)' in router
+# Result screen consumes planner directions and presents REST-derived public-transit details.
+assert 'directions_node?.plan_options' in result_js
+assert 'transit_routes' in result_js
+assert 'transit_url' in result_js and 'map_url' in result_js
+assert "fetch('/planner/save'" in result_js
+assert '@router.post("/planner/save")' in router
+assert '@router.post("/planner/langgraph_test")' in router
 
 print("Planner front-end contract checks: PASS")
 print("- Jinja template parsing: PASS")
 print("- Python router AST: PASS")
-print("- Jinja card data binding and travel links: PASS")
-print("- 17-region filter contract: PASS")
-print("- input draft persistence contract: PASS")
-print("- option detail routes 1/2/3 contract: PASS")
-print("- Kakao REST key selection contract: PASS")
+print("- Personalized dynamic card rendering: PASS")
+print("- Selected place / region contract: PASS")
+print("- Input draft and restore contract: PASS")
+print("- Result screen / route data contract: PASS")

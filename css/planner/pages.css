@@ -275,3 +275,47 @@
 }
 #personalized-status[data-state="error"] { color: var(--error, #b42318); }
 #personalized-status[data-state="normal"] { color: var(--text-muted, #64748b); }
+
+
+/* 실제 카카오 지도: 임시 CSS 격자 지도 대체 */
+.planner-map-figure {
+    margin: 24px 0;
+    width: 100%;
+}
+.planner-kakao-map {
+    width: 100%;
+    height: 420px;
+    min-height: 280px;
+    overflow: hidden;
+    border: 1px solid var(--border, #d8e1da);
+    border-radius: 12px;
+    background: #eef2ed;
+}
+.planner-map-caption {
+    margin-top: 8px;
+    color: var(--text-muted, #64748b);
+    font-size: .85rem;
+    line-height: 1.5;
+}
+.planner-map-caption[data-state="error"] {
+    color: var(--error, #b42318);
+}
+@media (max-width: 600px) {
+    .planner-kakao-map { height: 320px; }
+}
+.planner-map-number-marker {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: #16745d;
+    color: #fff;
+    box-shadow: 0 2px 7px #0004;
+    font-size: .85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.planner-map-info { min-width: 130px; padding: 8px 10px; color: #17231e; }
+.planner-map-info p { margin: 4px 0 0; color: #64748b; font-size: .8rem; }
