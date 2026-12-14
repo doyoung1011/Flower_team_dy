@@ -13,7 +13,7 @@ from config import DATABASE_URL
 from sqlalchemy import text
 from datetime import datetime
 from fastapi.responses import RedirectResponse,HTMLResponse
-
+from openai import OpenAI
 from sqlmodel import create_engine, Session
 from fastapi import APIRouter, Request, Depends, Form
 
@@ -68,10 +68,6 @@ def support_faq_list(
 #검색을 form으로다가 하면 안될듯? 
     
     
-    
-    
-    
-    
 @router.get("/support")
 # 중독예방상담센터 조회하는 곳
 def support_chat(
@@ -91,15 +87,35 @@ def support_chat(
         request=request, 
         name="pages/support/chat.html")
 
+# ai 고객 센터 gpt rag 답변생성 하기
+
+'''
+chat_messages
+chat_rooms 
+ -> 이렇게 두개는 chatroom_code로 조인하면됩니다.
+ 생성일은 now로 들어갈꺼임
+ 멀티 턴이런 개념도 들어가야하고....
+users랑 chat_rooms랑은 users_code로 조인
+
+챗 룸에다가 대화내용 떄려넣기.
+insert, 수정x일거고, 
+'''
+
+
+   
+    
+    
+    
 
 
 
 
 
 
-@router.get("/support/faq/detail")
-def support_faq_detail(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/support/faq_detail.html")
+
+# @router.get("/support/faq/detail")
+# def support_faq_detail(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/support/faq_detail.html")
 
 # @router.get("/support/faq/items/2")
 # def support_faq_detail_2(request: Request):

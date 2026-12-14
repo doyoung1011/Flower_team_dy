@@ -2460,6 +2460,85 @@ def board_reviews_detail(
 
 여기는 댓글 등록인데 path를 사용해봄
 '''
+
+@router.post('/review/comment/delete')
+def review_comment_delete(
+    request: Request,
+    board_code: int = Form(...),
+    board_comment_code: int | None = Form(None),
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    # 로그인 안했으면 걸러주고
+    if user_code is None:
+        raise HTTPException(
+            detail='로그인이 필요합니다',
+            status_code=401
+        )
+
+    # 대댓글이 있는지 없는지를 췍!
+    try:
+        parent_comment_code_chk = text(
+            '''
+            select * 
+            from board_comments
+            where board_parent_comment_code=:board_comment_code 
+            '''
+        )
+        result = session.exec(
+            parent_comment_code_chk,
+            params={
+                'board_comment_code': board_comment_code
+            }
+        ).first()
+
+        # 삭제된 댓글이라고 상태값을 바꾸기 시도
+        if result:
+            sql = text('''
+                update board_comments
+                set board_comment_content='삭제된 댓글입니다.'
+                where board_comment_code=:board_comment_code 
+                and user_code=:user_code 
+                and board_code=:board_code
+            ''')
+        else:
+            sql = text(
+                '''
+                delete from board_comments
+                where board_comment_code=:board_comment_code
+                and board_code=:board_code
+                and user_code=:user_code
+                '''
+            )
+
+        result = session.exec(
+            sql,
+            params={
+                'board_code': board_code,
+                'board_comment_code': board_comment_code,
+                'user_code': user_code,
+                # 'board_parent_comment_code': board_parent_comment_code
+            }
+        )
+
+        session.commit()
+
+        # 댓글 삭제하고나서 원래 자리로 이동!
+        return RedirectResponse(
+            url=f'/board/reviews/detail/{board_code}',
+            status_code=303
+        )
+
+    except Exception as e:
+        session.rollback()
+        print('에러발생 수정 요망', e)
+        return RedirectResponse(
+            url=f'/board/reviews/detail/{board_code}',
+            status_code=303
+        )
+
+
 @router.post('/review/comment/{board_code}')
 def board_review_comment(
    request: Request,
@@ -2525,7 +2604,13 @@ def board_review_comment(
     return RedirectResponse(
         url=f'/board/reviews/detail/{board_code}',
         status_code=303
-    )   
+    )
+    
+
+
+
+        
+    
 
 # 여행 후기 작성화면입니다 
 # 형식은 크게 다르지 않을테니까, 그대로 코딩 진행하기
@@ -2897,6 +2982,7 @@ async def review_draft(
             'result': 'success',
             'message': '임시 저장되었습니다.'
         }
+
 
 ################################    
 ##########  게시물 신고들어오는 곳       
@@ -3487,7 +3573,7 @@ async def upvote(
                     }
                 )
                 
-                msg='추천 취소'
+                msg='추천을 취소하셨습니다.'
                 # 이러면 다른 분기임, 추천을 누르려고 했는데 비추천이였을 경우
                 # 그러면 비추천 이력을 지우면 됨 
                 
@@ -5605,6 +5691,37 @@ async def reviews_bookmark(
         print("에러 발생 ",e)
         return {"result": "fail"}
  
+# 여행 후기작성에서 임시 작성 불러오기 
+
+
+    
+# ==========================================
+# 임시저장등록(항목이 있을 떄인데 불러오는게 없는 상태인거임 )
+# ==========================================
+@router.post('/reviews/draft/get')
+async def board_reviews_draft_get(
+    request:Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+    # print('data : ', data)
+    draft_code = data.get('board_draft_code', '')
+    
+    sql = text('''
+        select * 
+        from board_drafts
+        where board_draft_code = :draft_code           
+    ''')
+    
+    result = session.exec(
+        sql, 
+        params={
+        'draft_code' : draft_code
+    }).mappings().fetchone()
+    
+    return {
+        'result' : result
+    }
  
 
 
