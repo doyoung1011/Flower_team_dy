@@ -19,7 +19,7 @@
   <section class="content-card">
     <!--  -->
     <h2>{{ plan_title }}</h2>
-    <!-- 이따가 닉네임도 진자로 불러올 예정이고 -->
+    <!-- 이따가 닉네임도 진자로 불러올 예정이고-> 불러오기 성공했음 -->
     <p>{{ start_date }} ~ {{ end_date }} · {{user_nickname}}</p>  
     <figure class="map-placeholder" aria-label="지도 위치 표시용 정적 예시">
       <div class="map-water"></div>
@@ -60,6 +60,7 @@
       <!-- board_code를 빨아오기 위해서 만들어뒀음 -->
     <input type="hidden" id="board_code" value="{{board_code}}">
 
+    <!-- 북마크 등록하는 곳이라는 듯. -->
       <a class="button" href="/board/plans/detail/{{board_code}}">공유 글 상세로</a>
       <button type="button" class="button" data-action="bookmark">
         공유 글 북마크 등록·해제

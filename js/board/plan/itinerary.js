@@ -9,10 +9,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const bookmark = document.querySelector('[data-action="bookmark"]')
     // 생각 해보니까 board_code를 안가져왔으니까
 
-    const board_code=document.querySelector('#board_code').value
- 
+    const board_code = document.querySelector('#board_code').value
+
     console.log('북마크 버튼:', bookmark)
-    console.log('board_code가 찍히니?',board_code)
+    console.log('board_code가 찍히니?', board_code)
 
     // 그리고 나서 fetch로 보낼꺼임 
 
@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', function () {
             board_code: board_code
 
         }
-    //  fetch로 데이터를 보내기 슛,~
+        //  fetch로 데이터를 보내기 슛,~
         try {
             const response = await fetch('/plan/bookmark', {
                 method: "POST",
@@ -34,7 +34,17 @@ document.addEventListener('DOMContentLoaded', function () {
             const result = await response.json()
 
             if (result.result == 'success') {
-                location.reload()
+            
+                // '등록'이 포함되있는지 확인후 변경
+                if (bookmark.textContent.includes('등록')) {
+                    bookmark.textContent = '★ 북마크 해제'
+                }
+                else {
+                    bookmark.textContent = '☆ 북마크 등록'
+                }
+
+
+
             }
             else {
                 alert('실패')

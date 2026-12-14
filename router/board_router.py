@@ -5189,9 +5189,6 @@ def board_plan_itinerary(
         'plan_code' : plan_list['plan_code']
     }).mappings().fetchall()
     
-    # if result:
-    #     pass
-    # 여기는 방어 코딩을 하면 좋을것 같은 곳입니다.   
 
     print(result)
     
@@ -5450,6 +5447,14 @@ async def plans_bookmark(
     
     user_code=request.session.get('user_code')
     
+    # 로그인 여부 검사
+    
+    if not user_code:
+        return RedirectResponse(
+        url='/auth/login',
+        status_code=303
+    )
+    
     try:
         data=await request.json()
         board_code=data.get('board_code')
@@ -5472,6 +5477,7 @@ async def plans_bookmark(
             }
         ).first()
         
+        # 만약에 북마크가 있으면 기존 북마크 이력을 제거
         if result:
             cut_bookmark=text('''
             delete from board_bookmarks
@@ -5505,10 +5511,101 @@ async def plans_bookmark(
             )
             
             session.commit()
+            
+        return {"result": "success"}
+            
     except Exception as e:
+        session.rollback()
         print("에러 발생 ",e)
+        return {"result": "fail"}
+
+
+ # /board/reviews/itinerary 여기서 넘어가는 북마크... 
+ 
+ 
+ 
+@router.post('/reviews/bookmark')
+async def reviews_bookmark(
+    request:Request,
+    session:Session=Depends(get_session)
+):
+    print("북마크 되긴하니?")
+    
+    user_code=request.session.get('user_code')
+    
+    # 로그인 여부 검사
+    
+    if not user_code:
+        return RedirectResponse(
+        url='/auth/login',
+        status_code=303
+    )
+    
+    try:
+        data=await request.json()
+        board_code=data.get('board_code')
+        
+        # 기존 북마크 이력을 확인한다
+        
+        bookmark_chk=text('''
+        
+        select * 
+        from board_bookmarks
+        where 
+            board_code=:board_code
+            and user_code=:user_code            
+        ''')
+        result=session.exec(
+            bookmark_chk,
+            params={
+            'board_code':board_code,
+            'user_code':user_code  
+            }
+        ).first()
+        
+        # 만약에 북마크가 있으면 기존 북마크 이력을 제거
+        if result:
+            cut_bookmark=text('''
+            delete from board_bookmarks
+            where user_code=:user_code
+            and board_code=:board_code                  
+        ''')
+        
+            session.exec(
+                cut_bookmark,
+                params={
+                    'user_code':user_code,
+                    'board_code':board_code
+                }
+            )
+            session.commit()
+        else:
+            insert=text(
+            '''
+            insert into board_bookmarks(
+                user_code,board_code
+            )
+            VALUES(:user_code,:board_code)  
+            '''
+        )
+    
+            session.exec(
+                insert,params={
+                    'user_code':user_code,
+                    'board_code':board_code
+                }
+            )
             
+            session.commit()
             
+        return {"result": "success"}
+            
+    except Exception as e:
+        session.rollback()
+        print("에러 발생 ",e)
+        return {"result": "fail"}
+ 
+ 
 
 
 
