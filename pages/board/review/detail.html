@@ -1,8 +1,9 @@
-{% extends "pages/layout/layout.html" %} {% block title %}여행 후기 상세 |
-FLOWER{% endblock %} {% block css %}
+{% extends "pages/layout/layout.html" %}
+{% block title %}여행 후기 상세 | FLOWER{% endblock %}
+{% block css %}
 <link rel="stylesheet" href="/css/board/pages.css" />
-{% endblock %} {% block content %}
-
+{% endblock %}
+{% block content %}
 
 <div class="container service-page">
   {% if board %}
@@ -55,19 +56,18 @@ FLOWER{% endblock %} {% block css %}
       {% endif %}
     </div>
 
-    <!-- 연결한 여행 계획 보기
-    여기에 plan_code를 넘겨주면 되긴함 
-    
-    -->
-    
-    <a class="button button--accent" href="/board/reviews/itinerary?board_code={{board.board_code}}">
+    <!-- 연결한 여행 계획 보기 -->
+    <a
+      class="button button--accent"
+      href="/board/reviews/itinerary?board_code={{ board.board_code }}"
+    >
       연결한 여행 계획 보기
     </a>
-    <!-- 테스트용으로 한 것이라서 주석 처리함 -->
+
     <p>
-    {#{% for title in titles %}#}
-    {#{ title['schedule_title']}#}
-    {#{% endfor %}#}
+      {#{% for title in titles %}#}
+      {#{ title['schedule_title']}#}
+      {#{% endfor %}#}
     </p>
 
     <!-- 추천 및 비추천 -->
@@ -139,121 +139,270 @@ FLOWER{% endblock %} {% block css %}
     </div>
   </section>
 
-
-  <!-- 여기는 하단에 있는 댓글 영역입니다. 진자 조건문으로다가 text가 있으면 가리겠읍니다... -->
   <!-- 댓글 영역 -->
   <section class="content-card">
+
     <h2>댓글 {{ reple_list | length }}개</h2>
 
     {% for comment in reple_list %}
 
-      <div
-        class="comment-item"
-        style="margin-left: {{ [((comment.level - 1) * 10), 120] | min }}px;"
-      >
-        <div class="comment-avatar" aria-hidden="true">
-          <i class="fa-regular fa-user"></i>
+    <div
+      class="comment-item"
+      style="margin-left: {{ [((comment.level - 1) * 20), 120] | min }}px;"
+    >
+
+      <div class="comment-avatar" aria-hidden="true">
+        <i class="fa-regular fa-user"></i>
+      </div>
+
+      {% if comment.level == 1 %}
+
+        <!-- 최상위 댓글 -->
+        <div class="comment">
+
+          <strong>{{ comment.user_nickname }}</strong>
+
+          <p>{{ comment.board_comment_content }}</p>
+
+          {% if comment.board_comment_content != '삭제된 댓글입니다.' %}
+
+            <!-- 부모 댓글 답글 작성 -->
+            <details class="comment-reply-editor">
+
+              <summary aria-label="이 댓글에 답글 쓰기">
+                <span class="button button--small reply-toggle">
+                  답글 쓰기
+                </span>
+              </summary>
+
+              <div class="reply-compose">
+
+                <form
+                  action="/review/comment/{{ board.board_code }}"
+                  method="POST"
+                >
+
+                  <input
+                    type="hidden"
+                    name="board_parent_comment_code"
+                    value="{{ comment.board_comment_code }}"
+                  >
+
+                  <div class="field">
+
+                    <label for="reply-{{ comment.board_comment_code }}">
+                      답글 입력
+                    </label>
+
+                    <textarea
+                      class="textarea"
+                      id="reply-{{ comment.board_comment_code }}"
+                      name="board_comment_content"
+                      rows="3"
+                      placeholder="이 댓글에 대한 답글을 입력해 주세요."
+                      required
+                    ></textarea>
+
+                  </div>
+
+                  <div class="form-actions">
+                    <button type="submit" class="button button--primary">
+                      답글 등록
+                    </button>
+                  </div>
+
+                </form>
+
+              </div>
+
+            </details>
+
+            <!-- 부모 댓글 삭제 -->
+            <form action="/review/comment/delete" method="POST">
+
+              <input
+                type="hidden"
+                name="board_code"
+                value="{{ board.board_code }}"
+              >
+
+              <input
+                type="hidden"
+                name="board_comment_code"
+                value="{{ comment.board_comment_code }}"
+              >
+
+              <input
+                type="hidden"
+                name="board_parent_comment_code"
+                value=""
+              >
+
+              {% if comment.user_code == request.session.get('user_code') %}
+                <button
+                  type="submit"
+                  class="button button--small"
+                  onclick="return confirm('댓글을 삭제하시겠습니까?');"
+                >
+                  삭제
+                </button>
+              {% endif %}
+
+            </form>
+
+          {% endif %}
+
         </div>
 
-        {% if comment.level == 1 %}
+      {% else %}
 
-          <!-- 최상위 댓글 -->
-          <div class="comment">
-            <strong>{{ comment.user_nickname }}</strong>
+        <!-- 대댓글 -->
+        <div class="reply" style="margin-left: 55px;">
 
-            <p>{{ comment.board_comment_content }}</p>
+          <strong>{{ comment.user_nickname }}</strong>
 
-            {% if comment.board_comment_content != '삭제된 댓글입니다.' %}
+          <p>{{ comment.board_comment_content }}</p>
 
-              <details class="comment-reply-editor">
-                <summary aria-label="이 댓글에 답글 쓰기">
-                  <span class="button button--small reply-toggle">
-                    답글 쓰기
-                  </span>
-                </summary>
-            {% endif %}
-             
+          {% if comment.board_comment_content != '삭제된 댓글입니다.' %}
 
-                <div class="reply-compose">
-                  <form
-                    action="/review/comment/{{ board.board_code }}"
-                    method="POST"
+            <!-- 대댓글에 대한 답글 작성 -->
+            <details class="comment-reply-editor">
+
+              <summary aria-label="이 답글에 답글 쓰기">
+                <span class="button button--small reply-toggle">
+                  답글 쓰기
+                </span>
+              </summary>
+
+              <div class="reply-compose">
+
+                <form
+                  action="/review/comment/{{ board.board_code }}"
+                  method="POST"
+                >
+
+                  <input
+                    type="hidden"
+                    name="board_parent_comment_code"
+                    value="{{ comment.board_comment_code }}"
                   >
-                    <input
-                      type="hidden"
-                      name="board_parent_comment_code"
-                      value="{{ comment.board_comment_code }}"
-                    />
 
-                    <div class="field">
-                      <label for="reply-{{ comment.board_comment_code }}">
-                        답글 입력
-                      </label>
-                    
-                      <textarea
-                        class="textarea"
-                        id="reply-{{ comment.board_comment_code }}"
-                        name="board_comment_content"
-                        rows="3"
-                        placeholder="이 댓글에 대한 답글을 입력해 주세요."
-                        required
-                      ></textarea>
-                    </div>
+                  <div class="field">
 
-                    <div class="form-actions">
-                      <button type="submit" class="button button--primary">
-                        답글 등록
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </details>
+                    <label for="reply-{{ comment.board_comment_code }}">
+                      답글 입력
+                    </label>
 
-            
-          </div>
+                    <textarea
+                      class="textarea"
+                      id="reply-{{ comment.board_comment_code }}"
+                      name="board_comment_content"
+                      rows="3"
+                      placeholder="이 답글에 대한 답글을 입력해 주세요."
+                      required
+                    ></textarea>
 
-        {% else %}
+                  </div>
 
-          <!-- 대댓글 -->
-          <div class="reply" style="margin-left: 30px">
-            <strong>{{ comment.user_nickname }}</strong>
+                  <div class="form-actions">
+                    <button type="submit" class="button button--primary">
+                      답글 등록
+                    </button>
+                  </div>
 
-            <p>{{ comment.board_comment_content }}</p>
-          </div>
+                </form>
 
-        {% endif %}
-      </div>
+              </div>
+
+            </details>
+
+            <!-- 대댓글 삭제 -->
+            <form action="/review/comment/delete" method="POST">
+
+              <input
+                type="hidden"
+                name="board_code"
+                value="{{ board.board_code }}"
+              >
+
+              <input
+                type="hidden"
+                name="board_comment_code"
+                value="{{ comment.board_comment_code }}"
+              >
+
+              <input
+                type="hidden"
+                name="board_parent_comment_code"
+                value="{{ comment.board_parent_comment_code }}"
+              >
+
+              {% if comment.user_code == request.session.get('user_code') %}
+                <button
+                  type="submit"
+                  class="button button--small"
+                  onclick="return confirm('답글을 삭제하시겠습니까?');"
+                >
+                  삭제
+                </button>
+              {% endif %}
+
+            </form>
+
+          {% endif %}
+
+        </div>
+
+      {% endif %}
+
+    </div>
 
     {% endfor %}
 
-    <!-- 일반 댓글 작성 -->
-    <form action="/review/comment/{{ board.board_code }}" method="POST">
-      <input
-        type="hidden"
-        name="board_parent_comment_code"
-        value=""
-      />
-
-      <div class="field">
-        <label for="comment-content">댓글 입력</label>
-
-        <textarea
-          class="textarea"
-          id="comment-content"
-          name="board_comment_content"
-          rows="5"
-          placeholder="댓글을 입력해 주세요."
-          required
-        ></textarea>
-      </div>
-
-      <div class="form-actions">
-        <button type="submit" class="button button--primary">
-          댓글 등록
-        </button>
-      </div>
-    </form>
   </section>
+
+  <!-- 일반 댓글 작성 -->
+  <form
+    action="/review/comment/{{ board.board_code }}"
+    method="POST"
+  >
+
+    <!-- 최상위 댓글이므로 부모 댓글 코드 없음 -->
+    <input
+      type="hidden"
+      name="board_parent_comment_code"
+      value=""
+    >
+
+    <div class="field">
+
+      <label for="comment-content">
+        댓글 입력
+      </label>
+
+      <textarea
+        class="textarea"
+        id="comment-content"
+        name="board_comment_content"
+        rows="5"
+        placeholder="댓글을 입력해 주세요."
+        required
+      ></textarea>
+
+    </div>
+
+    <div class="form-actions">
+
+      <button
+        type="submit"
+        class="button button--primary"
+      >
+        댓글 등록
+      </button>
+
+    </div>
+
+  </form>
 
   {% else %}
 
@@ -269,7 +418,6 @@ FLOWER{% endblock %} {% block css %}
   {% endif %}
 </div>
 
-
 <script>
   document.addEventListener("DOMContentLoaded", function () {
     const upvote = document.querySelector('[data-action="upvote"]');
@@ -278,7 +426,6 @@ FLOWER{% endblock %} {% block css %}
     const board_code = document.querySelector("#board_code")?.value;
 
     upvote.addEventListener("click", async function () {
-      // 추천을 눌렀을 때 발생하는 일들
 
       const data = {
         board_code: board_code,
@@ -292,6 +439,7 @@ FLOWER{% endblock %} {% block css %}
           },
           body: JSON.stringify(data),
         });
+
         const reuslt = await response.json();
 
         if (reuslt.result == "success") {
@@ -300,18 +448,15 @@ FLOWER{% endblock %} {% block css %}
         } else {
           alert(reuslt.message);
         }
-        // location.href = "/board/free";
+
       } catch (error) {
         console.log("추천 처리 시스템 실패인듯?", error);
-        alert(
-          "추천 처리가 실패한거같습니다.... 1002-656-781224 우리은행 입금요망",
-        );
+        alert("추천 처리가 실패했습니다.");
       }
     });
-    // 비추천 수 증가 로직 삽입
 
+    // 비추천 수 증가 로직
     downvote.addEventListener("click", async function () {
-      // 추천을 눌렀을 때 발생하는 일들
 
       const data = {
         board_code: board_code,
@@ -325,6 +470,7 @@ FLOWER{% endblock %} {% block css %}
           },
           body: JSON.stringify(data),
         });
+
         const reuslt = await response.json();
 
         if (reuslt.result == "success") {
@@ -333,19 +479,18 @@ FLOWER{% endblock %} {% block css %}
         } else {
           alert(reuslt.message);
         }
-        // location.href = "/board/free";
+
       } catch (error) {
         console.log("추천 처리 시스템 실패인듯?", error);
-        alert(
-          "추천 처리가 실패한거같습니다.... 1002-656-781224 우리은행 입금요망",
-        );
+        alert("비추천 처리가 실패했습니다.");
       }
     });
 
-    // 여기서 북마크 처리하기 레스고
   });
 </script>
 
-{% endblock %} {% block js %}
+{% endblock %}
+
+{% block js %}
 <script src="/js/board/review/detail.js" defer></script>
 {% endblock %}

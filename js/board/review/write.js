@@ -102,5 +102,18 @@ document.addEventListener('DOMContentLoaded', function () {
         
     })
 
-    // 그거랑 임시 저장 목록같은것도 가져와야함
+    // 이제는 임시저장 한거를 불러오는 것도 수행해야함
+
+
+
+   
+
+    
+    
+
+    
+
+
 })
+
+

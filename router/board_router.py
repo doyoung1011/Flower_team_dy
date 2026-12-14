@@ -1,7 +1,3 @@
-"""
-board 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음.
-있긴함....  2026-12-04 날씨도 좋음 상쾌함 좋음
-"""
 from fastapi import HTTPException
 from pathlib import Path
 from typing import Optional
@@ -2460,6 +2456,85 @@ def board_reviews_detail(
 
 여기는 댓글 등록인데 path를 사용해봄
 '''
+
+@router.post('/review/comment/delete')
+def review_comment_delete(
+    request: Request,
+    board_code: int = Form(...),
+    board_comment_code: int | None = Form(None),
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    # 로그인 안했으면 걸러주고
+    if user_code is None:
+        raise HTTPException(
+            detail='로그인이 필요합니다',
+            status_code=401
+        )
+
+    # 대댓글이 있는지 없는지를 췍!
+    try:
+        parent_comment_code_chk = text(
+            '''
+            select * 
+            from board_comments
+            where board_parent_comment_code=:board_comment_code 
+            '''
+        )
+        result = session.exec(
+            parent_comment_code_chk,
+            params={
+                'board_comment_code': board_comment_code
+            }
+        ).first()
+
+        # 삭제된 댓글이라고 상태값을 바꾸기 시도
+        if result:
+            sql = text('''
+                update board_comments
+                set board_comment_content='삭제된 댓글입니다.'
+                where board_comment_code=:board_comment_code 
+                and user_code=:user_code 
+                and board_code=:board_code
+            ''')
+        else:
+            sql = text(
+                '''
+                delete from board_comments
+                where board_comment_code=:board_comment_code
+                and board_code=:board_code
+                and user_code=:user_code
+                '''
+            )
+
+        result = session.exec(
+            sql,
+            params={
+                'board_code': board_code,
+                'board_comment_code': board_comment_code,
+                'user_code': user_code,
+                # 'board_parent_comment_code': board_parent_comment_code
+            }
+        )
+
+        session.commit()
+
+        # 댓글 삭제하고나서 원래 자리로 이동!
+        return RedirectResponse(
+            url=f'/board/reviews/detail/{board_code}',
+            status_code=303
+        )
+
+    except Exception as e:
+        session.rollback()
+        print('에러발생 수정 요망', e)
+        return RedirectResponse(
+            url=f'/board/reviews/detail/{board_code}',
+            status_code=303
+        )
+
+
 @router.post('/review/comment/{board_code}')
 def board_review_comment(
    request: Request,
@@ -2525,7 +2600,13 @@ def board_review_comment(
     return RedirectResponse(
         url=f'/board/reviews/detail/{board_code}',
         status_code=303
-    )   
+    )
+    
+
+
+
+        
+    
 
 # 여행 후기 작성화면입니다 
 # 형식은 크게 다르지 않을테니까, 그대로 코딩 진행하기
@@ -2897,6 +2978,7 @@ async def review_draft(
             'result': 'success',
             'message': '임시 저장되었습니다.'
         }
+
 
 ################################    
 ##########  게시물 신고들어오는 곳       
@@ -3487,7 +3569,7 @@ async def upvote(
                     }
                 )
                 
-                msg='추천 취소'
+                msg='추천을 취소하셨습니다.'
                 # 이러면 다른 분기임, 추천을 누르려고 했는데 비추천이였을 경우
                 # 그러면 비추천 이력을 지우면 됨 
                 
@@ -5142,7 +5224,6 @@ def board_plan_itinerary(
            'board_code' : board_code
        }
     ).mappings().fetchone()
-    
     user_nickname=nickname_list['user_nickname']
     
     print('닉네임 찍히니?',user_nickname)
@@ -5189,9 +5270,6 @@ def board_plan_itinerary(
         'plan_code' : plan_list['plan_code']
     }).mappings().fetchall()
     
-    # if result:
-    #     pass
-    # 여기는 방어 코딩을 하면 좋을것 같은 곳입니다.   
 
     print(result)
     
@@ -5242,127 +5320,13 @@ def board_plan_itinerary(
     )
 
 
-       
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-#여행 계획 게시판 신고  
-@router.get("/board/reviews/detail/report")
-def board_review_detail_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_report.html")
+# #여행 계획 게시판 신고  
+# @router.get("/board/reviews/detail/report")
+# def board_review_detail_report(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/board/review/detail_report.html")
     
-
-
-# 여행 계획작성...
-@router.get("/board/plans/write")
-def board_plan_write(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/write.html")
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    
-
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-"""
-
-여기에 있는건 아직 안만든 친구들입니다...
-
-"""
-
-
-
 
 
 
@@ -5450,6 +5414,14 @@ async def plans_bookmark(
     
     user_code=request.session.get('user_code')
     
+    # 로그인 여부 검사
+    
+    if not user_code:
+        return RedirectResponse(
+        url='/auth/login',
+        status_code=303
+    )
+    
     try:
         data=await request.json()
         board_code=data.get('board_code')
@@ -5472,6 +5444,7 @@ async def plans_bookmark(
             }
         ).first()
         
+        # 만약에 북마크가 있으면 기존 북마크 이력을 제거
         if result:
             cut_bookmark=text('''
             delete from board_bookmarks
@@ -5505,16 +5478,425 @@ async def plans_bookmark(
             )
             
             session.commit()
+            
+        return {"result": "success"}
+            
     except Exception as e:
+        session.rollback()
         print("에러 발생 ",e)
+        return {"result": "fail"}
+
+
+ # /board/reviews/itinerary 여기서 넘어가는 북마크... 
+ 
+ 
+ 
+@router.post('/reviews/bookmark')
+async def reviews_bookmark(
+    request:Request,
+    session:Session=Depends(get_session)
+):
+    print("북마크 되긴하니?")
+    
+    user_code=request.session.get('user_code')
+    
+    # 로그인 여부 검사
+    
+    if not user_code:
+        return RedirectResponse(
+        url='/auth/login',
+        status_code=303
+    )
+    
+    try:
+        data=await request.json()
+        board_code=data.get('board_code')
+        
+        # 기존 북마크 이력을 확인한다
+        
+        bookmark_chk=text('''
+        
+        select * 
+        from board_bookmarks
+        where 
+            board_code=:board_code
+            and user_code=:user_code            
+        ''')
+        result=session.exec(
+            bookmark_chk,
+            params={
+            'board_code':board_code,
+            'user_code':user_code  
+            }
+        ).first()
+        
+        # 만약에 북마크가 있으면 기존 북마크 이력을 제거
+        if result:
+            cut_bookmark=text('''
+            delete from board_bookmarks
+            where user_code=:user_code
+            and board_code=:board_code                  
+        ''')
+        
+            session.exec(
+                cut_bookmark,
+                params={
+                    'user_code':user_code,
+                    'board_code':board_code
+                }
+            )
+            session.commit()
+        else:
+            insert=text(
+            '''
+            insert into board_bookmarks(
+                user_code,board_code
+            )
+            VALUES(:user_code,:board_code)  
+            '''
+        )
+    
+            session.exec(
+                insert,params={
+                    'user_code':user_code,
+                    'board_code':board_code
+                }
+            )
             
+            session.commit()
             
+        return {"result": "success"}
+            
+    except Exception as e:
+        session.rollback()
+        print("에러 발생 ",e)
+        return {"result": "fail"}
+ 
+# 여행 후기작성에서 임시 작성 불러오기 
 
 
+    
+# ==========================================
+# 임시저장등록(항목이 있을 떄인데 불러오는게 없는 상태인거임 )
+# ==========================================
+@router.post('/reviews/draft/get')
+async def board_reviews_draft_get(
+    request:Request,
+    session: Session = Depends(get_session)
+):
+    data = await request.json()
+    # print('data : ', data)
+    draft_code = data.get('board_draft_code', '')
+    
+    sql = text('''
+        select * 
+        from board_drafts
+        where board_draft_code = :draft_code           
+    ''')
+    
+    result = session.exec(
+        sql, 
+        params={
+        'draft_code' : draft_code
+    }).mappings().fetchone()
+    
+    return {
+        'result' : result
+    }
+ 
 
+# 여행 계획작성...
+# plan코드 넘겨 받아서 하는 것으로 하고
+# 임시저장같은거 패스하고 그냥 글작성하는 것처럼 바로 만들어야징
+@router.get("/board/plans/write")
+def board_plan_write(
+    request:Request,
+    plan_code:Optional[int]=None,
+    board_draft_code:Optional[int]=None, #임시저장 글이 있을 수도있음
+    session: Session = Depends(get_session)
+):
+    print("여행 후기 작성화면 잘 들어왔니??")
+    
+    user_code=request.session.get('user_code')
+    
+    
+    # 여행 후기 게시판에 임시작성 글이 있었는 지 체크함
+    
+    draft_chk=text(
+        '''
+        select
+             board_draft_code,
+             board_draft_title,
+             board_draft_content,
+             board_draft_private
+        from board_drafts
+        WHERE 
+                user_code = :user_code
+                AND board_type = 'plan'
+        order by board_draft_created_at 
+             
+        LIMIT 5
+        '''
+        )
+    result=session.exec(
+        draft_chk,
+        params={
+           'user_code':user_code,
+            'board_draft_code':board_draft_code
+        }
+    ).mappings().fetchall()
+    
+    # travel_plans여기서 여행 완료된걸 select해서 보여주면 될듯
+    
+    travel_plans=text(
+        '''
+        select * 
+        from travel_plans
+        where user_code=:user_code
+        and plan_is_completed=1
+        '''
+    )
+    completed=session.execute(
+        travel_plans,
+        {
+          'user_code':user_code,
+          'plan_code': plan_code 
+        }
+    ).mappings().fetchall()
+    
+    travel_plans_detail = text('''
+        select * 
+        from travel_plans as tp
+        join travel_plan_history as tph
+        on tp.plan_code = tph.plan_code
+        join travel_schedules as ts
+        on tp.plan_code = ts.plan_code
+        where tp.plan_code = :plan_code            
+    ''')
+    
+    plans_detail = session.execute(travel_plans_detail,{
+        'plan_code' : plan_code
+    }).mappings().fetchall()
+    
+    plan_detail_title = plans_detail[0]['plan_title']
+    plan_detail_complete = plans_detail[0]['plan_is_completed']
+    plan_detail_start_time = plans_detail[0]['schedule_start_time'].strftime("%Y.%m.%d")
+    plan_detail_end_time = plans_detail[-1]['schedule_end_time'].strftime("%m.%d")
+    
+    print('-'*30)
+    print(plan_detail_title)
+    print(plan_detail_complete)
+    print(plan_detail_start_time)
+    print(plan_detail_end_time)
 
+    return templates.TemplateResponse(request=request, 
+            name="pages/board/plan/write.html",
+            context={
+               'user_id': request.session.get('user_id'),
+               'result':result,
+               'completed':completed,
+               'plan_code':plan_code,
+               'plan_detail_title' : plan_detail_title,
+               'plan_detail_complete' : plan_detail_complete,
+               'plan_detail_start_time' : plan_detail_start_time,
+               'plan_detail_end_time' : plan_detail_end_time
+               
+            }
+         )
+#여행 계획 공유하기
+# 라우팅도 안했다 아오
 
-# @router.get("/board/plans/detail/report")
-# def board_plan_detail_report(request: Request):
-#     return templates.TemplateResponse(request=request, name="pages/board/plan/detail_report.html")
-# 이건 잠시 주석 처리함
+@router.post('/plan/share')
+def plan_share(
+    request: Request,
+    board_title: str = Form(...), #제목
+    board_content: str = Form(...), #본문
+    board_private: int = Form(), # 공개 여부 
+    board_rating: int = Form(...),
+    plan_code:int = Form(...),
+    board_file: list[UploadFile] = File(default=[]), # 파일 업로드할 떄 사용할거
+    session: Session = Depends(get_session) #
+):
+    
+    user_code = request.session.get('user_code')
+    print("게시글 등록 페이지 들어왔니?")
+    
+    # 게시글 코드 생성
+    sql_no = text('''
+        SELECT MAX(board_code)
+        FROM board_posts
+    ''')
+
+    result = session.execute(sql_no).scalar()
+
+    # 방어 코드
+    if result is None:
+        board_code = 1
+    else:
+        board_code = result + 1
+        
+    # 스케쥴 타이틀을 조회한다
+    
+    title=text('''
+      select * 
+        from board_posts as bp
+        join travel_plans as tp
+        on bp.plan_code = tp.plan_code
+        join travel_schedules as ts
+        on bp.plan_code = ts.plan_code
+        where board_type = 'REVIEW'
+        and bp.plan_code =:plan_code
+        and bp.user_code=:user_code             
+               
+    ''')
+    title_result=session.exec(
+        title,
+        params={
+            'user_code':user_code,
+            'plan_code':plan_code
+        }
+    ).mappings().fetchall()
+    
+    tags=''
+    '''
+    [
+        {
+            'a' : 'a',
+            'b' : 'b'
+        },
+        {
+            'c' : 'c',
+            'd' : 'd'
+        } 
+    ]
+    
+    [0] = {
+        'a' : 'a',
+        'b' : 'b'
+    }
+    
+    [1] = {
+        'c' : 'c',
+        'd' : 'd'
+    }
+    '''
+    
+    # a = a + 2
+    #abc #d #d
+    
+    # tags 잘 나오는지 테스트 하는 곳
+    for title in title_result:
+        tags+='#'+title['schedule_title']+' '
+    print('-----------------------------------------------')    
+    print('tags 잘 나오니?: ',tags)
+    print('-----------------------------------------------')    
+
+    # 게시글 먼저 등록
+    sql_insert = text('''
+        INSERT INTO board_posts
+        (
+            board_code,
+            user_code,
+            board_title,
+            board_type,
+            board_content,
+            board_rating,
+            board_created_at,
+            board_private,
+            plan_code
+        )
+        VALUES
+        (
+            :board_code,
+            :user_code,
+            :board_title,
+            :board_type,
+            :board_content,
+            :board_rating,
+            NOW(),
+            :board_private,
+            :plan_code
+        )
+    ''')
+
+    session.exec(
+        
+        sql_insert,
+        params=
+        {
+            'board_code': board_code,
+            'user_code': user_code,
+            'board_type': 'PLAN',
+            'board_title': board_title,
+            'board_content': board_content+'\n'+'\n'+tags
+            ,
+            'board_rating':board_rating,
+            'board_private': board_private,
+            'plan_code':plan_code
+        }
+    )
+    # board_content여기에다가 + 해서 넣기
+    
+     # 이미지 저장 경로 설정
+    BASE_DIR = Path(__file__).resolve().parent.parent
+
+    UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+    
+    # 첨부 파일 반복 처리함
+    for file in board_file:
+
+        if file.filename:
+
+            # 원본 파일명 추출
+            FILENAME_ORIG = Path(file.filename).name
+
+            # 중복 방지 UUID
+            FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
+
+            # 실제 저장 경로
+            TARGET_PATH = UPLOAD_DIR / FILENAME_SAFE
+
+            # 서버에 파일 저장
+            with TARGET_PATH.open('wb') as buffer:
+                shutil.copyfileobj(file.file, buffer)
+
+            # DB에 저장할 파일 경로
+            board_image = f'/assets/uploads/{FILENAME_SAFE}'
+
+            # 첨부파일 테이블 INSERT
+            sql_file = text('''
+                INSERT INTO board_files
+                (
+                    board_file,
+                    board_code
+                )
+                VALUES
+                (
+                    :board_file,
+                    :board_code
+                )
+            ''')
+
+            session.exec(
+                sql_file,
+                params=
+                {
+                    'board_file': board_image,
+                    'board_code': board_code
+                }
+            )
+
+    # 모든 작업 완료 후 커밋
+    session.commit()
+
+    return HTMLResponse(
+                content=f'''
+                 <script>
+                        alert('계획 공유가 완료되었습니다!');
+                    location.href='/board/plans'    
+                </script>
+                    '''           
+    ) 
+

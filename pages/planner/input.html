@@ -9,6 +9,8 @@
 {% block content %}
 <!-- AI 여행 플래너 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
 <div class="container service-page">
+<input type="hidden" id="selected-place-code" name="place_code" value="{{ selected_place.place_code if selected_place else '' }}">
+{% if selected_place %}<p class="message">필수 방문지: {{ selected_place.place_title }} ({{ selected_place.place_region or '지역 정보 없음' }})</p>{% endif %}
 <p class="breadcrumb">
 <a class="" href="/">홈</a> <span>/</span> AI 여행플래너</p>
 <div class="page-title">
@@ -25,13 +27,16 @@
 <section class="content-card ">
 <h2>여행 기본 조건</h2><p class="field-help">*가 있는 항목은 필수 입력값입니다.</p>
 <div class="form-grid">
-<div class="field">
+<div class="field location-field">
 <label for="origin">출발지 *</label>
 <input class="input" id="origin" name="origin" type="text" placeholder="예: 서울" value="서울">
 </div>
-<div class="field">
+<div class="field location-field">
 <label for="destination">목적지 *</label>
-<input class="input" id="destination" name="destination" type="text" placeholder="예: 강릉" value="강릉"  >
+<input class="input" id="destination" name="destination" type="text" placeholder="예: 강릉" value="{{ selected_place.place_region if selected_place else '강릉' }}"  >
+<label class="check" for="destination-recommendation">
+<input type="checkbox" id="destination-recommendation" name="destination_recommendation" {% if selected_place %}disabled{% endif %}>목적지를 정하지 않았어요. 지역 3곳을 추천받을게요.
+</label>
 </div>
 <div class="field">
 <label for="start-date">여행 시작일 *</label>
@@ -48,6 +53,14 @@
 <div class="field">
 <label for="budget">예산 금액 · 선택</label>
 <input class="input" id="budget" name="budget" type="number" placeholder="0" min="0">
+</div>
+<div class="field">
+<label for="budget-currency">예산 통화</label>
+<select class="select" id="budget-currency" name="budget_currency">
+<option value="KRW" selected>KRW · 원</option>
+<option value="USD">USD · 달러</option>
+<option value="JPY">JPY · 엔</option>
+</select>
 </div>
 <div class="field">
 <label for="budget-basis">예산 기준</label>
@@ -169,8 +182,8 @@
 <input class="input" id="hotel-budget" name="hotel_budget" type="number"   >
 </div>
 <div class="field">
-<label for="currency">예상 비용 통화</label>
-<select class="select" id="currency" name="currency">
+<label for="hotel-currency">숙박 예상 비용 통화</label>
+<select class="select" id="hotel-currency" name="hotel_currency">
 <option>KRW</option>
 <option>USD</option>
 <option>JPY</option>
@@ -189,6 +202,10 @@
 </div>
 <div class="form-actions">
 <button type="button" class="button button--primary" data-action="query-agent">여행 조건 분석</button>
+</div>
+<div id="planner-analysis-loading" class="planner-analysis-loading" role="status" aria-live="polite" hidden>
+    <span class="spinner" aria-hidden="true"></span>
+    <span id="planner-analysis-loading-text">여행 조건을 분석하고 적합한 여행지를 찾고 있습니다. 잠시만 기다려 주세요.</span>
 </div>
 </section>
 <section class="content-card ">
@@ -244,8 +261,8 @@
 <h2>여행계획 생성</h2>
 <p class="muted">필수 조건이 확인되면 날씨 확인과 기존 추천·검색·일정 검증을 진행합니다.</p>
 <div class="form-actions">
-<button type="button" class="button button--primary" data-action="generate-plan">AI 여행 일정 생성</button>
-<button type="button" class="button " data-action="retry-plan">같은 조건으로 재시도</button>
+<button type="button" class="button button--primary" data-action="generate-plan" disabled>AI 여행 일정 생성</button>
+<button type="button" class="button " data-action="retry-plan" disabled>같은 조건으로 재시도</button>
 </div>
 </section>
 </div>
