@@ -1,7 +1,3 @@
-"""
-board 화면 반환 전용. 인증·검색·저장 비즈니스 로직 없음.
-있긴함....  2026-12-04 날씨도 좋음 상쾌함 좋음
-"""
 from fastapi import HTTPException
 from pathlib import Path
 from typing import Optional
@@ -5325,127 +5321,19 @@ def board_plan_itinerary(
     )
 
 
-       
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-#여행 계획 게시판 신고  
-@router.get("/board/reviews/detail/report")
-def board_review_detail_report(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/review/detail_report.html")
+# #여행 계획 게시판 신고  
+# @router.get("/board/reviews/detail/report")
+# def board_review_detail_report(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/board/review/detail_report.html")
     
 
 
-# 여행 계획작성...
-@router.get("/board/plans/write")
-def board_plan_write(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/write.html")
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    
-
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-"""
-
-여기에 있는건 아직 안만든 친구들입니다...
-
-"""
-
-
-
+# # 여행 계획작성...
+# @router.get("/board/plans/write")
+# def board_plan_write(request: Request):
+#     return templates.TemplateResponse(request=request, name="pages/board/plan/write.html")
 
 
 
@@ -5728,7 +5616,3 @@ async def board_reviews_draft_get(
 
 
 
-# @router.get("/board/plans/detail/report")
-# def board_plan_detail_report(request: Request):
-#     return templates.TemplateResponse(request=request, name="pages/board/plan/detail_report.html")
-# 이건 잠시 주석 처리함

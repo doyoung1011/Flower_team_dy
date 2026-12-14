@@ -80,7 +80,8 @@ def support_chat(
     # 만약에 로그인 안하고 상담센터 오면 반품시킴
     if not user_code:
         return RedirectResponse(
-            url='/auth/login'
+            url='/auth/login',
+            status_code=303
         )
     
     return templates.TemplateResponse(
@@ -100,6 +101,40 @@ users랑 chat_rooms랑은 users_code로 조인
 챗 룸에다가 대화내용 떄려넣기.
 insert, 수정x일거고, 
 '''
+
+# ai랑 대화하는 곳이라고 설정
+
+# @router.get('/chat')
+# def support(
+#     request: Request,
+#     session: Session = Depends(get_session)
+#     ):
+    
+#     user_code=user_code=request.session.get("user_code")
+    
+#     if not user_code:
+#          return RedirectResponse(
+#                    url='/auth/login',
+#                    status_code=303
+#         )
+    
+#     # 채팅 이력 조회해서 ~하는 흐름으로 설정...
+#     sql=text('''
+#          SELECT * 
+#         FROM chat_rooms AS cr 
+#         JOIN users AS u ON cr.user_code =:u.user_code;
+    
+#     ''')
+    
+#     result=session.exec(
+#         sql,
+#         params={
+#           'user_code':user_code  
+#         }
+#     )
+    
+#     # 
+    
 
 
    
