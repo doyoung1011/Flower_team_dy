@@ -36,20 +36,145 @@
                 <label for="nickname">
                     닉네임
                 </label>
+
+                <!-- 닉네임 입력 -->
                 <div class="nickname-actions">
                     <input class="input"
                         id="nickname"
                         name="nickname"
                         type="text"
                         value="{{ user.user_nickname }}">
+                </div>
 
+                <!-- 기본 기능 -->
+                <div class="nickname-actions">
                     <button type="button"
                         class="button"
                         id="random-nickname">
                         랜덤 닉네임
                     </button>
+
+                    <button type="button"
+                        class="button"
+                        id="random-color">
+                        랜덤 색상
+                    </button>
+
+                    <button type="button"
+                        class="button"
+                        id="rainbow-color">
+                        무지개 색상
+                    </button>
+
+                    <button type="button"
+                        class="button"
+                        id="reset-color">
+                        색상 초기화
+                    </button>
+                <!-- </div> -->
+
+                <!-- 직접 색상 -->
+                <!-- <div class="nickname-actions"> -->
+                    <input type="color"
+                        id="custom-color"
+                        value="#9333ea">
+
+                    <button type="button"
+                        class="button"
+                        id="apply-custom-color">
+                        직접 색상 적용
+                    </button>
                 </div>
-                <p class="field-feedback" id="nickname-feedback"></p>
+
+                <p class="field-feedback"
+                    id="nickname-feedback">
+                </p>
+            </div>
+
+            <!-- 전체 닉네임 투명도 -->
+            <div class="field">
+                <label for="nickname-opacity">
+                    전체 닉네임 투명도
+                </label>
+
+                <div class="nickname-actions">
+                    <input type="range"
+                        id="nickname-opacity"
+                        min="1"
+                        max="100"
+                        value="100">
+
+                    <span id="nickname-opacity-value">
+                        100%
+                    </span>
+
+                    <button type="button"
+                        class="button"
+                        id="apply-nickname-opacity">
+                        전체 투명도 적용
+                    </button>
+                </div>
+            </div>
+
+            <!-- 글자별 설정 -->
+            <div class="field">
+                <label for="nickname-character">
+                    글자별 설정
+                </label>
+
+                <!-- 수정할 글자 + 색상 -->
+                <div class="nickname-actions">
+                    <select class="input"
+                        id="nickname-character">
+                    </select>
+
+                    <input type="color"
+                        id="character-color"
+                        value="#9333ea">
+
+                    <button type="button"
+                        class="button"
+                        id="apply-character-color">
+                        글자 색상 적용
+                    </button>
+                </div>
+
+                <!-- 글자 투명도 -->
+                <div class="nickname-actions">
+                    <input type="range"
+                        id="character-opacity"
+                        min="1"
+                        max="100"
+                        value="100">
+
+                    <span id="character-opacity-value">
+                        100%
+                    </span>
+
+                    <button type="button"
+                        class="button"
+                        id="apply-character-opacity">
+                        글자 투명도 적용
+                    </button>
+                </div>
+            </div>
+
+            <!-- 닉네임 색상 데이터 -->
+            <input type="hidden"
+                id="nickname-color"
+                name="nickname_color"
+                value="{{ user.user_nickname_color or '[]' }}">
+
+            <!-- 닉네임 색상 미리보기 -->
+            <div class="nickname-preview"
+                style="margin: 12px 0; padding: 12px; border: 1px solid #dbe5df; border-radius: 8px;">
+
+                <span>미리보기: </span>
+
+                <strong id="nickname-preview"
+                    style="font-size: 20px;">
+                    {{ user.user_nickname }}
+                </strong>
             </div>
             <div class="field">
                 <label for="profile-email">이메일</label>

@@ -14,6 +14,17 @@ import requests
 import re
 import json
 
+RAINBOW_COLORS = [
+    '#dc2626',
+    '#ea580c',
+    '#ca8a04',
+    '#16a34a',
+    '#0891b2',
+    '#2563eb',
+    '#9333ea',
+    '#db2777'
+]
+
 engine = create_engine(DATABASE_URL, echo=True)
 
 def get_session():
@@ -188,6 +199,26 @@ def mypage_profile(
 
         phone_result = f'{phone_1}-{phone_masking}-{phone_3}'
 
+    # 닉네임 색상 구성
+    nickname = request.session.get('user_nickname', '')
+    colors = request.session.get('user_nickname_color', [])
+
+    nickname_result = []
+
+    for i in range(len(nickname)):
+        color = ''
+
+        if len(colors) == 1:
+            color = colors[0]
+
+        elif i < len(colors):
+            color = colors[i]
+
+        nickname_result.append({
+            'character': nickname[i],
+            'color': color
+        })
+
     return templates.TemplateResponse(
         request=request,
         name='pages/mypage/profile.html',
@@ -198,7 +229,8 @@ def mypage_profile(
             'recent_plans': recent_plans,
             'recent_histories': recent_histories,
             'id_result': id_result,
-            'phone_result': phone_result
+            'phone_result': phone_result,
+            'nickname_result': nickname_result
         }
     )
 
@@ -226,6 +258,11 @@ def mypage_random_nickname(request: Request):
 
     korean = []
 
+    etc = list(
+        '¹®ÀÚ ±úÁü Å×½ºÆ®'
+        '畂桳栠摩琠敨映捡獴'
+    )
+
     # 모든 현대 한글 조합 추가
     # for i in range(0xAC00, 0xD7A4):
     #     korean.append(chr(i))
@@ -236,7 +273,7 @@ def mypage_random_nickname(request: Request):
             korean.append(bytes([i, j]).decode('euc-kr'))
 
     # 문자 종류 배열
-    characters = [english, numbers, korean]
+    characters = [english, numbers, korean, etc]
 
     # 랜덤 닉네임 길이
     nickname_length = random.randint(4, 10)
@@ -257,6 +294,60 @@ def mypage_random_nickname(request: Request):
     return {
         'success': True,
         'nickname': nickname
+    }
+
+# 랜덤 닉네임 색상 생성
+@router.post('/mypage/nickname/color')
+def mypage_nickname_color(
+    request: Request,
+    nickname: str = Form(),
+    color_type: str = Form()
+):
+    user_code = request.session.get('user_code')
+
+    if user_code is None:
+        return {
+            'success': False,
+            'message': '로그인이 필요합니다.'
+        }
+
+    if not nickname.strip() or len(nickname) > 50:
+        return {
+            'success': False,
+            'message': '닉네임을 확인해주세요.'
+        }
+
+    # 무지개 색상 배열
+    rainbow_colors = RAINBOW_COLORS
+
+    # 닉네임 색상
+    nickname_colors = []
+
+    # 랜덤 단일 색상
+    if color_type == 'random':
+        hex_values = '0123456789abcdef'
+        random_color = '#'
+
+        for i in range(6):
+            random_color += random.choice(hex_values)
+
+        nickname_colors.append(random_color)
+
+    # 글자별 랜덤 색상
+    elif color_type == 'rainbow':
+        for i in range(len(nickname)):
+            index = random.randint(0, len(rainbow_colors) - 1)
+            nickname_colors.append(rainbow_colors[index])
+
+    else:
+        return {
+            'success': False,
+            'message': '잘못된 색상 유형입니다.'
+        }
+
+    return {
+        'success': True,
+        'colors': nickname_colors
     }
 
 # 인증 어쩌고 저쩌고
@@ -515,30 +606,36 @@ def mypage_edit(
             url='/mypage/verify',
             status_code=303
         )
-    
+
+    # 로그인한 회원의 고유번호
     user_code = request.session.get('user_code')
 
+    # 로그인한 회원의 정보를 조회하는 SQL문
     sql = text('''
         SELECT
             user_id,
             user_nickname,
+            user_nickname_color,
             user_email,
             user_phone
         FROM users
         WHERE user_code = :user_code
     ''')
 
+    # 세션에 저장된 회원 고유번호로 회원정보 조회
     user = session.execute(
         sql,
         {'user_code': user_code}
     ).mappings().first()
 
+    # 조회된 회원정보가 없으면 로그인 필요 오류 페이지로 이동
     if user is None:
         return RedirectResponse(
             url='/error/login-required',
             status_code=303
         )
 
+    # 조회한 회원정보를 회원정보 수정 페이지에 전달
     return templates.TemplateResponse(
         request=request,
         name='pages/mypage/edit.html',
@@ -554,6 +651,7 @@ def mypage_edit_save(
     profile_phone: str = Form(),
     profile_password: str = Form(''),
     profile_password_confirm: str = Form(''),
+    nickname_color: str = Form('[]'),
     session: Session = Depends(get_session)
 ):
 
@@ -576,6 +674,7 @@ def mypage_edit_save(
         WHERE user_code = :user_code
     ''')
 
+    # 로그인한 회원의 정보를 조회
     user = session.execute(
         sql_user,
         {'user_code': user_code}
@@ -588,6 +687,7 @@ def mypage_edit_save(
             status_code=303
         )
 
+    # 닉네임 앞뒤 공백 제거
     nickname = nickname.strip()
 
     # 닉네임 공백 검사
@@ -603,6 +703,59 @@ def mypage_edit_save(
             'success': False,
             'message': '닉네임에는 공백을 사용할 수 없습니다.'
         }
+
+    # 닉네임 색상 검사
+    try:
+        nickname_colors = json.loads(nickname_color)
+
+    except ValueError:
+        return {
+            'success': False,
+            'message': '잘못된 닉네임 색상입니다.'
+        }
+
+    # 닉네임 색상 값이 리스트 형태인지 확인
+    if type(nickname_colors) != list:
+        return {
+            'success': False,
+            'message': '잘못된 닉네임 색상입니다.'
+        }
+
+    # 색상 개수가 0개, 1개 또는 닉네임 글자 수와 같은지 확인
+    if len(nickname_colors) not in (0, 1, len(nickname)):
+        return {
+            'success': False,
+            'message': '닉네임 색상 개수가 맞지 않습니다.'
+        }
+
+    # 전달받은 색상이 사용 가능한 닉네임 색상인지 확인
+    for color in nickname_colors:
+        if type(color) != str:
+            return {
+                'success': False,
+                'message': '잘못된 닉네임 색상입니다.'
+            }
+
+        if len(color) not in (7, 9) or color[0] != '#':
+            return {
+                'success': False,
+                'message': '잘못된 닉네임 색상입니다.'
+            }
+
+        hex_values = '0123456789abcdefABCDEF'
+
+        for character in color[1:]:
+            if character not in hex_values:
+                return {
+                    'success': False,
+                    'message': '잘못된 닉네임 색상입니다.'
+                }
+
+    # DB 저장용 색상 데이터
+    if nickname_colors:
+        nickname_color = json.dumps(nickname_colors)
+    else:
+        nickname_color = None
 
     # 이메일 형식 검사
     if profile_email and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', profile_email):
@@ -658,6 +811,7 @@ def mypage_edit_save(
         UPDATE users
         SET
             user_nickname = :user_nickname,
+            user_nickname_color = :user_nickname_color,
             user_email = :user_email,
             user_phone = :user_phone
         WHERE user_code = :user_code
@@ -667,6 +821,7 @@ def mypage_edit_save(
         sql,
         {
             'user_nickname': nickname,
+            'user_nickname_color': nickname_color,
             'user_email': profile_email,
             'user_phone': profile_phone,
             'user_code': user_code
@@ -708,6 +863,7 @@ def mypage_edit_save(
 
     # 로그인 세션 정보 갱신
     request.session['user_nickname'] = nickname
+    request.session['user_nickname_color'] = nickname_colors
     request.session['user_email'] = profile_email
     request.session['user_phone'] = profile_phone
 
@@ -725,6 +881,8 @@ def mypage_withdraw(
     password: str = Form(),
     session: Session = Depends(get_session)
 ):
+
+    # 로그인한 회원의 고유번호
     user_code = request.session.get('user_code')
 
     try:
@@ -856,6 +1014,7 @@ def mypage_plans(
     if sort == 'oldest':
         order_by = 'tp.plan_created_at ASC, tp.plan_code ASC'
 
+    # 시작일이 빠른 순서대로 정렬하되 시작일이 비어있으면 뒤로 보냄
     elif sort == 'start':
         order_by = '''
             start_date IS NULL,
@@ -928,6 +1087,7 @@ def mypage_plan_detail(
     schedule_code: int = 0,
     session: Session = Depends(get_session)
 ):
+    # 로그인한 회원의 고유번호
     user_code = request.session.get('user_code')
 
     if user_code is None:
@@ -1043,6 +1203,7 @@ def mypage_plan_edit(
     schedule_has_accommodation: str = Form(''),
     session: Session = Depends(get_session)
 ):
+    # 로그인한 회원의 고유번호
     user_code = request.session.get('user_code')
 
     if user_code is None:
@@ -1257,6 +1418,7 @@ def mypage_plan_complete(
     plan_code: int = Form(),
     session: Session = Depends(get_session)
 ):
+    # 로그인한 회원의 고유번호
     user_code = request.session.get('user_code')
 
     if user_code is None:
@@ -1316,6 +1478,7 @@ def mypage_plan_delete(
     plan_code: int = Form(),
     session: Session = Depends(get_session)
 ):
+    # 로그인한 회원의 고유번호
     user_code = request.session.get('user_code')
 
     if user_code is None:
@@ -2308,11 +2471,32 @@ def mypage_ticket_detail(
     else:
         page_name = 'pages/mypage/ticket_detail.html'
 
+    # 닉네임 색상 구성
+    nickname = request.session.get('user_nickname', '')
+    colors = request.session.get('user_nickname_color', [])
+
+    nickname_result = []
+
+    for i in range(len(nickname)):
+        color = ''
+
+        if len(colors) == 1:
+            color = colors[0]
+
+        elif i < len(colors):
+            color = colors[i]
+
+        nickname_result.append({
+            'character': nickname[i],
+            'color': color
+        })
+
     return templates.TemplateResponse(
         request=request,
         name=page_name,
         context={
-            'ticket': ticket
+            'ticket': ticket,
+            'nickname_result': nickname_result
         }
     )
 

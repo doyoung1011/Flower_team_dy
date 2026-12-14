@@ -26,31 +26,59 @@
         <a class="is-active" href="/mypage/tickets">내 문의</a>
     </nav>
     <section class="content-card " data-ticket-code="{{ ticket.support_code }}">
-        <div class="ticket-heading"><span class="status status--answered">답변 완료</span>
-            <h2>{{ ticket.support_title }}</h2>
-        </div>
-        <div class="ticket-meta"><span class="ticket-meta-item"><span class="ticket-meta-label">작성일</span><time>{{
-                    ticket.support_created_at }}</time></span><span class="ticket-meta-item"><span
-                    class="ticket-meta-label">작성자</span><strong>{{ request.session.get('user_nickname') or ''
-                    }}</strong></span></div>
+    <div class="ticket-heading">
+        <span class="status status--answered">답변 완료</span>
+        <h2>{{ ticket.support_title }}</h2>
+    </div>
+    <div class="ticket-meta">
+        <span class="ticket-meta-item">
+            <span class="ticket-meta-label">작성일</span>
+            <time>{{ ticket.support_created_at }}</time>
+        </span>
+        <span class="ticket-meta-item">
+            <span class="ticket-meta-label">작성자</span>
+            <strong>
+                {%- for item in nickname_result -%}
+                    <span style="color: {{ item.color }}">{{- item.character -}}</span>
+                {%- endfor %}
+            </strong>
+        </span>
+    </div>
         <p>{{ ticket.support_content }}</p>
         <div class="answer-panel">
             <h3>운영자 답변</h3>
             <p>{{ ticket.support_answer or '' }}</p>
         </div>
-        <!-- 기존 문의의 답변에 이어지는 추가 문의입니다. 새 문의로 생성하지 않습니다.
-등록 성공 후 기존 문의 상태를 답변 대기로 갱신하고 목록·상세·관리자 화면에 동일하게 반영합니다.
-실제 저장 및 상태 변경은 추후 JS/서버에서 연결합니다. -->
+        <!--
+            기존 문의의 답변에 이어지는 추가 문의입니다.
+            새 문의로 생성하지 않습니다.
+            등록 성공 후 기존 문의 상태를 답변 대기로 변경합니다.
+        -->
         <details class="ticket-followup">
             <summary><span class="button button--small">추가 문의하기</span></summary>
             <div class="ticket-followup-compose">
-                <div class="field"><label for="ticket-followup-content">추가 문의 내용</label><textarea class="textarea"
-                        id="ticket-followup-content" name="followup_content" rows="4"
-                        placeholder="운영자 답변에 이어서 문의할 내용을 입력해 주세요."></textarea></div>
+                <div class="field">
+                    <label for="ticket-followup-content">추가 문의 내용</label>
+
+                    <textarea
+                        class="textarea"
+                        id="ticket-followup-content"
+                        name="followup_content"
+                        rows="4"
+                        placeholder="운영자 답변에 이어서 문의할 내용을 입력해 주세요."></textarea>
+                </div>
                 <p class="field-help">추가 문의를 등록하면 문의 상태가 ‘답변 대기’로 변경됩니다.</p>
-                <div class="form-actions"><button type="button" class="button button--primary"
-                        data-action="send-ticket-followup" disabled data-ticket-target="current-ticket"
-                        data-next-status="pending">추가 문의 등록</button></div>
+                <div class="form-actions">
+                    <button
+                        type="button"
+                        class="button button--primary"
+                        data-action="send-ticket-followup"
+                        disabled
+                        data-ticket-target="current-ticket"
+                        data-next-status="pending">
+                        추가 문의 등록
+                    </button>
+                </div>
             </div>
         </details>
         <!-- <p class="field-help">문의 수정·삭제 및 추가 문의 등록은 추후 연결 예정입니다.</p> -->

@@ -26,13 +26,26 @@
         <a class="is-active" href="/mypage/tickets">내 문의</a>
     </nav>
     <section class="content-card " data-ticket-code="{{ ticket.support_code }}">
-        <div class="ticket-heading"><span class="status status--pending">답변 대기</span>
-            <h2>{{ ticket.support_title }}</h2>
-        </div>
-        <div class="ticket-meta"><span class="ticket-meta-item"><span class="ticket-meta-label">작성일</span><time>{{
-                    ticket.support_created_at }}</time></span><span class="ticket-meta-item"><span
-                    class="ticket-meta-label">작성자</span><strong>{{ request.session.get('user_nickname') or ''
-                    }}</strong></span></div>
+    <div class="ticket-heading">
+        <span class="status status--pending">답변 대기</span>
+        <h2>{{ ticket.support_title }}</h2>
+    </div>
+
+    <div class="ticket-meta">
+        <span class="ticket-meta-item">
+            <span class="ticket-meta-label">작성일</span>
+            <time>{{ ticket.support_created_at }}</time>
+        </span>
+
+        <span class="ticket-meta-item">
+            <span class="ticket-meta-label">작성자</span>
+            <strong>
+                {%- for item in nickname_result -%}
+                    <span style="color: {{ item.color }}">{{- item.character -}}</span>
+                {%- endfor %}
+            </strong>
+        </span>
+    </div>
         <p>{{ ticket.support_content }}</p>
         <div class="field">
             <label for="ticket-edit">문의 내용</label>
@@ -41,11 +54,18 @@
         </div>
         <!-- <p class="field-help">문의 수정·삭제 및 추가 문의 등록은 추후 연결 예정입니다.</p> -->
         <div class="form-actions action-group-balanced action-group--4">
-            <button type="button" class="button button--primary"
-                    data-action="save-ticket">문의 수정</button>
-
-            <button type="button" class="button button--danger"
-                    data-action="delete-ticket">내 문의 삭제</button>
+            <button
+                type="button"
+                class="button button--primary"
+                data-action="save-ticket">
+                문의 수정
+            </button>
+            <button 
+                type="button" 
+                class="button button--danger"
+                data-action="delete-ticket">
+                내 문의 삭제
+            </button>
             <a class="button" href="/support">새 문의하기</a>
             <a class="button" href="/mypage/tickets">문의 목록으로</a>
         </div>
