@@ -156,3 +156,122 @@
 /* V3 responsive refinements */
 @media (max-width:768px) { .service-page .result-grid { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:480px) { .service-page .option-card { padding:16px; } .service-page .option-card.is-selected { padding:15px; } .service-page .question-bubble { padding:14px; } .service-page .day-card h3 { padding:12px; } }
+
+
+/* LangGraph 동적 추천 결과 화면 */
+.service-page .result-grid .option-card > .button {
+    width: 100%;
+    min-height: 44px;
+    margin-top: auto;
+}
+.service-page .day-card {
+    border: 1px solid var(--border-color, #d8e2dc);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+.service-page .day-card h3 {
+    margin: 0 0 12px;
+}
+.service-page .schedule-stop {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-color, #e5e7eb);
+}
+.service-page .stop-order {
+    display: inline-flex;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--surface-muted, #f1f5f2);
+    font-weight: 700;
+}
+.service-page .schedule-stop p {
+    margin: 4px 0 0;
+}
+.service-page .info-list {
+    display: grid;
+    grid-template-columns: minmax(100px, 160px) minmax(0, 1fr);
+    gap: 8px 16px;
+    margin-top: 20px;
+}
+.service-page .info-list dt {
+    font-weight: 700;
+}
+.service-page .info-list dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.service-page .field-help {
+    color: var(--text-muted, #64748b);
+    font-size: .9rem;
+    line-height: 1.5;
+}
+@media (max-width: 600px) {
+    .service-page .info-list {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+    .service-page .info-list dd {
+        margin-bottom: 8px;
+    }
+}
+
+/* ========================================
+   출발지 · 목적지 입력 필드 정렬 보정
+   두 필드의 라벨/입력창 간격과 입력창 높이를 통일
+======================================== */
+
+.service-page .form-grid > .location-field {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: start;
+    gap: 10px;
+}
+
+.service-page .form-grid > .location-field > label:first-child {
+    display: block;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.service-page .form-grid > .location-field > input.input {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    height: 50px !important;
+    min-height: 50px !important;
+    margin: 0;
+    padding-block: 0;
+}
+
+.service-page .form-grid > .location-field > .check {
+    margin: 0;
+}
+
+
+/* 맞춤 추천: 현재 선택된 추천 방식이 aria-pressed 상태로도 분명히 보이도록 한다. */
+.service-page .recommendation-methods [data-action="cbf"][aria-pressed="true"],
+.service-page .recommendation-methods [data-action="cf"][aria-pressed="true"] {
+    background: var(--primary, #315b45);
+    border-color: var(--primary, #315b45);
+    color: #fff;
+    box-shadow: 0 0 0 2px rgba(49, 91, 69, .18);
+}
+.service-page .recommendation-methods [data-action="cbf"][aria-pressed="false"],
+.service-page .recommendation-methods [data-action="cf"][aria-pressed="false"] {
+    background: #fff;
+    color: inherit;
+}
+.service-page .recommendation-methods > .button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+#personalized-status[data-state="error"] { color: var(--error, #b42318); }
+#personalized-status[data-state="normal"] { color: var(--text-muted, #64748b); }

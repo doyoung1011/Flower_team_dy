@@ -1,0 +1,13 @@
+{% extends "pages/layout/layout.html" %}
+
+{% block title %}추천 일정 상세 | FLOWER{% endblock %}
+{% block css %}<link rel="stylesheet" href="/css/planner/pages.css">{% endblock %}
+{% block content %}
+<div class="container service-page" id="planner-option-detail-root" data-option-no="{{ option_no }}">
+  <p class="breadcrumb"><a href="/">홈</a> <span>/</span> <a href="/planner/result">추천 일정</a> <span>/</span> 상세 보기</p>
+  <div class="page-title"><div><h1 id="option-detail-title">추천 일정 {{ option_no }}</h1><p id="option-detail-theme" class="field-help"></p></div></div>
+  <section class="content-card"><p id="option-detail-status" class="field-help">일정 정보를 불러오는 중입니다.</p><div class="itinerary" id="option-detail-days"></div></section>
+  <div class="form-actions"><a class="button" href="/planner/result">다른 추천 일정 보기</a><a class="button button--primary" href="/planner?restore=1">조건 수정하기</a></div>
+</div>
+{% endblock %}
+{% block js %}<script src="/js/planner/option_detail.js" defer></script>{% endblock %}

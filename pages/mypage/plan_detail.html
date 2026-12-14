@@ -58,12 +58,14 @@
                         <strong>
                             {{ schedule.schedule_title }}
                         </strong>
-                        <p>
-                            시작: {{ schedule.schedule_start_time }}
-                        </p>
-                        <p>
-                            종료: {{ schedule.schedule_end_time }}
-                        </p>
+                        {% if schedule.schedule_start_time and schedule.schedule_end_time
+                            and schedule.schedule_start_time.strftime('%H:%M:%S') == '00:00:00'
+                            and schedule.schedule_end_time.strftime('%H:%M:%S') == '00:00:00' %}
+                        <p>방문일: {{ schedule.schedule_start_time.strftime('%Y.%m.%d') }}</p>
+                        {% else %}
+                        <p>시작: {{ schedule.schedule_start_time or '미정' }}</p>
+                        <p>종료: {{ schedule.schedule_end_time or '미정' }}</p>
+                        {% endif %}
                         <p>
                             예산:
                             {% if schedule.schedule_budget is not none %}
