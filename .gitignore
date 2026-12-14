@@ -6,5 +6,7 @@ __pycache__/
 .DS_Store
 review/screenshots/
 
+router/testing_router.py
+
 # ML 학습 모델
 assets/ml/models/*.pkl
