@@ -34,10 +34,9 @@
         </div>
         <h3 id="selected-plan-title">선택한 일정</h3>
         <p id="selected-plan-theme" class="field-help"></p>
-        <figure class="map-placeholder" id="planner-result-map" aria-label="선택한 일정의 지도 위치 표시 영역">
-            <div class="map-water"></div>
-            <div class="map-road"></div>
-            <figcaption id="planner-result-map-caption">지도·경로 표시 영역 · Kakao 지도 연동 예정</figcaption>
+        <figure class="planner-map-figure" aria-label="선택한 일정의 실제 지도 및 방문지 위치">
+            <div id="planner-result-map" class="planner-kakao-map" role="application" aria-label="카카오 지도"></div>
+            <figcaption id="planner-result-map-caption" class="planner-map-caption">지도를 불러오는 중입니다.</figcaption>
         </figure>
         <div class="itinerary" id="selected-plan-days"></div>
         <dl class="info-list" id="planner-system-info"></dl>
@@ -68,5 +67,8 @@
 {% endblock %}
 
 {% block js %}
+{% if kakao_map_app_key %}
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey={{ kakao_map_app_key|urlencode }}&autoload=false" defer></script>
+{% endif %}
 <script src="/js/planner/result.js" defer></script>
 {% endblock %}

@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from router import main_router, auth_router, travel_router, board_router, planner_router
 from router import mypage_router, support_router, admin_router, layout_router, error_router
-from router import testing_router
+# from router import testing_router
 
 from fastapi.responses import RedirectResponse
 
@@ -78,7 +78,7 @@ app.include_router(support_router.router)
 app.include_router(admin_router.router)
 app.include_router(layout_router.router)
 app.include_router(error_router.router)
-app.include_router(testing_router.router)
+# app.include_router(testing_router.router)
 
 if __name__ == '__main__' :
     import uvicorn

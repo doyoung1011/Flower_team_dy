@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -1344,62 +1345,153 @@ def planner_directions(state: State) -> dict[str, Any]:
             },
         }
 
-    # 자동차 길찾기는 카카오모빌리티 REST API 키를 사용한다.
+    # 자동차 길찾기는 카카오모빌리티 다중 경유지 API를 사용한다.
+    # 공식 규격: POST /v1/waypoints/directions, JSON body의 origin/destination/waypoints.
+    # KAKAO_MAP_API_KEY는 브라우저 JavaScript SDK용이므로 REST 인증에 사용하지 않는다.
     try:
-        from config import KAKAO_MAP_API_KEY
-        api_key = KAKAO_MAP_API_KEY
+        # config import 과정에서 프로젝트 .env가 로드되는 기존 구조를 유지한다.
+        import config as _project_config  # noqa: F401
     except Exception:
-        api_key = None
+        pass
+    api_key = os.getenv("KAKAO_REST_API_KEY") or os.getenv("KAKAO_API_KEY")
     if not api_key:
-        return {"directions_result": {"status": "unavailable", "reason": "카카오 REST API 키(KAKAO_API_KEY)가 설정되지 않았습니다."}}
+        return {"directions_result": {
+            "status": "unavailable",
+            "reason": "서버 환경변수 KAKAO_REST_API_KEY(또는 기존 KAKAO_API_KEY)가 설정되지 않았습니다.",
+        }}
 
     for option in options:
         option_routes = []
         for day in option.get("days", []):
             stops = day.get("places", [])
-            day_routes = []
-            for index in range(len(stops) - 1):
-                origin = stops[index]
-                destination = stops[index + 1]
-                coords = (origin.get("place_longitude"), origin.get("place_latitude"), destination.get("place_longitude"), destination.get("place_latitude"))
-                if any(value is None for value in coords):
-                    day_routes.append({"status": "unavailable", "reason": "장소 좌표가 없어 경로를 조회할 수 없습니다."})
-                    continue
-                try:
-                    response = requests.get(
-                        "https://apis-navi.kakaomobility.com/v1/directions",
-                        headers={"Authorization": f"KakaoAK {api_key}"},
-                        params={
-                            "origin": f"{coords[0]},{coords[1]}",
-                            "destination": f"{coords[2]},{coords[3]}",
-                            "priority": "RECOMMEND",
-                        }, timeout=10,
-                    )
-                    response.raise_for_status()
-                    payload = response.json()
-                    route = (payload.get("routes") or [{}])[0]
-                    if route.get("result_code") != 0:
-                        day_routes.append({"status": "unavailable", "reason": route.get("result_msg", "경로를 찾을 수 없습니다.")})
-                        continue
-                    summary = route.get("summary", {})
-                    day_routes.append({
-                        "status": "completed", "origin": origin.get("place_title"),
-                        "destination": destination.get("place_title"),
-                        "distance_m": summary.get("distance"), "duration_sec": summary.get("duration"),
-                    })
-                except Exception as exc:
-                    day_routes.append({"status": "unavailable", "reason": f"카카오 길찾기 실패: {type(exc).__name__}"})
+            # 하루 일정 전체를 하나의 다중 경유지 경로로 요청한다.
+            if len(stops) < 2:
+                day["directions"] = []
+                continue
+            if len(stops) > 32:  # 출발/도착 외 경유지는 최대 30개
+                day_routes = [{
+                    "status": "unavailable",
+                    "reason": "하루 경유지가 30개를 초과해 경로를 조회할 수 없습니다.",
+                }]
+                day["directions"] = day_routes
+                option_routes.extend(day_routes)
+                continue
+
+            def _route_point(place: dict[str, Any]) -> dict[str, Any]:
+                longitude = float(place.get("place_longitude"))
+                latitude = float(place.get("place_latitude"))
+                if not (-180 <= longitude <= 180 and -90 <= latitude <= 90):
+                    raise ValueError("좌표 범위 오류")
+                return {
+                    "name": str(place.get("place_title") or "여행지")[:100],
+                    "x": longitude,  # X = 경도
+                    "y": latitude,   # Y = 위도
+                }
+
+            try:
+                origin = _route_point(stops[0])
+                destination = _route_point(stops[-1])
+                waypoints = [_route_point(place) for place in stops[1:-1]]
+            except (TypeError, ValueError):
+                day_routes = [{
+                    "status": "unavailable",
+                    "reason": "일부 여행지의 경도·위도 좌표가 없거나 올바르지 않습니다.",
+                }]
+                day["directions"] = day_routes
+                option_routes.extend(day_routes)
+                continue
+
+            request_body = {
+                "origin": origin,
+                "destination": destination,
+                "waypoints": waypoints,
+                "priority": "RECOMMEND",
+                "alternatives": False,
+                "road_details": True,
+                "summary": False,
+            }
+            try:
+                response = requests.post(
+                    "https://apis-navi.kakaomobility.com/v1/waypoints/directions",
+                    headers={
+                        "Authorization": f"KakaoAK {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json=request_body,
+                    timeout=15,
+                )
+                response.raise_for_status()
+                payload = response.json()
+                route = (payload.get("routes") or [{}])[0]
+                if route.get("result_code") != 0:
+                    day_routes = [{
+                        "status": "unavailable",
+                        "reason": route.get("result_msg") or "카카오모빌리티에서 경로를 찾지 못했습니다.",
+                    }]
+                else:
+                    summary = route.get("summary") or {}
+                    route_path = []
+                    for section in route.get("sections") or []:
+                        for road in section.get("roads") or []:
+                            vertexes = road.get("vertexes") or []
+                            for point_index in range(0, len(vertexes) - 1, 2):
+                                try:
+                                    longitude = float(vertexes[point_index])
+                                    latitude = float(vertexes[point_index + 1])
+                                except (TypeError, ValueError):
+                                    continue
+                                if -180 <= longitude <= 180 and -90 <= latitude <= 90:
+                                    point = [longitude, latitude]
+                                    if not route_path or route_path[-1] != point:
+                                        route_path.append(point)
+                    day_routes = [{
+                        "status": "completed",
+                        "mode": "자가용",
+                        "origin": stops[0].get("place_title"),
+                        "destination": stops[-1].get("place_title"),
+                        "waypoints": [place.get("place_title") for place in stops[1:-1]],
+                        "distance_m": summary.get("distance"),
+                        "duration_sec": summary.get("duration"),
+                        "taxi_fare": (summary.get("fare") or {}).get("taxi"),
+                        "toll_fare": (summary.get("fare") or {}).get("toll"),
+                        "path": route_path,
+                        "section_count": len(route.get("sections") or []),
+                    }]
+            except requests.HTTPError as exc:
+                status_code = exc.response.status_code if exc.response is not None else "unknown"
+                day_routes = [{
+                    "status": "unavailable",
+                    "reason": f"카카오모빌리티 길찾기 HTTP 오류({status_code})",
+                }]
+            except requests.RequestException as exc:
+                day_routes = [{
+                    "status": "unavailable",
+                    "reason": f"카카오모빌리티 길찾기 통신 오류: {type(exc).__name__}",
+                }]
+            except (ValueError, TypeError, KeyError) as exc:
+                day_routes = [{
+                    "status": "unavailable",
+                    "reason": f"카카오모빌리티 응답을 처리하지 못했습니다: {type(exc).__name__}",
+                }]
+
             day["directions"] = day_routes
             option_routes.extend(day_routes)
         all_routes.append({"option_id": option.get("option_id"), "routes": option_routes})
 
-    completed = sum(1 for item in all_routes for route in item["routes"] if route.get("status") == "completed")
+    completed = sum(
+        1 for item in all_routes for route in item["routes"]
+        if route.get("status") == "completed"
+    )
     total = sum(len(item["routes"]) for item in all_routes)
     return {
         "plan_options": options,
         "directions_result": {
             "status": "completed" if total and completed == total else ("partial" if completed else "unavailable"),
-            "mode": "자가용", "completed_routes": completed, "total_routes": total, "by_option": all_routes,
+            "mode": "자가용",
+            "completed_routes": completed,
+            "total_routes": total,
+            "by_option": all_routes,
+            "reason": None if completed else "좌표, REST API 인증 또는 경로 탐색 결과를 확인해 주세요.",
         },
     }
 
@@ -1867,7 +1959,16 @@ def planner_input(request: Request):
 
 @router.get("/planner/result")
 def planner_result(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/planner/result.html")
+    # JavaScript 키만 템플릿에 전달한다. REST 키는 절대 브라우저에 노출하지 않는다.
+    try:
+        from config import KAKAO_MAP_API_KEY
+        map_app_key = KAKAO_MAP_API_KEY or ""
+    except Exception:
+        map_app_key = ""
+    return templates.TemplateResponse(
+        request=request, name="pages/planner/result.html",
+        context={"kakao_map_app_key": map_app_key},
+    )
 
 
 @router.get("/planner/personalized")

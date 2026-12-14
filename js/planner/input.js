@@ -23,26 +23,46 @@ window.addEventListener('DOMContentLoaded', () => {
     const analysisLoadingText = byId('planner-analysis-loading-text');
 
     function setAnalysisLoading(loading, message) {
-        if (analysisLoading) analysisLoading.hidden = !loading;
+        if (analysisLoading) {
+            analysisLoading.hidden = !loading;
+            analysisLoading.setAttribute('aria-busy', String(loading));
+        }
         if (analysisLoadingText && message) analysisLoadingText.textContent = message;
         if (loading) {
             if (analyzeButton) analyzeButton.disabled = true;
             if (retryButton) retryButton.disabled = true;
             if (reanalyzeButton) reanalyzeButton.disabled = true;
             if (generateButton) generateButton.disabled = true;
+            return;
+        }
+
+        if (analyzeButton) analyzeButton.disabled = false;
+        if (retryButton) retryButton.disabled = false;
+        if (reanalyzeButton) reanalyzeButton.disabled = !(additionalAnswer?.value.trim());
+        if (generateButton) {
+            const review = latestResponse?.reviewer_node?.review_result;
+            const options = latestResponse?.planner_node?.plan_options || [];
+            generateButton.disabled = !(latestResponse?.condition_check === 'OK' && review?.passed && options.length);
         }
     }
 
     let latestQuestion = {};
     let latestResult = {};
+    let requestInFlight = false;
     let latestResponse = null;
     let additionalAnswerHistory = [];
 
     // 결과 화면에서 조건을 수정하거나 맞춤 추천에서 특정 장소를 선택해 돌아오면
     // 사용자가 입력했던 값을 복원한다. 복원 후에도 모든 필드는 직접 수정할 수 있다.
     const queryParams = new URLSearchParams(window.location.search);
-    const shouldRestoreDraft = queryParams.get('restore') === '1' || queryParams.has('place_code');
+    const isNewForcedPlaceFlow = queryParams.has('place_code');
+    // 결과 화면의 '여행 조건 수정'에서만 기존 조건을 복원한다.
+    // 맞춤 추천의 '이 여행지로 일정 추천받기'는 새 여행이므로 이전 초안을 사용하지 않는다.
+    const shouldRestoreDraft = queryParams.get('restore') === '1' && !isNewForcedPlaceFlow;
     const draftKey = 'flowerPlannerInputDraft';
+    if (isNewForcedPlaceFlow) {
+        try { sessionStorage.removeItem(draftKey); } catch (_) { /* 새 입력 화면은 계속 표시한다. */ }
+    }
     function saveFormDraft() {
         const draft = {};
         document.querySelectorAll('input[name], select[name], textarea[name]').forEach((element) => {
@@ -177,6 +197,8 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     async function dataSend() {
+        if (requestInFlight) return;
+        requestInFlight = true;
         setAnalysisLoading(true, '여행 조건을 분석하고 적합한 여행지를 찾고 있습니다. 잠시만 기다려 주세요.');
         if (analyzeButton) analyzeButton.disabled = true;
         if (retryButton) retryButton.disabled = true;
@@ -243,9 +265,8 @@ window.addEventListener('DOMContentLoaded', () => {
             alert(`여행 조건 분석 중 오류가 발생했습니다.\n${error.message}`);
             renderAdditionalQuestions({});
         } finally {
+            requestInFlight = false;
             setAnalysisLoading(false);
-            if (analyzeButton) analyzeButton.disabled = false;
-            if (retryButton) retryButton.disabled = false;
         }
     }
 
@@ -326,12 +347,14 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     async function additionalData() {
+        if (requestInFlight) return;
         const answer = additionalAnswer?.value.trim() || '';
         if (!answer) {
             alert('추가 답변을 입력해 주세요.');
             return;
         }
 
+        requestInFlight = true;
         setAnalysisLoading(true, '추가 답변을 반영해 여행 조건을 다시 분석하고 있습니다.');
         if (reanalyzeButton) reanalyzeButton.disabled = true;
         // 분석 이후 기본 입력이 바뀌었을 수 있으므로 현재 폼을 기준으로 다시 보낸다.
@@ -376,6 +399,7 @@ window.addEventListener('DOMContentLoaded', () => {
             additionalAnswerHistory.pop();
             if (reanalyzeButton) reanalyzeButton.disabled = false;
         } finally {
+            requestInFlight = false;
             setAnalysisLoading(false);
         }
     }
