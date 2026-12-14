@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<!-- 맞춤 추천 화면 시작: 예시 데이터는 HTML에 직접 작성 -->
+<!-- 맞춤 추천 화면: 추천 결과는 API 응답의 place_code를 사용해 렌더링 -->
 <div class="container service-page">
 <p class="breadcrumb">
 <a class="" href="/">홈</a> <span>/</span> 맞춤 추천</p>
@@ -26,9 +26,24 @@
 <div class="field">
 <label for="personal-region">관심 지역</label>
 <select class="select" id="personal-region" name="personal_region">
-<option>전체</option>
-<option>강원특별자치도</option>
-<option>제주특별자치도</option>
+<option value="전체" selected>전체</option>
+<option value="서울특별시">서울특별시</option>
+<option value="부산광역시">부산광역시</option>
+<option value="대구광역시">대구광역시</option>
+<option value="인천광역시">인천광역시</option>
+<option value="광주광역시">광주광역시</option>
+<option value="대전광역시">대전광역시</option>
+<option value="울산광역시">울산광역시</option>
+<option value="세종특별자치시">세종특별자치시</option>
+<option value="경기도">경기도</option>
+<option value="강원특별자치도">강원특별자치도</option>
+<option value="충청북도">충청북도</option>
+<option value="충청남도">충청남도</option>
+<option value="전북특별자치도">전북특별자치도</option>
+<option value="전라남도">전라남도</option>
+<option value="경상북도">경상북도</option>
+<option value="경상남도">경상남도</option>
+<option value="제주특별자치도">제주특별자치도</option>
 </select>
 </div>
 <div class="field">
@@ -36,11 +51,12 @@
 <input class="input" id="personal-interests" name="personal_interests" type="text" value="자연관광"  >
 </div>
 </div>
-<div class="row">
-<button type="button" class="button button--primary" data-action="cbf">내 취향 기반 추천</button>
-<button type="button" class="button " data-action="cf">비슷한 사용자 기반 추천</button>
-<button type="button" class="button " data-action="personalized-retry">맞춤 여행지 다시 추천받기</button>
+<div class="row recommendation-methods">
+<button type="button" class="button button--primary" data-action="cbf" aria-pressed="true">내 취향 기반 추천</button>
+<button type="button" class="button" data-action="cf" aria-pressed="false">비슷한 사용자 기반 추천</button>
+<button type="button" class="button" data-action="personalized-retry">맞춤 여행지 다시 추천받기</button>
 </div>
+<p id="personalized-status" class="field-help" role="status" aria-live="polite">내 취향 기반 추천을 준비하고 있습니다.</p>
 <p class="field-help">북마크와 연결 가능한 본인 활동을 활용하는 CF·CBF 추천 UI입니다. 활동이 부족하면 일반 추천으로 대체합니다.</p>
 </section>
 <div class="travel-grid">

@@ -4883,8 +4883,32 @@ def board_review_detail_report(request: Request):
 
 # 여행 계획작성...
 @router.get("/board/plans/write")
-def board_plan_write(request: Request):
-    return templates.TemplateResponse(request=request, name="pages/board/plan/write.html")
+def board_plan_write(
+    request: Request,
+    plan_code: Optional[int] = None,
+    session: Session = Depends(get_session),
+):
+    selected_plan = None
+    plan_schedules = []
+    user_code = request.session.get("user_code")
+    if plan_code and user_code is not None:
+        selected_plan = session.execute(text("""
+            SELECT plan_code, plan_title, plan_created_at
+            FROM travel_plans
+            WHERE plan_code = :plan_code AND user_code = :user_code
+        """), {"plan_code": plan_code, "user_code": user_code}).mappings().first()
+        if selected_plan:
+            plan_schedules = session.execute(text("""
+                SELECT schedule_day, schedule_order, schedule_title, schedule_content
+                FROM travel_schedules
+                WHERE plan_code = :plan_code
+                ORDER BY schedule_day, schedule_order
+            """), {"plan_code": plan_code}).mappings().all()
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/board/plan/write.html",
+        context={"selected_plan": selected_plan, "plan_schedules": plan_schedules},
+    )
 
 
 
