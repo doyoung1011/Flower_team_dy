@@ -5330,12 +5330,6 @@ def board_plan_itinerary(
     
 
 
-# # 여행 계획작성...
-# @router.get("/board/plans/write")
-# def board_plan_write(request: Request):
-#     return templates.TemplateResponse(request=request, name="pages/board/plan/write.html")
-
-
 
 @router.get("/board/plans/edit")
 def board_plan_edit(request: Request):
@@ -5611,6 +5605,106 @@ async def board_reviews_draft_get(
         'result' : result
     }
  
+
+# 여행 계획작성...
+# plan코드 넘겨 받아서 하는 것으로 하고
+# 임시저장같은거 패스하고 그냥 글작성하는 것처럼 바로 만들어야징
+# @router.get("/board/plans/write")
+# def board_plans_write(
+#     request:Request,
+#     board_code:int,
+#     board_draft_code:Optional[int]=None,
+#     session: Session = Depends(get_session)
+# ):
+#     print("여행 후기 작성화면 잘 들어왔니??")
+
+#     user_code=request.session.get('user_code')
+
+#     # 여행 후기 게시판에 임시작성 글이 있었는 지 체크함
+#     draft_chk=text(
+#         '''
+#         select
+#              board_draft_code,
+#              board_draft_title,
+#              board_draft_content,
+#              board_draft_private
+#         from board_drafts
+#         WHERE
+#                 user_code = :user_code
+#                 AND board_type = 'REVIEW'
+#         order by board_draft_created_at
+#         LIMIT 5
+#         '''
+#     )
+
+#     result=session.exec(
+#         draft_chk,
+#         params={
+#            'user_code':user_code,
+#            'board_draft_code':board_draft_code
+#         }
+#     ).mappings().fetchall()
+
+#     # board_code를 기반으로 연결된 plan_code 찾기
+#     travel_plans_detail = text('''
+#         select *
+#         from board_posts as bp
+#         join travel_plans as tp
+#         on bp.plan_code = tp.plan_code
+#         join travel_plan_history as tph
+#         on tp.plan_code = tph.plan_code
+#         join travel_schedules as ts
+#         on tp.plan_code = ts.plan_code
+#         where bp.board_code = :board_code
+#         and bp.user_code = :user_code
+#         and tp.plan_is_completed = 1
+#         order by ts.schedule_day asc, ts.schedule_order asc
+#     ''')
+
+#     plans_detail = session.execute(
+#         travel_plans_detail,
+#         {
+#             'board_code':board_code,
+#             'user_code':user_code
+#         }
+#     ).mappings().fetchall()
+
+#     # 여행 계획이 존재하는지 확인
+#     if plans_detail:
+
+#         plan_detail_title = plans_detail[0]['plan_title']
+#         plan_detail_complete = plans_detail[0]['plan_is_completed']
+
+#         plan_detail_start_time = plans_detail[0]['schedule_start_time'].strftime("%Y.%m.%d")
+#         plan_detail_end_time = plans_detail[-1]['schedule_end_time'].strftime("%m.%d")
+
+#     else:
+#         plan_detail_title = None
+#         plan_detail_complete = None
+#         plan_detail_start_time = None
+#         plan_detail_end_time = None
+
+#     print('-'*30)
+#     print(plan_detail_title)
+#     print(plan_detail_complete)
+#     print(plan_detail_start_time)
+#     print(plan_detail_end_time)
+
+#     return templates.TemplateResponse(
+#         request=request,
+#         name="pages/board/review/write.html",
+#         context={
+#             'user_id': request.session.get('user_id'),
+#             'result':result,
+#             'completed':plans_detail,
+#             'board_code':board_code,
+#             'plan_detail_title':plan_detail_title,
+#             'plan_detail_complete':plan_detail_complete,
+#             'plan_detail_start_time':plan_detail_start_time,
+#             'plan_detail_end_time':plan_detail_end_time
+#         }
+#     )
+
 
 
 
