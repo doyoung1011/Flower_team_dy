@@ -5609,104 +5609,295 @@ async def board_reviews_draft_get(
 # 여행 계획작성...
 # plan코드 넘겨 받아서 하는 것으로 하고
 # 임시저장같은거 패스하고 그냥 글작성하는 것처럼 바로 만들어야징
-# @router.get("/board/plans/write")
-# def board_plans_write(
-#     request:Request,
-#     board_code:int,
-#     board_draft_code:Optional[int]=None,
-#     session: Session = Depends(get_session)
-# ):
-#     print("여행 후기 작성화면 잘 들어왔니??")
+@router.get("/board/plans/write")
+def board_plan_write(
+    request:Request,
+    plan_code:Optional[int]=None,
+    board_draft_code:Optional[int]=None, #임시저장 글이 있을 수도있음
+    session: Session = Depends(get_session)
+):
+    print("여행 후기 작성화면 잘 들어왔니??")
+    
+    user_code=request.session.get('user_code')
+    
+    
+    # 여행 후기 게시판에 임시작성 글이 있었는 지 체크함
+    
+    draft_chk=text(
+        '''
+        select
+             board_draft_code,
+             board_draft_title,
+             board_draft_content,
+             board_draft_private
+        from board_drafts
+        WHERE 
+                user_code = :user_code
+                AND board_type = 'plan'
+        order by board_draft_created_at 
+             
+        LIMIT 5
+        '''
+        )
+    result=session.exec(
+        draft_chk,
+        params={
+           'user_code':user_code,
+            'board_draft_code':board_draft_code
+        }
+    ).mappings().fetchall()
+    
+    # travel_plans여기서 여행 완료된걸 select해서 보여주면 될듯
+    
+    travel_plans=text(
+        '''
+        select * 
+        from travel_plans
+        where user_code=:user_code
+        and plan_is_completed=1
+        '''
+    )
+    completed=session.execute(
+        travel_plans,
+        {
+          'user_code':user_code,
+          'plan_code': plan_code 
+        }
+    ).mappings().fetchall()
+    
+    travel_plans_detail = text('''
+        select * 
+        from travel_plans as tp
+        join travel_plan_history as tph
+        on tp.plan_code = tph.plan_code
+        join travel_schedules as ts
+        on tp.plan_code = ts.plan_code
+        where tp.plan_code = :plan_code            
+    ''')
+    
+    plans_detail = session.execute(travel_plans_detail,{
+        'plan_code' : plan_code
+    }).mappings().fetchall()
+    
+    plan_detail_title = plans_detail[0]['plan_title']
+    plan_detail_complete = plans_detail[0]['plan_is_completed']
+    plan_detail_start_time = plans_detail[0]['schedule_start_time'].strftime("%Y.%m.%d")
+    plan_detail_end_time = plans_detail[-1]['schedule_end_time'].strftime("%m.%d")
+    
+    print('-'*30)
+    print(plan_detail_title)
+    print(plan_detail_complete)
+    print(plan_detail_start_time)
+    print(plan_detail_end_time)
 
-#     user_code=request.session.get('user_code')
+    return templates.TemplateResponse(request=request, 
+            name="pages/board/plan/write.html",
+            context={
+               'user_id': request.session.get('user_id'),
+               'result':result,
+               'completed':completed,
+               'plan_code':plan_code,
+               'plan_detail_title' : plan_detail_title,
+               'plan_detail_complete' : plan_detail_complete,
+               'plan_detail_start_time' : plan_detail_start_time,
+               'plan_detail_end_time' : plan_detail_end_time
+               
+            }
+         )
+#여행 계획 공유하기
+# 라우팅도 안했다 아오
 
-#     # 여행 후기 게시판에 임시작성 글이 있었는 지 체크함
-#     draft_chk=text(
-#         '''
-#         select
-#              board_draft_code,
-#              board_draft_title,
-#              board_draft_content,
-#              board_draft_private
-#         from board_drafts
-#         WHERE
-#                 user_code = :user_code
-#                 AND board_type = 'REVIEW'
-#         order by board_draft_created_at
-#         LIMIT 5
-#         '''
-#     )
+@router.post('/plan/share')
+def plan_share(
+    request: Request,
+    board_title: str = Form(...), #제목
+    board_content: str = Form(...), #본문
+    board_private: int = Form(), # 공개 여부 
+    board_rating: int = Form(...),
+    plan_code:int = Form(...),
+    board_file: list[UploadFile] = File(default=[]), # 파일 업로드할 떄 사용할거
+    session: Session = Depends(get_session) #
+):
+    
+    user_code = request.session.get('user_code')
+    print("게시글 등록 페이지 들어왔니?")
+    
+    # 게시글 코드 생성
+    sql_no = text('''
+        SELECT MAX(board_code)
+        FROM board_posts
+    ''')
 
-#     result=session.exec(
-#         draft_chk,
-#         params={
-#            'user_code':user_code,
-#            'board_draft_code':board_draft_code
-#         }
-#     ).mappings().fetchall()
+    result = session.execute(sql_no).scalar()
 
-#     # board_code를 기반으로 연결된 plan_code 찾기
-#     travel_plans_detail = text('''
-#         select *
-#         from board_posts as bp
-#         join travel_plans as tp
-#         on bp.plan_code = tp.plan_code
-#         join travel_plan_history as tph
-#         on tp.plan_code = tph.plan_code
-#         join travel_schedules as ts
-#         on tp.plan_code = ts.plan_code
-#         where bp.board_code = :board_code
-#         and bp.user_code = :user_code
-#         and tp.plan_is_completed = 1
-#         order by ts.schedule_day asc, ts.schedule_order asc
-#     ''')
+    # 방어 코드
+    if result is None:
+        board_code = 1
+    else:
+        board_code = result + 1
+        
+    # 스케쥴 타이틀을 조회한다
+    
+    title=text('''
+      select * 
+        from board_posts as bp
+        join travel_plans as tp
+        on bp.plan_code = tp.plan_code
+        join travel_schedules as ts
+        on bp.plan_code = ts.plan_code
+        where board_type = 'REVIEW'
+        and bp.plan_code =:plan_code
+        and bp.user_code=:user_code             
+               
+    ''')
+    title_result=session.exec(
+        title,
+        params={
+            'user_code':user_code,
+            'plan_code':plan_code
+        }
+    ).mappings().fetchall()
+    
+    tags=''
+    '''
+    [
+        {
+            'a' : 'a',
+            'b' : 'b'
+        },
+        {
+            'c' : 'c',
+            'd' : 'd'
+        } 
+    ]
+    
+    [0] = {
+        'a' : 'a',
+        'b' : 'b'
+    }
+    
+    [1] = {
+        'c' : 'c',
+        'd' : 'd'
+    }
+    '''
+    
+    # a = a + 2
+    #abc #d #d
+    
+    # tags 잘 나오는지 테스트 하는 곳
+    for title in title_result:
+        tags+='#'+title['schedule_title']+' '
+    print('-----------------------------------------------')    
+    print('tags 잘 나오니?: ',tags)
+    print('-----------------------------------------------')    
 
-#     plans_detail = session.execute(
-#         travel_plans_detail,
-#         {
-#             'board_code':board_code,
-#             'user_code':user_code
-#         }
-#     ).mappings().fetchall()
+    # 게시글 먼저 등록
+    sql_insert = text('''
+        INSERT INTO board_posts
+        (
+            board_code,
+            user_code,
+            board_title,
+            board_type,
+            board_content,
+            board_rating,
+            board_created_at,
+            board_private,
+            plan_code
+        )
+        VALUES
+        (
+            :board_code,
+            :user_code,
+            :board_title,
+            :board_type,
+            :board_content,
+            :board_rating,
+            NOW(),
+            :board_private,
+            :plan_code
+        )
+    ''')
 
-#     # 여행 계획이 존재하는지 확인
-#     if plans_detail:
+    session.exec(
+        
+        sql_insert,
+        params=
+        {
+            'board_code': board_code,
+            'user_code': user_code,
+            'board_type': 'PLAN',
+            'board_title': board_title,
+            'board_content': board_content+'\n'+'\n'+tags
+            ,
+            'board_rating':board_rating,
+            'board_private': board_private,
+            'plan_code':plan_code
+        }
+    )
+    # board_content여기에다가 + 해서 넣기
+    
+     # 이미지 저장 경로 설정
+    BASE_DIR = Path(__file__).resolve().parent.parent
 
-#         plan_detail_title = plans_detail[0]['plan_title']
-#         plan_detail_complete = plans_detail[0]['plan_is_completed']
+    UPLOAD_DIR = BASE_DIR / 'assets' / 'uploads'
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-#         plan_detail_start_time = plans_detail[0]['schedule_start_time'].strftime("%Y.%m.%d")
-#         plan_detail_end_time = plans_detail[-1]['schedule_end_time'].strftime("%m.%d")
+    
+    # 첨부 파일 반복 처리함
+    for file in board_file:
 
-#     else:
-#         plan_detail_title = None
-#         plan_detail_complete = None
-#         plan_detail_start_time = None
-#         plan_detail_end_time = None
+        if file.filename:
 
-#     print('-'*30)
-#     print(plan_detail_title)
-#     print(plan_detail_complete)
-#     print(plan_detail_start_time)
-#     print(plan_detail_end_time)
+            # 원본 파일명 추출
+            FILENAME_ORIG = Path(file.filename).name
 
-#     return templates.TemplateResponse(
-#         request=request,
-#         name="pages/board/review/write.html",
-#         context={
-#             'user_id': request.session.get('user_id'),
-#             'result':result,
-#             'completed':plans_detail,
-#             'board_code':board_code,
-#             'plan_detail_title':plan_detail_title,
-#             'plan_detail_complete':plan_detail_complete,
-#             'plan_detail_start_time':plan_detail_start_time,
-#             'plan_detail_end_time':plan_detail_end_time
-#         }
-#     )
+            # 중복 방지 UUID
+            FILENAME_SAFE = f'{uuid.uuid4().hex}_{FILENAME_ORIG}'
 
+            # 실제 저장 경로
+            TARGET_PATH = UPLOAD_DIR / FILENAME_SAFE
 
+            # 서버에 파일 저장
+            with TARGET_PATH.open('wb') as buffer:
+                shutil.copyfileobj(file.file, buffer)
 
+            # DB에 저장할 파일 경로
+            board_image = f'/assets/uploads/{FILENAME_SAFE}'
 
-  
+            # 첨부파일 테이블 INSERT
+            sql_file = text('''
+                INSERT INTO board_files
+                (
+                    board_file,
+                    board_code
+                )
+                VALUES
+                (
+                    :board_file,
+                    :board_code
+                )
+            ''')
+
+            session.exec(
+                sql_file,
+                params=
+                {
+                    'board_file': board_image,
+                    'board_code': board_code
+                }
+            )
+
+    # 모든 작업 완료 후 커밋
+    session.commit()
+
+    return HTMLResponse(
+                content=f'''
+                 <script>
+                        alert('계획 공유가 완료되었습니다!');
+                    location.href='/board/plans'    
+                </script>
+                    '''           
+    ) 
 
