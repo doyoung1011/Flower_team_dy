@@ -5832,3 +5832,149 @@ def plan_share(
                 </script>
                     '''           
     ) 
+
+# 삭제
+
+@router.post("/plans/cutcutcut/{board_code}")
+def board_cut(
+    request: Request,
+    board_code: int,
+    session: Session = Depends(get_session)
+):
+    user_code = request.session.get('user_code')
+
+    if not user_code:
+        return RedirectResponse(
+            url='/board/plans',
+            status_code=303
+        )
+
+    try:
+        # 댓글 삭제 (자식 댓글부터 삭제)
+        sql_cut_reple = text('''
+            DELETE FROM board_comments
+            WHERE board_code = :board_code
+            AND NOT EXISTS (
+                SELECT *
+                FROM (
+                    SELECT board_parent_comment_code
+                    FROM board_comments
+                    WHERE board_parent_comment_code IS NOT NULL
+                ) AS bpc
+                WHERE bpc.board_parent_comment_code =
+                    board_comments.board_comment_code
+            )
+        ''')
+
+        while True:
+            result = session.exec(
+                sql_cut_reple,
+                params={
+                    'board_code': board_code
+                }
+            )
+
+            if result.rowcount == 0:
+                break
+
+        # 북마크 삭제
+        bookmark_cut = text('''
+            DELETE FROM board_bookmarks
+            WHERE  board_code = :board_code
+        ''')
+
+        cut_result = session.exec(
+            bookmark_cut,
+            params={
+                'board_code': board_code
+            }
+        )
+        #  디버깅용 프린트문 
+        # print("삭제된 북마크 개수:", cut_result.rowcount)
+
+        #  추천 / 비추천 이력 삭제
+        reaction_cut = text('''
+            DELETE FROM board_reactions
+            WHERE board_code = :board_code
+        ''')
+
+        session.exec(
+            reaction_cut,
+            params={
+                'board_code': board_code
+            }
+        )
+        # 이미지 삭제
+        
+        img_cut=text(
+            '''
+            DELETE from board_files
+            where board_code=:board_code
+            '''
+            
+        )
+        img_cut_result=session.exec(
+            img_cut,
+            params={
+                'board_code':board_code
+            }
+        )
+        print("삭제된 이미지 개수:", img_cut_result.rowcount)
+        
+        # 신고이력도 지워버리기
+        
+        report_cut=text(
+            '''
+            delete from board_reports
+             WHERE board_code = :board_code 
+            '''
+            
+        )
+        report_result=session.exec(
+            report_cut,
+            params={
+                'board_code':board_code
+            }
+        )
+
+        # 게시글 삭제
+        sql_cut = text('''
+            DELETE FROM board_posts
+            WHERE board_code = :board_code
+            AND user_code = :user_code
+        ''')
+
+        result = session.exec(
+            sql_cut,
+            params={
+                'board_code': board_code,
+                'user_code': user_code
+            }
+        )
+        print('삭제된 게시 글 수는 몇개일 까요오오옷', result.rowcount)
+
+        if result.rowcount == 0:
+            session.rollback()
+            print('삭제 실패...')
+            return RedirectResponse(
+                url='/board/plans',
+                status_code=303
+            )
+
+        # 모든 삭제가 성공했을 때 한 번만 커밋
+        session.commit()
+
+        print('게시글 삭제 성공!')
+
+    except Exception as e:
+        session.rollback()
+        print('게시글 삭제 오류:', e)
+        
+    return HTMLResponse(
+                content=f'''
+                <script>
+                    alert('게시글 삭제가 완료되었습니다.');
+                location.href='/board/plans'    
+                </script>
+                '''     
+            )
