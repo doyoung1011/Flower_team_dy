@@ -68,5 +68,11 @@
 </div>
 <!-- 후기에 연결된 여행 일정 화면 종료: 저장·삭제·인증·검색 처리 등은 팀에서 연결 -->
 {% endblock %} {% block js %}
+
+
+{% if kakao_map_app_key %}
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey={{ kakao_map_app_key|urlencode }}&autoload=false" defer></script>
+{% endif %}
+
 <script src="/js/board/review/itinerary.js" defer></script>
 {% endblock %}

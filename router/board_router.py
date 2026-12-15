@@ -1829,195 +1829,7 @@ review이런거 모여있는 곳입니다
 # 여행후기를 눌렀는데, reviews_place_code가 있어서 
 # 상세보기가 되는경우를 찾는거임
 # 여기가 상세인거임 암튼 그럼
-"""
-path로 이어보기 연습용 끝....
 
-"""
-
-# @router.get('/board/reviews/{reviews_place_code}')
-# def board_reviews_list(
-#     request: Request, 
-#     reviews_place_code: int, #없을수도 있으니까 이렇게 설정
-#     reviews_search: str = '', # 이거는 검색할 때 쓸것.
-#     page: int = 1,
-#     session: Session = Depends(get_session)
-# ):
-#     # 조회를 할 건데 place_code가 있는거를 조회할거임
-#     # 그리고 여기는 로그인한 유저만 할거니까 
-#     user_code=request.session.get('user_code')
-#     if not user_code:
-#         raise HTTPException(
-#             detail='로그인이 필요한 서비스 입니다',
-#             status_code=401
-#         )
-        
-    
-#     # place_code가 있는지 조회함
-#     """
-    
-#                 place_region,
-#                 place_title,
-#                 place_address
-#                 근데 이거를 아직 활용을 안했으니까 이걸 써먹어야지
-#     """
-    
-#     place_code_chk=text(
-#         '''
-#         select 
-#             place_region,
-#             place_title,
-#             place_address
-#         from travel_places
-#         where place_code = :reviews_place_code
-        
-#         '''
-#         )
-#     place_code_result=session.exec(
-#         place_code_chk,
-#         params={
-#             'reviews_place_code':reviews_place_code
-#         }
-#     ).mappings().fetchone() #존재 여부만 확인한다
-#     # 이렇게 되면 place_code가 있는지 없는지를 조회하는거임
-#     # 그리고 나서 있으면 다음 분기로 넘어감
-    
-#     # place_code가 없으면 작동을 안하는 문제를 이겨야하므로
-    
-#     # 없으면 여행지 목록으로 일단 튕겨냄
-#     # if place_code_result is None:
-#     #     return RedirectResponse(
-#     #         url='/travel/list',
-#     #         status_code=303
-#     #     )
-    
-#     # 공백제거
-#     reviews_search = reviews_search.strip()
-#     # 페이징
-#     if page < 1:
-#         page = 1
-    
-#     page_size = 10
-#     page_start = (page - 1) * page_size
-#     # place_code가 있는 review 목록일 경우
-#     # 리뷰인 걸 조회해서 보여주겠다.
-#     if place_code_result:
-        
-#         sql=text(
-#             '''
-#             SELECT *
-#             FROM board_posts AS bp
-#             JOIN users AS u
-#             ON bp.user_code = u.user_code
-#             WHERE (bp.board_type = "REVIEW")
-#             AND (bp.board_private=0)
-#             AND (
-#                 :reviews_search = ''
-#                 OR (
-#                     bp.board_title LIKE :search_keyword
-#                     OR  bp.board_content LIKE :search_keyword
-#                 )
-#             )
-            
-#              AND (
-#                     bp.board_content LIKE :region
-#                     OR bp.board_content LIKE :title
-#                     OR bp.board_content LIKE :addr
-#                     OR bp.board_title LIKE :region
-#                     OR bp.board_title LIKE :title
-#                     OR bp.board_title LIKE :addr
-#                 )
-            
-#             ORDER BY board_created_at desc
-#             LIMIT :page_start, :page_size     
-#             '''
-#             )
-      
-#         reviews_list=session.exec(
-#             sql,
-#             params={
-#               'reviews_search':reviews_search,
-#               'search_keyword':'%' + reviews_search + '%',
-#               'page_start':page_start,
-#               'page_size':page_size,
-#               'region':'%' + (place_code_result['place_region'] or '') + '%',
-#               'title':'%' + (place_code_result['place_title'] or '') + '%',
-#               'addr':'%' + (place_code_result['place_address'] or '') + '%'
-#             }
-#         ).mappings().fetchall()
-#         print('place_code_result를 출력한 결과:',place_code_result)
-#         print('------------',reviews_list)
-#         # place_code_result여기에 있는 여행지명 이름, 주소를 가져온다
-         
-#         # 그리고 페이지수를 세러갑니다
-#         # 보드 타입이 리뷰인 친구들을
-#         sql_count=text(
-#             '''
-#             SELECT COUNT(board_code) AS board_count
-#             FROM board_posts as bp
-#             JOIN users AS u
-#                     ON bp.user_code = u.user_code
-#                     WHERE (bp.board_type = "REVIEW")
-           
-            
-#             AND bp.board_private = 0
-#             AND (
-#             :reviews_search = ''
-#             OR (
-#                 bp.board_title LIKE :search_keyword
-#                 OR bp.board_content LIKE :search_keyword
-#             )
-#              )
-             
-#              AND (
-#                     bp.board_content LIKE :region
-#                     OR bp.board_content LIKE :title
-#                     OR bp.board_content LIKE :addr
-#                     OR bp.board_title LIKE :region
-#                     OR bp.board_title LIKE :title
-#                     OR bp.board_title LIKE :addr
-#                 )
-#             '''             
-#         )
-        
-        
-#         board_counts=session.exec(
-#             sql_count,
-#             params={
-#                 'reviews_search':reviews_search,
-#                 'search_keyword':'%' + reviews_search + '%',
-#                 'region':'%' + (place_code_result['place_region'] or '') + '%',
-#                 'title':'%' + (place_code_result['place_title'] or '') + '%',
-#                 'addr':'%' + (place_code_result['place_address'] or '') + '%'
-#             }
-#         ).scalar_one() # 첫 번쨰 값을 꺼내 반환한다는 의미임
-        
-#         total_page = (board_counts + page_size - 1) // page_size
-        
-#         # 
-#         return templates.TemplateResponse(
-#         request=request,
-#         name="pages/board/review/list.html",
-#         context={
-#             'reviews_list': reviews_list,
-#             'reviews_search': reviews_search,
-#             'page': page,
-#             'total_page': total_page,
-#             'place_code_result':place_code_result,
-#             'board_counts':board_counts
-            
-#         }
-#     )
-    
-    # 여행지별 필터링 작업을 결국에는 수행해야한다.
-    #  
-        
-        
-        
-    
-    
-    
-     
-   
 
 # reviews_place_code  이걸로 서로 전달 받을 예정
 """
@@ -5187,7 +4999,10 @@ async def downvote(
     
     
 #여행지에 연결된 여행 계획보기를 더 먼저해야함 
-    
+
+
+from config import KAKAO_MAP_API_KEY
+map_app_key = KAKAO_MAP_API_KEY
 # 그러면 여기에다가 plan_code를 묻히면 됨
 @router.get("/board/plans/itinerary")
 def board_plan_itinerary(
@@ -5275,6 +5090,7 @@ def board_plan_itinerary(
     
     start_date = result[0]['schedule_start_time'].strftime('%Y-%m-%d')
     end_date = result[-1]['schedule_end_time'].strftime('%m-%d')
+    
 
     temp = {}
 
@@ -5312,7 +5128,8 @@ def board_plan_itinerary(
             'start_date' : start_date,
             'end_date' : end_date,
             'user_nickname':user_nickname,
-            'nickname_list':nickname_list
+            'nickname_list':nickname_list,
+            'kakao_map_app_key':map_app_key
             
         },
         name="pages/board/plan/itinerary.html"
