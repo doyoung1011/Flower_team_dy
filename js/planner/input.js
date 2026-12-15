@@ -112,6 +112,8 @@ window.addEventListener('DOMContentLoaded', () => {
     ].join('-');
     if (startDate && !startDate.value) startDate.value = todayString;
 
+    if (startDate) startDate.min = startDate?.value || todayString;
+
     if (endDate && !endDate.value) endDate.min = startDate?.value || todayString;
     if (startDate) {
         startDate.addEventListener('change', () => {
