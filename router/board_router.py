@@ -5677,7 +5677,7 @@ def plan_share(
         on bp.plan_code = tp.plan_code
         join travel_schedules as ts
         on bp.plan_code = ts.plan_code
-        where board_type = 'REVIEW'
+        where board_type = 'PLAN'
         and bp.plan_code =:plan_code
         and bp.user_code=:user_code             
                
