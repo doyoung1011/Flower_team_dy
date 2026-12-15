@@ -2,7 +2,195 @@
 endblock %} {% block css %}
 <link rel="stylesheet" href="/css/board/pages.css" />
 {% endblock %} {% block content %}
+<style>
 
+
+/* 임시저장 전체 영역 */
+.draft-container {
+    width: 100%;
+    margin-bottom: 30px;
+}
+
+/* 임시저장 목록 펼치기 버튼 */
+.draft-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+
+    border: 1px solid #d5dce5;
+    border-radius: 8px;
+
+    background-color: #ffffff;
+    color: #333333;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.draft-toggle:hover {
+    background-color: #f3f6fa;
+    border-color: #9baec5;
+}
+
+/* 임시저장 개수 */
+.draft-count {
+    color: #4776b8;
+    font-weight: 700;
+}
+
+/* 임시저장 목록 */
+.draft-list {
+    margin-top: 14px;
+}
+
+/* 목록 헤더 */
+.draft-header {
+    margin-bottom: 16px;
+}
+
+.draft-header h3 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #263445;
+}
+
+.draft-header p {
+    margin: 0;
+    font-size: 14px;
+    color: #777777;
+}
+
+/* 임시저장 게시글 카드 */
+.draft-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+
+    padding: 20px;
+    margin-bottom: 12px;
+
+    border: 1px solid #e1e5eb;
+    border-radius: 10px;
+
+    background-color: #ffffff;
+
+    transition: border-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.draft-item:hover {
+    border-color: #b7c8dd;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+}
+
+/* 게시글 정보 */
+.draft-info {
+    flex: 1;
+    min-width: 0;
+}
+
+/* 게시글 제목 */
+.draft-title {
+    margin-bottom: 8px;
+
+    font-size: 16px;
+    font-weight: 700;
+    color: #263445;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 게시글 내용 */
+.draft-content {
+    margin-bottom: 12px;
+
+    font-size: 14px;
+    line-height: 1.5;
+    color: #666666;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 작성일 */
+.draft-date {
+    font-size: 12px;
+    color: #999999;
+}
+
+/* 버튼 영역 */
+.draft-management {
+    flex-shrink: 0;
+}
+
+/* 이어서 작성 버튼 */
+.draft-load {
+    padding: 10px 16px;
+
+    border: none;
+    border-radius: 7px;
+
+    background-color: #4776b8;
+    color: #ffffff;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.draft-load:hover {
+    background-color: #345f9c;
+}
+
+/* 임시저장 게시글이 없는 경우 */
+.draft-empty {
+    padding: 30px 20px;
+
+    border: 1px dashed #d5dce5;
+    border-radius: 10px;
+
+    background-color: #f8fafc;
+
+    color: #999999;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* 모바일 대응 */
+@media (max-width: 600px) {
+    .draft-item {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .draft-management {
+        width: 100%;
+    }
+
+    .draft-load {
+        width: 100%;
+    }
+
+    .draft-title,
+    .draft-content {
+        white-space: normal;
+    }
+}
+
+
+</style>
 
 
 <div class="container service-page">
