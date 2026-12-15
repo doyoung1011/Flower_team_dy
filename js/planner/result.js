@@ -250,8 +250,19 @@ window.addEventListener('DOMContentLoaded', () => {
                 const order = createElement('span', 'stop-order', index + 1);
                 const body = document.createElement('div');
                 const placeTitle = createElement('strong', '', place.place_title || '여행지');
-                const reason = createElement('p', '', `${place.time_slot || '방문 시간 미정'} · ${place.reason || '세부 일정 확인 필요'}`);
+                const timeText = place.start_time && place.end_time
+                    ? `${place.start_time}~${place.end_time}`
+                    : (place.time_slot || '방문 시간 미정');
+                const reason = createElement('p', '', `${timeText} · ${place.reason || '세부 일정 확인 필요'}`);
                 body.append(placeTitle, reason);
+                if (place.budget_estimate !== null && place.budget_estimate !== undefined && place.budget_estimate !== '') {
+                    const budget = Number(place.budget_estimate);
+                    if (Number.isFinite(budget)) {
+                        body.appendChild(createElement('p', 'field-help', `방문지 예상 비용 ${budget.toLocaleString('ko-KR')}원 · AI 참고 추정치`));
+                    }
+                } else {
+                    body.appendChild(createElement('p', 'field-help', '방문지 예산 미산정'));
+                }
                 if (place.recommendation_source === 'WEATHER_ALTERNATIVE') {
                     body.appendChild(createElement('small', 'field-help', '악천후 대비 실내 대체 후보'));
                 }

@@ -319,3 +319,36 @@
 }
 .planner-map-info { min-width: 130px; padding: 8px 10px; color: #17231e; }
 .planner-map-info p { margin: 4px 0 0; color: #64748b; font-size: .8rem; }
+
+
+/* 플래너 조건 분석 로딩 표시 */
+.planner-analysis-loading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+}
+.planner-analysis-loading[hidden] { display: none !important; }
+.planner-analysis-loading .spinner {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    border: 3px solid var(--border);
+    border-top-color: var(--primary);
+    border-right-color: var(--primary);
+    border-radius: 50%;
+    animation: planner-spinner-rotate .75s linear infinite;
+    will-change: transform;
+}
+@keyframes planner-spinner-rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .planner-analysis-loading .spinner { animation-duration: 1.8s; }
+}

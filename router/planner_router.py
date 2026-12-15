@@ -105,9 +105,11 @@ class PlanSaveRequest(BaseModel):
     """선택한 AI 추천 일정과 분석 정보를 저장한다."""
 
     option: dict[str, Any]
+    plan_title: Optional[str] = None
     analysis: dict[str, Any] = Field(default_factory=dict)
     question: dict[str, Any] = Field(default_factory=dict)
     weather_result: dict[str, Any] = Field(default_factory=dict)
+    share_after_save: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -1100,12 +1102,15 @@ async def planner_generate(state: State) -> dict[str, Any]:
         (
             "system",
             "너는 여행 일정 구성 담당자다. JSON 객체만 반환한다. "
-            "형식은 {{\"options\":[{{\"title\":\"...\",\"theme\":\"...\",\"destination_region\":\"지역명 또는 null\",\"days\":[{{\"day\":1,\"places\":[{{\"place_code\":\"후보코드\",\"time_slot\":\"오전/점심 이후/오후\",\"reason\":\"...\"}}]}}]}}]}} 이다. "
+            "형식은 {{\"options\":[{{\"title\":\"...\",\"theme\":\"...\",\"destination_region\":\"지역명 또는 null\",\"days\":[{{\"day\":1,\"places\":[{{\"place_code\":\"후보코드\",\"time_slot\":\"오전/점심 이후/오후\",\"start_time\":\"09:00\",\"end_time\":\"10:30\",\"budget_estimate\":15000,\"reason\":\"...\"}}]}}]}}]}} 이다. "
             "가능하면 정확히 3개 옵션을 만든다. 목적지가 지정된 경우 같은 목적지 안에서 서로 다른 여행 테마와 방문 장소 조합/순서로 3개 옵션을 만든다. "
             "예: 핵심 명소 중심, 여유로운 일정, 체험·문화 중심. 각 옵션의 장소 구성이 가능한 한 겹치지 않게 한다. "
             "목적지가 미정이면 제공된 각 region 후보군에서 지역별 옵션을 하나씩 만든다. "
             "옵션에 지정된 지역 외의 장소를 섞지 않는다. 제공된 후보의 place_code만 사용한다. "
             "후보에 없는 장소를 만들지 않는다. 실제 영업시간, 이동시간, 예약 가능 여부를 지어내지 않는다. "
+            "각 방문지마다 일정 초안용 start_time/end_time을 HH:MM 형식으로 제안하고, 시간은 08:00~21:00 범위에서 겹치지 않게 배치한다. "
+            "각 방문지의 입장료·체험비 등 현장 지출 예산을 budget_estimate 정수(원)로 추정한다. "
+            "근거가 없거나 무료 개방 장소이면 0 또는 null을 사용하고, 교통·숙박·전체 식비를 포함하지 않는다. "
             "비·눈·강수확률이 높은 지역은 WEATHER_ALTERNATIVE 후보를 우선 배치한다. "
             "각 옵션은 여행 날짜 수에 맞춰 구성하되, 후보가 부족하면 가능한 만큼만 배치한다. "
             "recommendation_source가 USER_SELECTED인 장소가 있으면 그 장소를 모든 옵션의 필수 방문지로 포함한다."
@@ -1161,6 +1166,9 @@ async def planner_generate(state: State) -> dict[str, Any]:
                     "place_longitude": trusted.get("place_longitude"), "place_latitude": trusted.get("place_latitude"),
                     "recommendation_source": trusted.get("recommendation_source"),
                     "time_slot": str(stop.get("time_slot") or "방문 시간 미정"),
+                    "start_time": str(stop.get("start_time") or "").strip(),
+                    "end_time": str(stop.get("end_time") or "").strip(),
+                    "budget_estimate": stop.get("budget_estimate"),
                     "reason": str(stop.get("reason") or ""),
                 })
             if stops:
@@ -1229,6 +1237,9 @@ async def planner_generate(state: State) -> dict[str, Any]:
                     "place_image": item.get("place_image"), "place_longitude": item.get("place_longitude"),
                     "place_latitude": item.get("place_latitude"), "recommendation_source": item.get("recommendation_source"),
                     "time_slot": "방문 시간 미정",
+                    "start_time": "",
+                    "end_time": "",
+                    "budget_estimate": None,
                     "reason": "검색된 여행지 후보입니다. 세부 동선과 운영 정보는 확인이 필요합니다.",
                 } for item in day_places],
             })
@@ -1263,6 +1274,9 @@ async def planner_generate(state: State) -> dict[str, Any]:
                     "place_latitude": forced.get("place_latitude"),
                     "recommendation_source": "USER_SELECTED",
                     "time_slot": "방문 시간 미정",
+                    "start_time": "",
+                    "end_time": "",
+                    "budget_estimate": None,
                     "reason": "사용자가 여행지 목록에서 직접 선택한 필수 방문지입니다.",
                 })
 
@@ -1747,7 +1761,7 @@ def planner_save(
     question = _json_safe(param.question)
     weather_result = _json_safe(param.weather_result)
 
-    title = str(option.get("title") or "AI 추천 여행계획").strip()
+    title = str(_clean_text(param.plan_title) or option.get("title") or "AI 추천 여행계획").strip()
     days = option.get("days")
     if not title or len(title) > 200:
         raise HTTPException(status_code=400, detail="여행계획 제목을 확인해 주세요.")
@@ -1757,11 +1771,17 @@ def planner_save(
     ):
         raise HTTPException(status_code=400, detail="저장할 여행 일정이 없습니다.")
 
+    start_date_value = analysis.get("여행시작일") or question.get("start_date")
+    end_date_value = analysis.get("여행종료일") or question.get("end_date")
     try:
-        start_date_value = analysis.get("여행시작일") or question.get("start_date")
-        start_date = date.fromisoformat(str(start_date_value)) if start_date_value else None
-    except (TypeError, ValueError):
-        start_date = None
+        start_text = str(start_date_value).strip().replace(".", "-").replace("/", "-") if start_date_value else ""
+        end_text = str(end_date_value).strip().replace(".", "-").replace("/", "-") if end_date_value else ""
+        start_date = date.fromisoformat(start_text) if start_text else None
+        end_date = date.fromisoformat(end_text) if end_text else None
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="여행 시작일과 종료일 형식을 확인해 주세요.") from exc
+    if start_date and end_date and end_date < start_date:
+        raise HTTPException(status_code=400, detail="여행 종료일은 시작일보다 빠를 수 없습니다.")
 
     companions = question.get("companions") or analysis.get("여행인원")
     if companions is not None:
@@ -1780,7 +1800,7 @@ def planner_save(
     if isinstance(weather_rows, list):
         for row in weather_rows:
             if isinstance(row, dict) and row.get("place_code") is not None:
-                weather_by_place[str(row["place_code"])] = row.get("weather")
+                weather_by_place[str(row["place_code"])] = row
 
     try:
         # 본인 계정으로 저장되며 계획/일정/최초 이력은 한 트랜잭션으로 처리한다.
@@ -1830,8 +1850,37 @@ def planner_save(
                         detail=f"저장할 수 없는 여행지가 포함되어 있습니다. (place_code={place_code})",
                     )
 
-                # 추천 결과에는 오전/오후 같은 시간대만 있으므로 정확한 DATETIME은 임의 생성하지 않는다.
-                visit_start = None
+                # AI가 제안한 방문 시간은 확정 예약이 아닌 수정 가능한 일정 초안이다.
+                # 날짜는 사용자가 입력한 여행 시작일 + 일차 오프셋으로 계산한다.
+                visit_date = (start_date + timedelta(days=day_number - 1)) if start_date else None
+                if visit_date and end_date and visit_date > end_date:
+                    raise HTTPException(status_code=400, detail="추천 일정의 일차가 입력한 여행 종료일을 초과합니다.")
+                def _valid_time(value: Any) -> Optional[str]:
+                    raw_time = _clean_text(value)
+                    if not raw_time:
+                        return None
+                    try:
+                        return datetime.strptime(raw_time, "%H:%M").strftime("%H:%M:%S")
+                    except ValueError:
+                        return None
+                start_clock = _valid_time(place.get("start_time"))
+                end_clock = _valid_time(place.get("end_time"))
+                # 모델이 시각을 누락한 경우 time_slot을 기준으로 편집 가능한 기본 시간을 제안한다.
+                if not start_clock:
+                    slot = str(place.get("time_slot") or "")
+                    default_hour = 12 if "점심" in slot else 14 if "오후" in slot else 18 if "저녁" in slot else 9
+                    default_hour = min(19, default_hour + (order_number - 1) * 2)
+                    start_clock = f"{default_hour:02d}:00:00"
+                if not end_clock:
+                    start_dt = datetime.strptime(start_clock, "%H:%M:%S")
+                    end_clock = (start_dt + timedelta(minutes=90)).strftime("%H:%M:%S")
+                visit_start = datetime.combine(visit_date, datetime.strptime(start_clock, "%H:%M:%S").time()) if visit_date else None
+                visit_end = datetime.combine(visit_date, datetime.strptime(end_clock, "%H:%M:%S").time()) if visit_date else None
+                budget_value = place.get("budget_estimate")
+                try:
+                    budget_value = max(0, int(float(budget_value))) if budget_value not in (None, "") else None
+                except (TypeError, ValueError):
+                    budget_value = None
                 reason = str(place.get("reason") or "").strip() or None
                 time_slot = str(place.get("time_slot") or "").strip() or None
                 weather_item = weather_by_place.get(str(place_code))
@@ -1847,8 +1896,8 @@ def planner_save(
                         ) VALUES (
                             :place_code, :schedule_content, :schedule_title,
                             :schedule_weather, :schedule_reason, :schedule_day,
-                            :schedule_order, :schedule_start_time, NULL,
-                            NULL, :schedule_companions,
+                            :schedule_order, :schedule_start_time, :schedule_end_time,
+                            :schedule_budget, :schedule_companions,
                             :schedule_has_accommodation, :schedule_transport, :plan_code
                         )
                     """),
@@ -1861,6 +1910,8 @@ def planner_save(
                         "schedule_day": day_number,
                         "schedule_order": order_number,
                         "schedule_start_time": visit_start,
+                        "schedule_end_time": visit_end,
+                        "schedule_budget": budget_value,
                         "schedule_companions": companions,
                         "schedule_has_accommodation": has_accommodation,
                         "schedule_transport": movement,
@@ -1920,7 +1971,11 @@ def planner_save(
             "success": True,
             "message": "여행계획이 저장되었습니다.",
             "plan_code": plan_code,
-            "redirect_url": f"/mypage/plans/detail?plan_code={plan_code}",
+            "redirect_url": (
+                f"/board/plans/write?plan_code={plan_code}"
+                if param.share_after_save
+                else f"/mypage/plans/detail?plan_code={plan_code}"
+            ),
         }
     except HTTPException:
         session.rollback()
