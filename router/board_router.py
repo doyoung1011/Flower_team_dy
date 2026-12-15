@@ -5147,64 +5147,80 @@ def board_plan_itinerary(
 
 
 
-@router.get("/board/plans/edit")
-def board_plan_edit(request: Request):
-    
-    with Session(engine) as session :
-        sql = text('''
-            select * from board_posts as bp
-            join travel_plans as tp
-            on bp.plan_code = tp.plan_code
-            join travel_schedules as ts
-            on tp.plan_code = ts.plan_code
-            join travel_places as tpa
-            on ts.place_code = tpa.place_code
-            where bp.board_type='REVIEW'
-            and tp.plan_code = 706
-            order by ts.schedule_day asc, ts.schedule_order asc
-        ''')
 
-        result = session.execute(sql).mappings().fetchall()
 
-        print(result)
+@router.get("/board/plans/edit/{board_code}")
+def board_plan_edit(
+    request: Request,
+    board_code: Optional[int] = None,
+    session: Session = Depends(get_session)
+):
 
-        temp = {}
+    user_code = request.session.get('user_code')
 
-        '''
-        temp = {
-            day : {
-                order : {
-                    re
-                },
-                order : {
-                    re
-                },
-                order : {
-                    re
-                }
+    if not user_code:
+        return RedirectResponse(
+            url='/board/plans',
+            status_code=303
+        )
+
+    # 게시글 및 여행 계획 조회
+    sql = text('''
+        select *
+        from board_posts as bp
+        join travel_plans as tp
+        on bp.plan_code = tp.plan_code
+        join travel_schedules as ts
+        on tp.plan_code = ts.plan_code
+        join travel_places as tpa
+        on ts.place_code = tpa.place_code
+        where bp.board_type = 'PLAN'
+        and bp.board_code = :board_code
+        and bp.user_code = :user_code
+        order by ts.schedule_day asc, ts.schedule_order asc
+    ''')
+
+    result = session.execute(
+        sql,
+        {
+            'board_code': board_code,
+            'user_code': user_code
+        }
+    ).mappings().fetchall()
+
+    temp = {}
+
+    '''
+    temp = {
+        day: {
+            order: {
+                여행 일정 정보
             }
         }
-        '''
+    }
+    '''
 
-        for re in result :
-            day = re['schedule_day']
-            order = re['schedule_order']
+    for re in result:
 
-            if day not in temp :
-                temp[day] = {}
+        day = re['schedule_day']
+        order = re['schedule_order']
 
-            temp[day][order] =  dict(re)
+        if day not in temp:
+            temp[day] = {}
 
-        # Jinja로 사용해보기
-        for day, schedules in temp.items() :
-            print(day, '일차')
+        temp[day][order] = dict(re)
 
-            for order, schedule in schedules.items() :
-                print(f'{day} 일차 중 {order} 번 째 계획')
-                print(f'에 대한 장소 명 : {schedule['place_title']}')
+    # 게시글 정보
+    board = dict(result[0]) if result else None
 
-    
-    return templates.TemplateResponse(request=request, name="pages/board/plan/edit.html")
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/board/plan/edit.html",
+        context={
+            'result': board,
+            'schedule': temp
+        }
+    )
 
 
 
@@ -5523,6 +5539,106 @@ def board_plan_write(
 #여행 계획 공유하기
 # 라우팅도 안했다 아오
 
+
+# 수정
+
+
+@router.post("/board/plans/edit")
+def plans_edit(
+    request: Request,
+    board_code: int = Form(),
+    board_title: str = Form(),
+    board_content: str = Form(),
+    board_private: int = Form(),
+    session: Session = Depends(get_session)
+):
+
+    user_code = request.session.get('user_code')
+
+    # 로그인 확인
+    if not user_code:
+        return RedirectResponse(
+            url='/board/plans',
+            status_code=303
+        )
+
+    # 제목 및 본문 검사
+    if not board_title.strip() or not board_content.strip():
+        return RedirectResponse(
+            url=f'/board/plans/edit/{board_code}',
+            status_code=303
+        )
+
+    try:
+
+        # 게시글 확인
+        sql_chk = text('''
+            select board_code
+            from board_posts
+            where board_code = :board_code
+            and user_code = :user_code
+            and board_type = 'PLAN'
+        ''')
+
+        board = session.exec(
+            sql_chk,
+            params={
+                'board_code': board_code,
+                'user_code': user_code
+            }
+        ).mappings().fetchone()
+
+        if not board:
+            return RedirectResponse(
+                url='/board/plans',
+                status_code=303
+            )
+
+        # 게시글 수정
+        sql_update = text('''
+            update board_posts
+            set
+                board_content = :board_content,
+                board_title = :board_title,
+                board_private = :board_private
+            where board_code = :board_code
+            and user_code = :user_code
+            and board_type = 'PLAN'
+        ''')
+
+        session.exec(
+            sql_update,
+            params={
+                'board_content': board_content,
+                'board_title': board_title,
+                'board_private': board_private,
+                'board_code': board_code,
+                'user_code': user_code
+            }
+        )
+
+        session.commit()
+
+    except Exception as e:
+
+        session.rollback()
+
+        print("*" * 100)
+        print("여행 계획 공유 수정 오류:", e)
+        print("*" * 100)
+
+        return RedirectResponse(
+            url=f'/board/plans/edit/{board_code}',
+            status_code=303
+        )
+
+    return RedirectResponse(
+        url=f'/board/plans/detail/{board_code}',
+        status_code=303
+    )
+
+
+
 @router.post('/plan/share')
 def plan_share(
     request: Request,
@@ -5716,4 +5832,3 @@ def plan_share(
                 </script>
                     '''           
     ) 
-

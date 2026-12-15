@@ -89,9 +89,9 @@ FLOWER{% endblock %} {% block css %}
 
         {% if request.session.get('user_code') == board.user_code %}
 
-          <a
-            class="button"
-            href="/board/plans/edit?board_code={{ board.board_code }}"
+                <a
+              class="button"
+              href="/board/plans/edit/{{ board.board_code }}"
           >
             게시글 수정
           </a>
